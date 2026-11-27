@@ -255,6 +255,7 @@ for (const [label, needle] of [
 	['4-tier Wi-Fi RSSI signal color badges', '[data-au-rssi="excellent"]'],
 	['Network/Band identity ownership chip (Linear × Tailscale)', '.au-net-chip'],
 	['LuCI-heritage soft coral WAN tone separated from alert red', '[data-au-net-tone="coral"]'],
+	['Automatic VLAN sub-interface micro-tag contract', '.au-vlan-tag'],
 	['low-specificity (:where) modal default contract', ':where(#modal_overlay) > .modal'],
 	['Linear section-grouped sidebar navigation', '.au-nav-group-head'],
 	['Hybrid .btn.alert-message button normalization', '.btn.alert-message'],
@@ -291,7 +292,6 @@ for (const [group, label, needle] of [
 	['overview', 'Port network membership pills on Overview', '.au-port-net-pill'],
 	['overview', 'Column-first system card grid and single-line firmware cell', '[data-au-sys-row="firmware"]'],
 	['network', 'Virtual dynamic interface dashed identity card contract', '[data-au-iface-kind="virtual"]'],
-	['network', 'Automatic VLAN sub-interface micro-tag contract', '.au-vlan-tag'],
 	['network', 'Bridge member port strip contract', '.au-bridge-strip'],
 	['network', 'Wireless Radio Bento card architecture', '.au-radio-card'],
 	['network', 'Wireless multi-SSID Bento sub-card grid', '.au-ssid-grid'],
@@ -1317,6 +1317,91 @@ assert(!/\.au-page\s*\{[^}]*max-width:\s*1200px/.test(uikitCssText) && uikitCssT
 		heroArrExtra.children.filter(c => c.tag === 'span').length === 2,
 		'UI-Kit renderStatusHero appends opts.extra (DOM node, string, array) safely without TypeError'
 	);
+}
+
+// 8f. Cross-split CSS consolidation, tablet port grid contract & portal popup/flip lifecycle
+assert(
+	['.au-iface-dev-pill', '.au-vlan-tag', '.au-stat-tip-btn', '.au-stat-kv', '#au-tip-portal', '.au-help-pop.au-pop-active'].every(cls => cascTextForSeam.includes(cls)),
+	'cascade.css contains shared cross-route pill, modal stat KV, tooltip portal, and active help-pop rules'
+);
+assert(
+	pageCssMap.overview.includes('minmax(4.5rem, 1fr)') && pageCssMap.overview.includes('minmax(0, auto)'),
+	'overview.css protects port name/speed column width and wraps multi-pill port badges cleanly on tablets'
+);
+{
+	function makePortalDom(triggerBottom) {
+		function descendants(n) { return n && typeof n === 'object' ? [n].concat(...n.children.map(descendants)) : []; }
+		function E(tag, attrs, children) {
+			attrs = attrs || {};
+			let classes = String(attrs.class || '').split(/\s+/).filter(Boolean);
+			const node = {
+				tag, nodeName: tag, attrs: { ...attrs }, children: [], parentNode: null, style: {}, events: {}, hidden: attrs.hidden != null, offsetWidth: 220, offsetHeight: 180, isConnected: true,
+				classList: {
+					add(...names) { for (const n of names) if (!classes.includes(n)) classes.push(n); },
+					remove(...names) { classes = classes.filter(n => !names.includes(n)); },
+					contains: n => classes.includes(n)
+				},
+				appendChild(c) { if (c && typeof c === 'object') { if (c.parentNode) c.parentNode.removeChild(c); c.parentNode = node; } node.children.push(c); return c; },
+				removeChild(c) { const i = node.children.indexOf(c); if (i >= 0) node.children.splice(i, 1); if (c && typeof c === 'object') c.parentNode = null; return c; },
+				setAttribute(k, v) { node.attrs[k] = String(v); if (k === 'class') classes = String(v).split(/\s+/).filter(Boolean); },
+				removeAttribute(k) { delete node.attrs[k]; },
+				getAttribute: k => Object.prototype.hasOwnProperty.call(node.attrs, k) ? node.attrs[k] : null,
+				addEventListener(k, fn) { (node.events[k] || (node.events[k] = [])).push(fn); },
+				click() { for (const fn of (node.events.click || [])) fn({ target: node, currentTarget: node, preventDefault() {}, stopPropagation() {} }); },
+				focus() {},
+				getBoundingClientRect: () => ({ left: 40, right: 120, top: triggerBottom - 28, bottom: triggerBottom, width: 80, height: 28 }),
+				closest: () => null,
+				matches: sel => sel.split(',').some(p => { p = p.trim(); return p.startsWith('.') ? p.slice(1).split('.').every(c => node.classList.contains(c)) : p === tag; }),
+				querySelectorAll: sel => descendants(node).slice(1).filter(c => c.matches(sel)),
+				querySelector: sel => node.querySelectorAll(sel)[0] || null
+			};
+			(Array.isArray(children) ? children : children == null ? [] : [children]).forEach(c => node.appendChild(typeof c === 'object' ? c : E('#text', {}, [])));
+			return node;
+		}
+		const doc = {
+			documentElement: E('html', {}, []),
+			head: E('head'),
+			body: E('body'),
+			createTextNode: () => E('#text'),
+			addEventListener() {},
+			querySelector: () => null,
+			querySelectorAll: sel => doc.documentElement.querySelectorAll(sel)
+		};
+		doc.documentElement.clientWidth = 1024;
+		doc.documentElement.clientHeight = 768;
+		doc.documentElement.appendChild(doc.head);
+		doc.documentElement.appendChild(doc.body);
+		return { E, document: doc };
+	}
+	const { E, document: pDoc } = makePortalDom(720);
+	const pCtx = vm.createContext({
+		E, document: pDoc, ui: {},
+		dom: { elem: n => !!n && typeof n.tag === 'string', bindClassInstance() {} },
+		baseclass: { extend: v => v }, L: { resource: n => '/luci-static/resources/' + n }, _: t => t,
+		window: { innerWidth: 1024, innerHeight: 768, addEventListener() {} },
+		setTimeout, clearTimeout, console
+	});
+	const pKit = vm.runInContext('(function(){\n' + uikitText + '\n})()', pCtx);
+	const helpWrap = pKit.createHelpBadge({ title: 'Help', content: 'Portal body check' });
+	const modalCard = E('div', { class: 'modal' }, [helpWrap]);
+	pDoc.body.appendChild(modalCard);
+	helpWrap.querySelector('.au-help-dot').click();
+	const portaledPop = pDoc.body.children.find(c => c.classList && c.classList.contains('au-help-pop'));
+	assert(
+		!!portaledPop && portaledPop.classList.contains('au-pop-fixed') && portaledPop.classList.contains('au-pop-active') && !modalCard.querySelector('.au-help-pop'),
+		'UIKit createHelpBadge portals .au-help-pop to document.body when opened and avoids ancestor transform traps'
+	);
+	helpWrap.querySelector('.au-help-dot').click();
+	assert(
+		!pDoc.body.children.some(c => c.classList && c.classList.contains('au-help-pop')) && helpWrap.querySelector('.au-help-pop') === portaledPop,
+		'UIKit createHelpBadge restores .au-help-pop cleanly when closed'
+	);
+	const sel = pKit.createSearchSelect({ items: [{ value: 'a', label: 'Alpha' }], value: 'a' });
+	pDoc.body.appendChild(sel);
+	sel.open();
+	assert(sel.getAttribute('data-au-flip') === 'up', 'UIKit createSearchSelect flips upward near bottom of viewport');
+	sel.close();
+	assert(sel.getAttribute('data-au-flip') === null, 'UIKit createSearchSelect clears data-au-flip on close');
 }
 
 // 9. Translation catalog completeness check (zh_Hans covers every msgid in aurora.pot)

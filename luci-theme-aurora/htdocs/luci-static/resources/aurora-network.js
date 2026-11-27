@@ -452,30 +452,8 @@ function enhanceDhcpConsole(scope) {
 			if (descr && tx(descr).length > 40) {
 				descr.classList.add('au-dhcp-descr-hidden');
 				descr.setAttribute('data-au-help-done', '1');
-				if (window.__auroraHelp && window.__auroraHelp.create) {
+				if (window.__auroraHelp && window.__auroraHelp.create)
 					left.appendChild(window.__auroraHelp.create(title, descr, { wide: true }));
-				} else {
-					var hwrap = mkEl('span', 'au-help au-auto-help');
-					var hbtn = mkBtn('au-help-dot', '?');
-					hbtn.setAttribute('aria-label', isZh ? '显示说明' : 'Show help');
-					hbtn.setAttribute('aria-expanded', 'false');
-					var hpop = mkEl('span', 'au-help-pop au-help-pop-wide');
-					hpop.setAttribute('role', 'tooltip');
-					hpop.appendChild(mkEl('span', 'au-help-pop-title', title)).style.display = 'block';
-					for (var di = 0; di < descr.childNodes.length; di++) {
-						if (descr.childNodes[di].nodeName !== 'SCRIPT')
-							hpop.appendChild(descr.childNodes[di].cloneNode(true));
-					}
-					hwrap.appendChild(hbtn);
-					hwrap.appendChild(hpop);
-					hbtn.addEventListener('click', function (ev) {
-						ev.preventDefault(); ev.stopPropagation();
-						var open = !hwrap.classList.contains('au-open');
-						hwrap.classList.toggle('au-open', open);
-						hbtn.setAttribute('aria-expanded', String(open));
-					});
-					left.appendChild(hwrap);
-				}
 			}
 			var createBar = opts && opts.elevateAdd ? card.querySelector('.cbi-section-create') : null;
 			var realAdd = createBar ? createBar.querySelector('button, .cbi-button') : null;

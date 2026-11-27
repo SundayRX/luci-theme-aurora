@@ -1,31 +1,4 @@
 /* Aurora LuCI Theme — Realtime Graphs, Channel Analysis & Statistics — Copyright (C) 2026 SundayRX — Apache-2.0 */
-:where(#modal_overlay) > .modal .au-stat-kv {
-	display: flex;
-	flex-direction: column;
-	gap: 2px;
-	min-width: 0;
-}
-:where(#modal_overlay) > .modal .au-stat-k {
-	font-size: 0.75rem;
-	font-weight: 600;
-	letter-spacing: .02em;
-	color: var(--au-text-3);
-	line-height: 1.25;
-}
-:where(#modal_overlay) > .modal .au-stat-v {
-	font-family: var(--au-mono);
-	font-size: 0.857rem;
-	font-weight: 620;
-	color: var(--au-text);
-	line-height: 1.35;
-	font-variant-numeric: tabular-nums;
-	overflow-wrap: anywhere;
-}
-:where(#modal_overlay) > .modal .au-stat-pkt {
-	font-size: 0.786rem;
-	font-weight: 450;
-	color: var(--au-text-3);
-}
 [data-page^="admin-status-realtime"] .cbi-section > div:has(> svg) {
 	background: var(--au-surface-2) !important;
 	border: 1px solid var(--au-border) !important;

@@ -163,11 +163,7 @@ function readLiveWifiBands() {
 								band = bm && bm.key;
 								shortTag = bm && bm.short;
 							} else {
-								var bStr = String(gd('band') || '').toLowerCase(), hw = String(gd('hwmode') || '').toLowerCase(), ht = String(gd('htmode') || '').toLowerCase(), f = parseFloat(freqVal) || 0, ch = parseInt(chVal, 10) || 0, nStr = String(ifn || '').toLowerCase();
-								if (f > 100) f /= 1000;
-								band = (/^6g/.test(bStr) || f >= 5.925) ? '6g'
-									: ((/^5g|^a$/.test(bStr) || (f >= 4.9 && f < 5.925) || ch > 14 || /^11n?a$/.test(hw) || ht.indexOf('vht') >= 0 || /^ra[xi]/.test(nStr)) ? '5g'
-									: ((/^2(\.4)?g|^[gb]$/.test(bStr) || (f >= 2.3 && f < 2.6) || (ch >= 1 && ch <= 14) || /11n?[gb]/.test(hw) || /^ra\d/.test(nStr)) ? '2g' : ''));
+								band = /6g/i.test(gd('band')) ? '6g' : (/5g|^a$/i.test(gd('band')) || parseInt(chVal, 10) > 14 ? '5g' : '2g');
 								shortTag = { '6g': '6G', '5g': '5G', '2g': '2.4G' }[band] || '';
 							}
 							if (band === '2g') b2 = true;
@@ -232,14 +228,7 @@ function resolveNetIdentity(rawText) {
 		? window.__auroraNet.resolve(rawText)
 		: { tone: 'emerald', tag: 'LAN' };
 }
-function syncChip(host, id) {
-	if (window.__auroraNet && window.__auroraNet.syncChip) return window.__auroraNet.syncChip(host, id);
-	if (!host || !id) return;
-	var ch = host.querySelector(':scope > .au-net-chip'), t = id.tone || 'emerald', g = id.tag || 'LAN';
-	if (!ch) { ch = mk('span', 'au-net-chip', g); ch.setAttribute('data-au-net-tone', t); host.insertBefore(ch, host.firstChild); }
-	else if (ch.getAttribute('data-au-net-tone') !== t || ch.textContent !== g) { ch.setAttribute('data-au-net-tone', t); ch.textContent = g; }
-}
-function syncHost(host, id) { return (window.__auroraNet && window.__auroraNet.syncHost) ? window.__auroraNet.syncHost(host, id) : syncChip(host, id); }
+function syncHost(host, id) { return (window.__auroraNet && window.__auroraNet.syncHost) ? window.__auroraNet.syncHost(host, id) : null; }
 function sa(el, k, v) { if (el && el.getAttribute(k) !== v) el.setAttribute(k, v); }
 function extractKV(sec) {
 	var rows = [];
@@ -635,14 +624,11 @@ function enhancePorts(view) {
 				speedSpan.appendChild(speedNodes[s]);
 			body.appendChild(speedSpan);
 		}
-		var tail = box.querySelector(':scope > .au-port-stats') || box.lastElementChild;
-		if (tail && tail !== body && !tail.classList.contains('au-port-nets'))
-			tail.classList.add('au-port-stats');
-		var container = (tail && tail !== body && !tail.classList.contains('au-port-nets')) ? tail.querySelector('.cbi-tooltip-container') : null;
-		if (!container || container.querySelector('.au-port-traffic'))
-			continue;
-		var values = {};
-		var nodes = Array.prototype.slice.call(container.childNodes);
+		var tail = box.querySelector(':scope > .au-port-stats') || box.lastElementChild, hasTail = tail && tail !== body && !tail.classList.contains('au-port-nets');
+		if (hasTail) tail.classList.add('au-port-stats');
+		var container = hasTail ? tail.querySelector('.cbi-tooltip-container') : null;
+		if (!container || container.querySelector('.au-port-traffic')) continue;
+		var values = {}, nodes = [].slice.call(container.childNodes);
 		for (var n = 0; n < nodes.length; n++) {
 			if (nodes[n].nodeType !== 3)
 				continue;
@@ -730,19 +716,6 @@ function enhanceSectionHeadings(view) {
 	}
 	return sectionMap;
 }
-function syncOvHeadTag(head, text) {
-	if (!head) return;
-	var tag = head.querySelector(':scope > .au-ov-head-tag');
-	if (!text) {
-		if (tag) tag.remove();
-		return;
-	}
-	if (!tag) {
-		tag = mk('span', 'au-ov-head-tag');
-		head.appendChild(tag);
-	}
-	if (tag.textContent !== text) tag.textContent = text;
-}
 function kvRowVal(container, keyRe) {
 	if (!container) return '';
 	var rows = container.querySelectorAll('span.nowrap');
@@ -798,6 +771,7 @@ function matchUpstreamMeta(isIPv6, devName, ipVal, idxInStack, usedMap) {
 	}
 	return null;
 }
+var OV_OPT_RE = /(?:^|[^a-z0-9])(?:x?g?s?-?pon|epon|sfp|fiber|optical)\d*\b|光口|光纤|光模块/i;
 function resolveOverviewNetTone(isIPv6, ifaceName, devName, zoneName) {
 	var ifn = String(ifaceName || '').trim();
 	if (ifn) {
@@ -821,8 +795,7 @@ function resolveOverviewNetTone(isIPv6, ifaceName, devName, zoneName) {
 	}
 	if (isIPv6) return 'violet';
 	if (/\blan\d+\b/i.test(devName || '')) return 'teal';
-	if (/(?:^|[^a-z0-9])(?:x?g?s?-?pon|epon|sfp|fiber|optical)\d*\b/i.test(devName || '')) return 'cyan';
-	if (/vpn|wg|tun\d*|tap\d*/i.test(devName || '')) return 'cyan';
+	if (OV_OPT_RE.test(devName || '') || /vpn|wg|tun\d*|tap\d*/i.test(devName || '')) return 'cyan';
 	return 'blue';
 }
 function resolveLogicalIfaceIcon(ifaceName, isVirtual) {
@@ -834,7 +807,7 @@ function resolveLogicalIfaceIcon(ifaceName, isVirtual) {
 	if (/^(lo|loopback)$/i.test(s)) return 'loopback';
 	if (/\blan\d*\b/i.test(s)) return 'subnet';
 	if (/vpn|wg|wireguard|tailscale|\btun\d*|\btap\d*/i.test(s)) return 'tunnel';
-	if (/(?:^|[^a-z0-9])(?:x?g?s?-?pon|epon|sfp|fiber|optical)\d*\b|光口|光纤|光模块/i.test(s)) return 'optical';
+	if (OV_OPT_RE.test(s)) return 'optical';
 	return 'wan';
 }
 function resolveHardwareDevIcon(devName, l3Type, imgSrc, rawDevRow) {
@@ -844,7 +817,7 @@ function resolveHardwareDevIcon(devName, l3Type, imgSrc, rawDevRow) {
 	if (t === 'bridge' || /^br-/i.test(d) || /bridge|网桥/.test(s)) return 'bridge';
 	if (t === 'tunnel' || /^(pppoe|wg|tun|tap|gre|sit|6in4|vti)/i.test(d) || /tunnel|pppoe|隧道/.test(s)) return 'tunnel';
 	if (t === 'vlan' || /\.\d{1,4}$/.test(d)) return 'vlan';
-	if (/(?:^|[^a-z0-9])(?:x?g?s?-?pon|epon|sfp|fiber|optical)\d*\b|光口|光纤|光模块/i.test(s)) return 'optical';
+	if (OV_OPT_RE.test(s)) return 'optical';
 	if (t === 'wifi' || /^(wlan|phy|rax|ra\d|apcli)/i.test(d) || /wifi|wireless|无线/.test(s)) return 'wifi';
 	if (t === 'alias' || /^@/.test(d)) return 'virtual';
 	return 'lan';
@@ -883,18 +856,12 @@ function elevateDevExtraRows(nb, devInfo) {
 		var item = wanted[w];
 		keep[item.key] = 1;
 		var cur = byKey[item.key];
-		if (cur) {
-			if ((cur.textContent || '').trim() !== item.txt) {
-				var rep = item.node.cloneNode(true);
-				sa(rep, 'data-au-elevated', '1');
-				sa(rep, 'data-au-ekey', item.key);
-				kvHost.replaceChild(rep, cur);
-			}
-		} else {
+		if (!cur || (cur.textContent || '').trim() !== item.txt) {
 			var cl = item.node.cloneNode(true);
 			sa(cl, 'data-au-elevated', '1');
 			sa(cl, 'data-au-ekey', item.key);
-			kvHost.appendChild(cl);
+			if (cur) kvHost.replaceChild(cl, cur);
+			else kvHost.appendChild(cl);
 		}
 	}
 	for (var r2 = 0; r2 < existing.length; r2++) {
@@ -918,45 +885,31 @@ function syncOvMirroredHead(nb, nh, opts) {
 		ico = mk('span', 'au-ov-iface-ico');
 		nh.insertBefore(ico, strong || nh.firstChild);
 	}
-	if (ico.classList.contains('is-virtual') !== !!opts.isVirtual) ico.classList.toggle('is-virtual', !!opts.isVirtual);
-	var ifaceBody = icons[opts.ifaceIcon] || icons.wan || '';
-	var ifaceOk = ifaceBody ? '1' : '0';
+	ico.classList.toggle('is-virtual', !!opts.isVirtual);
+	var ifaceBody = icons[opts.ifaceIcon] || icons.wan || '', ifaceOk = ifaceBody ? '1' : '0';
 	if (ico.getAttribute('data-au-ico-key') !== opts.ifaceIcon || ico.getAttribute('data-au-ico-ok') !== ifaceOk) {
 		sa(ico, 'data-au-ico-key', opts.ifaceIcon);
 		sa(ico, 'data-au-ico-ok', ifaceOk);
 		ico.innerHTML = ovSvg(13, ifaceBody);
 	}
-
 	var bTitle = nh.querySelector(':scope > .au-ov-band-title');
 	if (opts.bandLabel) {
-		if (strong && !strong.classList.contains('au-ov-raw-radio')) strong.classList.add('au-ov-raw-radio');
-		if (!bTitle) {
-			bTitle = mk('span', 'au-ov-band-title', opts.bandLabel);
-			nh.insertBefore(bTitle, strong ? strong.nextSibling : null);
-		} else if (bTitle.textContent !== opts.bandLabel) {
-			bTitle.textContent = opts.bandLabel;
-		}
+		if (strong) strong.classList.add('au-ov-raw-radio');
+		if (!bTitle) { bTitle = mk('span', 'au-ov-band-title', opts.bandLabel); nh.insertBefore(bTitle, strong ? strong.nextSibling : null); }
+		else if (bTitle.textContent !== opts.bandLabel) bTitle.textContent = opts.bandLabel;
 	} else {
-		if (strong && strong.classList.contains('au-ov-raw-radio')) strong.classList.remove('au-ov-raw-radio');
+		if (strong) strong.classList.remove('au-ov-raw-radio');
 		if (bTitle) bTitle.remove();
 	}
-
-	var itag = nh.querySelector(':scope > .au-ov-iface-tag');
-	var tagVal = opts.tagRaw ? (opts.ifaceName || '') : (opts.ifaceName ? String(opts.ifaceName).toUpperCase() : '');
+	var itag = nh.querySelector(':scope > .au-ov-iface-tag'), tagVal = opts.tagRaw ? (opts.ifaceName || '') : (opts.ifaceName ? String(opts.ifaceName).toUpperCase() : '');
 	if (tagVal) {
 		var tagRef = opts.bandLabel ? bTitle : strong;
-		if (!itag) {
-			itag = mk('span', 'au-ov-iface-tag', tagVal);
-			nh.insertBefore(itag, tagRef ? tagRef.nextSibling : null);
-		} else if (itag.textContent !== tagVal) {
-			itag.textContent = tagVal;
-		}
-		if (itag.classList.contains('is-virtual') !== !!opts.isVirtual) itag.classList.toggle('is-virtual', !!opts.isVirtual);
+		if (!itag) { itag = mk('span', 'au-ov-iface-tag', tagVal); nh.insertBefore(itag, tagRef ? tagRef.nextSibling : null); }
+		else if (itag.textContent !== tagVal) itag.textContent = tagVal;
+		itag.classList.toggle('is-virtual', !!opts.isVirtual);
 		if (opts.tagTone) sa(itag, 'data-au-net-tone', opts.tagTone);
-		else if (itag.hasAttribute('data-au-net-tone')) itag.removeAttribute('data-au-net-tone');
-	} else if (itag) {
-		itag.remove();
-	}
+		else itag.removeAttribute('data-au-net-tone');
+	} else if (itag) itag.remove();
 
 	var dpill = nh.querySelector(':scope > .au-ov-mirror-dev');
 	if (opts.devName) {
@@ -1124,9 +1077,7 @@ function enhanceOverviewIdentities(view, sectionMap) {
 					}
 				}
 				if (lastVis) sa(lastVis, 'data-au-last', '1');
-				if (dHost.classList.contains('au-ov-ssid-details-empty') !== (remCnt === 0)) {
-					dHost.classList.toggle('au-ov-ssid-details-empty', remCnt === 0);
-				}
+				dHost.classList.toggle('au-ov-ssid-details-empty', remCnt === 0);
 				if (sName || sEm) {
 					var sBar = badge.querySelector(':scope > .au-ov-ssid-bar');
 					if (!sBar) {
@@ -1204,7 +1155,7 @@ function enhanceOverviewIdentities(view, sectionMap) {
 				}
 				var dId = (dMac && wifiMacMap[dMac]) ? wifiMacMap[dMac] : { tone: 'emerald', tag: 'LAN' };
 				if (dMac && !macNetCache[dMac]) macNetCache[dMac] = { tone: dId.tone, tag: dId.tag, ts: nowTs, src: 'lan' };
-				syncChip(dtds[0], dId);
+				if (netApi && netApi.syncChip) netApi.syncChip(dtds[0], dId);
 				row.__auLeaseOrd = (netApi && netApi.leaseRank) ? netApi.leaseRank(dId.tag) : 0;
 			}
 			if (tblRows.length > 1 && netApi && netApi.reorder)
@@ -1230,15 +1181,8 @@ var SYS_ROWS = [
 	['load', /^(load(\s*average)?|平均负载|系统负载)$/i],
 	['author', /author|编译/i]
 ];
-var SYS_RANK_3 = {
-	hostname: 0, model: 1, arch: 2, target: 3,
-	firmware: 4, kernel: 5, time: 6, uptime: 7,
-	cpu: 8, load: 9, temp: 10, other: 90, author: 99
-};
-var SYS_RANK_12 = {
-	hostname: 0, model: 1, arch: 2, target: 3, firmware: 4, kernel: 5,
-	cpu: 6, load: 7, temp: 8, uptime: 9, time: 10, other: 90, author: 99
-};
+var SYS_RANK_3 = { hostname: 0, model: 1, arch: 2, target: 3, firmware: 4, kernel: 5, time: 6, uptime: 7, cpu: 8, load: 9, temp: 10, other: 90, author: 99 };
+var SYS_RANK_12 = Object.assign({}, SYS_RANK_3, { cpu: 6, load: 7, temp: 8, uptime: 9, time: 10 });
 function classifySysRow(label) {
 	var t = String(label || '').replace(/[:：]\s*$/, '').trim();
 	for (var i = 0; i < SYS_ROWS.length; i++) {
@@ -1330,13 +1274,9 @@ function polishSystemCard(sec) {
 		g.style.removeProperty('--au-sys-rows');
 	}
 	for (var k = 0; k < sorted.length; k++) {
-		var last = (cols === 1) ? (k === sorted.length - 1) : (((k + 1) % rc === 0) || (k === sorted.length - 1));
 		var el = sorted[k].r;
-		if (last) {
-			if (el.getAttribute('data-au-sys-last') !== '1') sa(el, 'data-au-sys-last', '1');
-		} else if (el.hasAttribute('data-au-sys-last')) {
-			el.removeAttribute('data-au-sys-last');
-		}
+		if ((cols === 1) ? (k === sorted.length - 1) : (((k + 1) % rc === 0) || (k === sorted.length - 1))) sa(el, 'data-au-sys-last', '1');
+		else el.removeAttribute('data-au-sys-last');
 		if (sorted[k].key === 'firmware') fitFirmwareRow(el);
 	}
 }

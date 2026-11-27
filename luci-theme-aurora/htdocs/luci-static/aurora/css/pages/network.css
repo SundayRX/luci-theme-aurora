@@ -501,21 +501,6 @@
 	color: var(--au-net-c, var(--au-text-3));
 	white-space: nowrap;
 }
-.au-vlan-tag {
-	display: inline-flex;
-	align-items: center;
-	padding: 1px 0.429rem;
-	margin-left: 3px;
-	border-radius: 0.357rem;
-	font-family: var(--au-mono);
-	font-size: 0.75rem;
-	font-weight: 700;
-	letter-spacing: .02em;
-	line-height: 1.35;
-	background: color-mix(in srgb, var(--au-net-c, var(--au-accent)) 16%, transparent);
-	color: var(--au-net-c, var(--au-accent));
-	white-space: nowrap;
-}
 [data-page="admin-network-network"] #cbi-network-interface .tr.cbi-section-table-row > .td {
 	display: block !important;
 	flex: 0 0 auto;
@@ -583,21 +568,6 @@
 }
 [data-page="admin-network-network"] #cbi-network-interface .ifacebox-body.au-iface-body-upgraded {
 	display: none !important;
-}
-.au-iface-dev-pill {
-	margin-left: auto;
-	display: inline-flex;
-	align-items: center;
-	gap: 0.429rem;
-	padding: 0.357rem 0.786rem;
-	border-radius: 0.571rem;
-	background: var(--au-net-bg, var(--au-surface-2));
-	border: 1px solid var(--au-net-bd, var(--au-border-strong));
-	font-family: var(--au-mono);
-	font-size: 0.929rem;
-	font-weight: 650;
-	color: var(--au-net-c, var(--au-text));
-	white-space: nowrap;
 }
 .au-bridge-strip {
 	display: flex;
