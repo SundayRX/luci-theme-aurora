@@ -8,6 +8,7 @@ Makefile text eol=lf
 *.mk text eol=lf
 *.sh text eol=lf
 *.ut text eol=lf
+*.uc text eol=lf
 *.js text eol=lf
 *.mjs text eol=lf
 *.css text eol=lf
@@ -23,6 +24,7 @@ Makefile text eol=lf
 .gitattributes text eol=lf
 .gitignore text eol=lf
 LICENSE text eol=lf
+luci-theme-aurora/root/** text eol=lf
 luci-theme-aurora/root/etc/config/* text eol=lf
 luci-theme-aurora/root/etc/uci-defaults/* text eol=lf
 
@@ -44,4 +46,6 @@ luci-theme-aurora/root/etc/uci-defaults/* text eol=lf
 *.zip binary
 *.tar binary
 *.xz binary
+*.zst binary
+*.bundle binary
 *.pdf binary

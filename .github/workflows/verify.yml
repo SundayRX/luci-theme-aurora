@@ -31,24 +31,28 @@ jobs:
             const fs = require("node:fs");
             const path = require("node:path");
             const skipDirs = new Set([".git", "node_modules", ".agent-work"]);
-            const binaryExts = new Set([".png", ".jpg", ".jpeg", ".gif", ".ico", ".webp", ".woff", ".woff2", ".ttf", ".otf", ".gz", ".ipk", ".apk", ".lmo", ".zip", ".tar", ".xz", ".pdf"]);
+            const binaryExts = new Set([".png", ".jpg", ".jpeg", ".gif", ".ico", ".webp", ".woff", ".woff2", ".ttf", ".otf", ".gz", ".ipk", ".apk", ".lmo", ".zip", ".tar", ".xz", ".zst", ".bundle", ".pdf"]);
             const bad = [];
+            const bom = [];
             function walk(dir) {
               for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
                 if (skipDirs.has(e.name)) continue;
                 const full = path.join(dir, e.name);
                 if (e.isDirectory()) walk(full);
                 else if (!binaryExts.has(path.extname(e.name).toLowerCase())) {
-                  if (fs.readFileSync(full).includes(0x0d)) bad.push(full);
+                  const buf = fs.readFileSync(full);
+                  if (buf.includes(0x0d)) bad.push(full);
+                  if (buf.length >= 3 && buf[0] === 0xef && buf[1] === 0xbb && buf[2] === 0xbf) bom.push(full);
                 }
               }
             }
             walk(".");
-            if (bad.length) {
-              console.error("CRLF detected in:", bad.join(", "));
+            if (bad.length || bom.length) {
+              if (bad.length) console.error("CRLF detected in:", bad.join(", "));
+              if (bom.length) console.error("UTF-8 BOM detected in:", bom.join(", "));
               process.exit(1);
             }
-            console.log("All tracked text files use Unix LF line endings.");
+            console.log("All tracked text files use Unix LF without BOM.");
           '
 
       - name: Delete previous runs of this workflow

@@ -12,6 +12,13 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const PARENT_DIR = path.resolve(ROOT, '..');
+const IS_STANDALONE_REPO = path.basename(ROOT) === 'luci-theme-aurora'
+	&& fs.existsSync(path.join(PARENT_DIR, '.gitattributes'))
+	&& fs.existsSync(path.join(PARENT_DIR, '.github', 'workflows'));
+const SKIP_WALK_DIRS = new Set(['.git', 'node_modules', '.agent-work', 'build_dir', 'staging_dir', 'tmp', 'dist', 'dist-raw', 'out-apk', 'out-ipk']);
+const SKIP_WALK_FILES = new Set(['.DS_Store', 'Thumbs.db', 'Desktop.ini', 'ehthumbs.db']);
+const BINARY_EXTS = new Set(['.png', '.jpg', '.jpeg', '.gif', '.ico', '.webp', '.woff', '.woff2', '.ttf', '.otf', '.gz', '.ipk', '.apk', '.lmo', '.zip', '.tar', '.xz', '.zst', '.pdf', '.bundle']);
 let passed = 0;
 let failed = 0;
 
@@ -25,11 +32,12 @@ function assert(cond, msg) {
 	}
 }
 
-function walk(dir) {
+function walk(dir, skipNames = SKIP_WALK_DIRS) {
 	const out = [];
 	for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+		if (entry.isDirectory() ? skipNames.has(entry.name) : SKIP_WALK_FILES.has(entry.name)) continue;
 		const full = path.join(dir, entry.name);
-		if (entry.isDirectory()) out.push(...walk(full));
+		if (entry.isDirectory()) out.push(...walk(full, skipNames));
 		else out.push(full);
 	}
 	return out;
@@ -84,21 +92,47 @@ for (const rel of requiredFiles) {
 }
 
 const allFiles = walk(ROOT);
+const scanRoot = IS_STANDALONE_REPO ? PARENT_DIR : ROOT;
+const scanFiles = IS_STANDALONE_REPO ? walk(PARENT_DIR) : allFiles;
 
-// 2. LF line endings across all OpenWrt package files (no CRLF!)
-let crlfFiles = [];
-for (const file of allFiles) {
+// 2. LF line endings, UTF-8 BOM, shebang, and POSIX shell checks across all text/script files
+const crlfFiles = [];
+const bomFiles = [];
+for (const file of scanFiles) {
+	if (BINARY_EXTS.has(path.extname(file).toLowerCase())) continue;
 	const buf = fs.readFileSync(file);
-	if (buf.includes(0x0d)) {
-		crlfFiles.push(path.relative(ROOT, file));
+	if (buf.includes(0x0d)) crlfFiles.push(path.relative(scanRoot, file));
+	if (buf.length >= 3 && buf[0] === 0xef && buf[1] === 0xbb && buf[2] === 0xbf) bomFiles.push(path.relative(scanRoot, file));
+}
+assert(crlfFiles.length === 0, `All text files (${scanFiles.length} scanned) use Unix LF line endings (CRLF count=${crlfFiles.length}${crlfFiles.length ? ': ' + crlfFiles.join(', ') : ''})`);
+assert(bomFiles.length === 0, `All text files have zero UTF-8 BOM (BOM count=${bomFiles.length}${bomFiles.length ? ': ' + bomFiles.join(', ') : ''})`);
+
+const uciDefaultPath = path.join(ROOT, 'root/etc/uci-defaults/30_luci-theme-aurora');
+assert(fs.readFileSync(uciDefaultPath).subarray(0, 10).equals(Buffer.from('#!/bin/sh\n')), '30_luci-theme-aurora starts with exact Unix LF #!/bin/sh\\n shebang');
+
+const shScriptDirs = ['root/etc/uci-defaults', 'root/etc/init.d', 'root/etc/hotplug.d', 'root/usr/libexec']
+	.map(rel => path.join(ROOT, rel))
+	.filter(d => fs.existsSync(d));
+const shScripts = shScriptDirs.flatMap(d => walk(d)).filter(f => fs.statSync(f).isFile());
+if (process.platform !== 'win32') {
+	for (const shFile of shScripts) {
+		const rel = path.relative(ROOT, shFile);
+		try {
+			execFileSync('sh', ['-n', shFile], { stdio: 'pipe' });
+			assert(true, `POSIX sh -n syntax valid: ${rel}`);
+		} catch (err) {
+			assert(false, `POSIX sh -n syntax valid: ${rel} (${err.stderr?.toString() || err.message})`);
+		}
 	}
 }
-assert(crlfFiles.length === 0, `All files use Unix LF line endings (CRLF count=${crlfFiles.length}${crlfFiles.length ? ': ' + crlfFiles.join(', ') : ''})`);
 
-// 3. JavaScript syntax check using node --check
-const jsFiles = allFiles.filter(f => f.endsWith('.js'));
+// 3. JavaScript/MJS syntax check using node --check and explicit LF write guard (no platform EOL)
+const jsFiles = scanFiles.filter(f => f.endsWith('.js') || f.endsWith('.mjs'));
+const eolToken = 'os.' + 'EOL';
+const eolViolations = [];
 for (const jsFile of jsFiles) {
-	const rel = path.relative(ROOT, jsFile);
+	const rel = path.relative(scanRoot, jsFile);
+	if (fs.readFileSync(jsFile, 'utf8').includes(eolToken)) eolViolations.push(rel);
 	try {
 		execFileSync(process.execPath, ['--check', jsFile], { stdio: 'pipe' });
 		assert(true, `JS syntax valid: ${rel}`);
@@ -106,6 +140,7 @@ for (const jsFile of jsFiles) {
 		assert(false, `JS syntax valid: ${rel} (${err.stderr?.toString() || err.message})`);
 	}
 }
+assert(eolViolations.length === 0, `JS/MJS scripts never use platform EOL (${eolViolations.length ? eolViolations.join(', ') : 'none'})`);
 
 // 4. JSON syntax check
 const jsonFiles = allFiles.filter(f => f.endsWith('.json'));
@@ -166,9 +201,16 @@ assert(mk.includes('LUCI_DEPENDS:=+luci-base'), 'Makefile depends only on +luci-
 assert(mk.includes('CONFIG_LUCI_CSSTIDY:='), 'Makefile disables csstidy');
 assert(mk.includes('LUCI_MINIFY_UT:=0'), 'Makefile disables ucode bytecode minification');
 assert(mk.includes('/etc/config/aurora'), 'Makefile preserves /etc/config/aurora in conffiles');
-const rootLic = fs.readFileSync(path.join(ROOT, '..', 'LICENSE'), 'utf8');
 const pkgLic = fs.readFileSync(path.join(ROOT, 'LICENSE'), 'utf8');
-assert(rootLic === pkgLic && rootLic.includes('Apache License') && rootLic.includes('Version 2.0'), 'Root & package LICENSE match official Apache-2.0 text');
+assert(pkgLic.includes('Apache License') && pkgLic.includes('Version 2.0'), 'Package LICENSE matches official Apache-2.0 text');
+if (IS_STANDALONE_REPO) {
+	const rootLic = fs.readFileSync(path.join(PARENT_DIR, 'LICENSE'), 'utf8');
+	assert(rootLic === pkgLic, 'Root LICENSE matches package Apache-2.0 LICENSE');
+	const gitAttrs = fs.readFileSync(path.join(PARENT_DIR, '.gitattributes'), 'utf8');
+	for (const rule of ['* text=auto eol=lf', 'Makefile text eol=lf', 'luci-theme-aurora/root/** text eol=lf', 'luci-theme-aurora/root/etc/config/* text eol=lf', 'luci-theme-aurora/root/etc/uci-defaults/* text eol=lf']) {
+		assert(gitAttrs.includes(rule), `.gitattributes enforces Unix LF rule: ${rule}`);
+	}
+}
 const selfPath = path.resolve(fileURLToPath(import.meta.url));
 assert(allFiles.filter(f => path.resolve(f) !== selfPath).every(f => !fs.readFileSync(f, 'utf8').includes('LicenseRef-' + 'Proprietary')), 'Package files contain zero proprietary license references');
 const auroraCfg = fs.readFileSync(path.join(ROOT, 'root/etc/config/aurora'), 'utf8');
