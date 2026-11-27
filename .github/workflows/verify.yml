@@ -6,6 +6,10 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+  actions: write
+
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -46,3 +50,26 @@ jobs:
             }
             console.log("All tracked text files use Unix LF line endings.");
           '
+
+      - name: Delete previous runs of this workflow
+        if: success() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          workflow_id="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}" --jq '.workflow_id')"
+          mapfile -t old_runs < <(
+            gh api --paginate \
+              "repos/${GITHUB_REPOSITORY}/actions/workflows/${workflow_id}/runs?per_page=100" \
+              --jq ".workflow_runs[] | select(.id != ${GITHUB_RUN_ID} and .status == \"completed\" and .run_number < ${GITHUB_RUN_NUMBER}) | .id"
+          )
+          if [ "${#old_runs[@]}" -eq 0 ]; then
+            echo "No previous completed runs to delete for workflow ${workflow_id}."
+            exit 0
+          fi
+          echo "Deleting ${#old_runs[@]} previous run(s) for workflow ${workflow_id}..."
+          for run_id in "${old_runs[@]}"; do
+            [ -n "$run_id" ] || continue
+            echo "  Deleting run #${run_id}"
+            gh api -X DELETE "repos/${GITHUB_REPOSITORY}/actions/runs/${run_id}" || echo "  Warning: could not delete run #${run_id}" >&2
+          done
