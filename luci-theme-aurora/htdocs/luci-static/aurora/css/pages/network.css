@@ -1,0 +1,1397 @@
+/* Aurora LuCI Theme — Network Pages (Interfaces, Wireless, DHCP, DNS, Firewall, Diagnostics, eQoS) — Copyright (C) 2026 SundayRX — Apache-2.0 */
+@media (min-width: 641px) {
+	[data-page^="admin-network-firewall"] .table:not(:has(.zone-forwards)) .tr > :is(.th, .td):nth-child(2) {
+		text-align: left !important;
+	}
+}
+[data-page="admin-network-diagnostics"] #command-output textarea,
+[data-page="admin-network-diagnostics"] #view textarea {
+	width: 100%;
+	max-width: 100%;
+	min-height: min(58vh, 37.143rem);
+	padding: 1rem 1.143rem;
+	font-family: var(--au-mono);
+	font-size: 0.893rem;
+	line-height: 1.65;
+	background: #f8fafc;
+	color: var(--au-text);
+	border: 1px solid var(--au-border-strong);
+	border-radius: 0.714rem;
+}
+:root.au-dark [data-page="admin-network-diagnostics"] #command-output textarea,
+:root.au-dark [data-page="admin-network-diagnostics"] #view textarea {
+	background: #090d14;
+	color: #d8e2f0;
+}
+[data-page="admin-network-diagnostics"] .table {
+	display: block;
+	padding: 0.857rem 1rem;
+	margin-bottom: 1rem;
+	border-radius: 0.786rem;
+	background: var(--au-surface);
+	border: 1px solid var(--au-border);
+	box-shadow: var(--au-shadow-sm);
+}
+[data-page="admin-network-diagnostics"] .table > tbody {
+	display: block;
+	width: 100%;
+}
+[data-page="admin-network-diagnostics"] .table .tr {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 18.571rem), 1fr));
+	gap: 0.714rem;
+	border: 0;
+}
+[data-page="admin-network-diagnostics"] .table .tr:hover {
+	background: transparent;
+}
+[data-page="admin-network-diagnostics"] .table .td {
+	display: flex;
+	align-items: stretch;
+	padding: 0;
+}
+[data-page="admin-network-diagnostics"] .table .td :is(input, select) {
+	flex: 1 1 0;
+	min-width: 0;
+	margin: 0 !important;
+	border-top-right-radius: 0;
+	border-bottom-right-radius: 0;
+}
+[data-page="admin-network-diagnostics"] .diag-action {
+	display: flex;
+	flex-shrink: 0;
+}
+[data-page="admin-network-diagnostics"] .table .td .diag-action :is(.cbi-button, .cbi-dropdown) {
+	border-top-left-radius: 0;
+	border-bottom-left-radius: 0;
+	border-left-width: 0;
+	min-height: 2.429rem;
+	font-weight: 600;
+}
+[data-page="admin-network-diagnostics"] #command-output {
+	display: flex;
+	flex-direction: column;
+}
+.au-diag-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.714rem;
+	padding: 0.571rem 0.929rem;
+	border-radius: 0.714rem 0.714rem 0 0;
+	background: var(--au-surface-2);
+	border: 1px solid var(--au-border-strong);
+	border-bottom: 0;
+	font-size: 0.857rem;
+	font-weight: 600;
+	color: var(--au-text-2);
+}
+.au-diag-status {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
+}
+.au-diag-dot {
+	width: 0.5rem;
+	height: 0.5rem;
+	border-radius: 50%;
+	corner-shape: round;
+	background: var(--au-ok);
+}
+.au-diag-head.is-busy .au-diag-dot {
+	background: var(--au-warn);
+	animation: auPulse 1s ease-in-out infinite;
+}
+.au-diag-acts {
+	display: inline-flex;
+	gap: 0.429rem;
+}
+.au-diag-acts .cbi-button {
+	min-height: 1.857rem;
+	padding: 2px 0.643rem;
+	font-size: 0.821rem;
+}
+[data-page="admin-network-diagnostics"] #command-output textarea {
+	width: 100% !important;
+	max-width: 100% !important;
+	min-height: 24.286rem;
+	padding: 0.929rem 1.071rem;
+	border-radius: 0 0 0.714rem 0.714rem;
+	background: #f8fafc;
+	border: 1px solid var(--au-border-strong);
+	font-family: var(--au-mono);
+	font-size: 0.857rem;
+	line-height: 1.62;
+	color: var(--au-text);
+	direction: ltr;
+	unicode-bidi: isolate;
+}
+:root.au-dark [data-page="admin-network-diagnostics"] #command-output textarea {
+	background: #090d14;
+	color: #d8e2f0;
+}
+#cbi-wireless,
+#cbi-wireless * {
+	overflow: visible !important;
+}
+[data-page="admin-network-wireless"] #cbi-wireless,
+[data-page="admin-network-wireless"] #cbi-wireless-wifi-device {
+	background: transparent;
+	border: 0;
+	box-shadow: none;
+	padding: 0;
+}
+[data-page="admin-network-wireless"] #cbi-wireless > h3,
+[data-page="admin-network-wireless"] #cbi-wireless-wifi-device > h3 {
+	font-size: 1.429rem;
+	font-weight: 650;
+	color: var(--au-text);
+	margin: 0 0 1rem;
+	padding: 0;
+	border: 0;
+}
+[data-page="admin-network-wireless"] #view > h3:has(+ #wifi_assoclist_table) {
+	font-size: 1.036rem;
+	font-weight: 650;
+	color: var(--au-text);
+	margin: 1.571rem 0 0.857rem;
+	padding: 0;
+	border: 0;
+}
+[data-page="admin-network-wireless"] #cbi-wireless .table.au-wifi-bento,
+[data-page="admin-network-wireless"] #cbi-wireless-wifi-device .table.au-wifi-bento,
+[data-page="admin-network-wireless"] #cbi-wireless-wifi-device .table.au-wifi-bento > tbody {
+	display: flex;
+	flex-direction: column;
+	gap: 1.143rem;
+}
+[data-page="admin-network-wireless"] #cbi-wireless .tr.cbi-section-table-titles,
+[data-page="admin-network-wireless"] #cbi-wireless-wifi-device .tr.cbi-section-table-titles,
+[data-page="admin-network-wireless"] #cbi-wireless-wifi-device .table.au-wifi-bento > thead {
+	display: none;
+}
+[data-page="admin-network-wireless"] #wifi_assoclist_table {
+	background: var(--au-surface);
+	border: 1px solid var(--au-border);
+	border-radius: var(--au-radius-lg);
+	box-shadow: var(--au-shadow-sm), var(--au-inner-hi);
+	overflow: hidden;
+}
+.au-radio-card {
+	background: var(--au-surface);
+	border: 1px solid var(--au-border);
+	border-radius: var(--au-radius-lg);
+	box-shadow: var(--au-shadow-sm), var(--au-inner-hi);
+	padding: 1.286rem 1.429rem;
+	transition: border-color .16s, box-shadow .16s;
+}
+.au-radio-card[data-au-wifi-state="active"] {
+	border-color: var(--au-net-bd, var(--au-border-strong));
+}
+.au-radio-card[data-au-wifi-state="disabled"] {
+	border-style: dashed;
+	border-color: var(--au-border-strong);
+	background: color-mix(in srgb, var(--au-surface) 65%, var(--au-bg));
+}
+.au-radio-head-row {
+	display: flex !important;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.857rem 1.143rem;
+	padding: 0 0 1rem !important;
+	margin: 0 0 1rem !important;
+	border: 0 !important;
+	border-bottom: 1px solid var(--au-border) !important;
+	background: transparent !important;
+}
+.au-radio-head-row:hover {
+	background: transparent !important;
+}
+.au-radio-head-row > .td {
+	display: flex !important;
+	flex-direction: row;
+	align-items: center;
+	flex: 0 0 auto;
+	width: auto;
+	max-width: none;
+	gap: 0.714rem;
+	padding: 0 !important;
+	text-align: left !important;
+}
+.au-radio-head-row > .td:nth-child(2) {
+	display: block !important;
+	flex: 1 1 17.143rem;
+	min-width: 0;
+	font-size: 0.893rem;
+	line-height: 1.5;
+}
+.au-radio-head-row > .td.cbi-section-actions {
+	width: auto !important;
+	min-width: 0 !important;
+	margin-left: auto;
+	flex-shrink: 0;
+}
+.au-radio-ico,
+.au-iface-ico {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 2.714rem;
+	height: 2.714rem;
+	border-radius: 0.714rem;
+	background: var(--au-net-bg, var(--au-accent-soft));
+	border: 1px solid var(--au-net-bd, var(--au-border));
+	color: var(--au-net-c, var(--au-accent));
+	flex-shrink: 0;
+}
+.au-radio-head-row > .td:first-child .ifacebadge {
+	background: var(--au-net-bg, var(--au-surface-2));
+	border-color: var(--au-net-bd, var(--au-border));
+	color: var(--au-net-c, var(--au-text));
+	font-weight: 680;
+	padding: 0.286rem 0.786rem;
+	border-radius: 999px;
+	corner-shape: round;
+}
+.au-radio-card[data-au-wifi-state="disabled"] .au-radio-ico,
+.au-radio-card[data-au-wifi-state="disabled"] .au-radio-head-row > .td:first-child .ifacebadge {
+	background: var(--au-surface-hover);
+	border-color: var(--au-border);
+	color: var(--au-text-3);
+}
+.au-radio-head-row > .td:first-child .ifacebadge > .au-dev-ico {
+	display: none;
+}
+.au-radio-band-pill {
+	display: inline-flex;
+	align-items: center;
+	padding: 0.286rem 0.786rem;
+	border-radius: 999px;
+	corner-shape: round;
+	background: var(--au-net-bg, var(--au-accent-soft));
+	border: 1px solid var(--au-net-bd, var(--au-border));
+	color: var(--au-net-c, var(--au-accent));
+	font-family: var(--au-mono);
+	font-size: 0.857rem;
+	font-weight: 700;
+	line-height: 1.3;
+	white-space: nowrap;
+	flex-shrink: 0;
+}
+.au-radio-card[data-au-wifi-state="disabled"] .au-radio-band-pill {
+	opacity: .86;
+}
+.au-radio-head-row > .td:first-child .ifacebadge.au-radio-hw-badge {
+	background: var(--au-surface-2);
+	border-color: var(--au-border-strong);
+	color: var(--au-text-2);
+	font-family: var(--au-mono);
+	font-size: 0.857rem;
+	font-weight: 600;
+	padding: 0.286rem 0.643rem;
+	border-radius: 0.571rem;
+}
+.au-ssid-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 25.714rem), 1fr));
+	gap: 0.857rem;
+}
+.au-ssid-card {
+	display: grid !important;
+	grid-template-columns: minmax(0, 1fr) auto;
+	grid-template-rows: auto auto;
+	gap: 0.857rem;
+	align-items: start;
+	padding: 1.071rem 1.143rem !important;
+	border-radius: 0.786rem !important;
+	border: 1px solid var(--au-border) !important;
+	background: var(--au-surface-2) !important;
+	transition: border-color .16s, background .16s, box-shadow .16s, opacity .16s;
+}
+.au-ssid-card[data-au-wifi-state="active"] {
+	background: var(--au-surface) !important;
+	border-color: var(--au-net-bd, var(--au-border-strong)) !important;
+	box-shadow: inset 0 2px 0 0 var(--au-net-c, var(--au-accent));
+}
+.au-ssid-card[data-au-wifi-state="active"]:hover {
+	box-shadow: inset 0 2px 0 0 var(--au-net-c, var(--au-accent)), var(--au-shadow-sm);
+}
+.au-ssid-card[data-au-wifi-state="disabled"] {
+	border-style: dashed !important;
+	border-color: var(--au-border-strong) !important;
+	opacity: .74;
+}
+.au-ssid-card[data-au-wifi-state="disabled"]:hover {
+	opacity: .96;
+}
+.au-ssid-card > .td {
+	display: block !important;
+	flex: 0 0 auto;
+	width: auto;
+	max-width: none;
+	padding: 0 !important;
+	text-align: left !important;
+}
+.au-ssid-card > .td:nth-child(2) {
+	grid-column: 1;
+	grid-row: 1;
+	font-size: 0.893rem;
+	line-height: 1.6;
+}
+.au-ssid-card[data-au-wifi-state="disabled"] > .td:nth-child(2),
+.au-ssid-card[data-au-wifi-state="disabled"] > .td:nth-child(2) strong {
+	color: var(--au-text-3);
+}
+.au-ssid-card > .td:first-child {
+	grid-column: 2;
+	grid-row: 1;
+	justify-self: end;
+}
+.au-ssid-card > .td:first-child .ifacebadge {
+	border-radius: 999px;
+	corner-shape: round;
+	padding: 3px 0.714rem;
+	font-family: var(--au-mono);
+	font-size: 0.821rem;
+	font-weight: 650;
+	background: var(--au-net-bg, var(--au-surface-hover));
+	border-color: var(--au-net-bd, var(--au-border));
+	color: var(--au-net-c, var(--au-text-3));
+}
+.au-ssid-card > .td.cbi-section-actions {
+	grid-column: 1 / -1;
+	grid-row: 2;
+	width: 100% !important;
+	min-width: 0 !important;
+	padding-top: 0.786rem !important;
+	border-top: 1px solid var(--au-border);
+}
+.au-ssid-card > .td.cbi-section-actions > div {
+	display: flex;
+	width: 100%;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 0.429rem;
+}
+.au-ssid-card > .td.cbi-section-actions .enable-disable,
+.au-ssid-card > .td.cbi-section-actions [data-au-action] {
+	margin-right: auto;
+}
+.au-ssid-card .td.cbi-section-actions [data-au-action="enable"] {
+	background: var(--au-ok-bg);
+	border-color: var(--au-ok-bd);
+	color: var(--au-ok);
+	font-weight: 600;
+}
+.au-ssid-card .td.cbi-section-actions [data-au-action="enable"]:hover {
+	background: var(--au-ok);
+	border-color: var(--au-ok);
+	color: #fff;
+}
+[data-page="admin-network-network"] #cbi-network-interface .td:nth-child(2) em {
+	display: inline-flex;
+	align-items: center;
+	padding: 2px 0.643rem;
+	border-radius: 999px;
+	corner-shape: round;
+	background: var(--au-surface-hover);
+	border: 1px solid var(--au-border-strong);
+	color: var(--au-text-3);
+	font-style: normal;
+	font-size: 0.821rem;
+	font-weight: 550;
+}
+[data-page="admin-network-network"] #cbi-network-interface {
+	background: transparent;
+	border: 0;
+	box-shadow: none;
+	padding: 0;
+}
+[data-page="admin-network-network"] #cbi-network-interface > h3 {
+	font-size: 0.929rem;
+	font-weight: 650;
+	color: var(--au-text-3);
+	margin: 0 0 0.857rem;
+	padding: 0;
+	border: 0;
+}
+[data-page="admin-network-network"] #cbi-network-interface .table {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 1rem;
+	align-items: stretch;
+}
+[data-page="admin-network-network"] #cbi-network-interface .table > tbody {
+	display: contents;
+}
+[data-page="admin-network-network"] #cbi-network-interface .table > thead {
+	display: none;
+}
+@media (max-width: 720px) {
+	[data-page="admin-network-network"] #cbi-network-interface .table {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+@media (min-width: 1400px) and (min-aspect-ratio: 175/100) {
+	[data-page="admin-network-network"] #cbi-network-interface .table:has(.tr.cbi-section-table-row ~ .tr.cbi-section-table-row ~ .tr.cbi-section-table-row) {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 1.05rem;
+	}
+}
+[data-page="admin-network-network"] #cbi-network-interface .tr.cbi-section-table-titles {
+	display: none;
+}
+[data-page="admin-network-network"] #cbi-network-interface .tr.cbi-section-table-row {
+	display: flex !important;
+	flex-direction: column;
+	gap: 0.857rem;
+	padding: 1.286rem 1.429rem;
+	border: 1px solid var(--au-net-bd, var(--au-border));
+	border-radius: var(--au-radius-lg);
+	background: var(--au-surface);
+	box-shadow: inset 0 2px 0 0 var(--au-net-c, var(--au-accent)), var(--au-shadow-sm);
+	transition: border-color .16s, box-shadow .16s, transform .16s var(--au-ease);
+}
+[data-page="admin-network-network"] #cbi-network-interface .tr.cbi-section-table-row:hover {
+	box-shadow: inset 0 2px 0 0 var(--au-net-c, var(--au-accent)), var(--au-shadow-md);
+	transform: translateY(-1px);
+}
+[data-page="admin-network-network"] #cbi-network-interface .tr.cbi-section-table-row[data-au-iface-kind="virtual"] {
+	border: 1.5px dashed var(--au-net-bd, var(--au-border-strong));
+	box-shadow: var(--au-shadow-sm);
+	background:
+	linear-gradient(180deg, var(--au-net-bg, transparent) 0%, transparent 4rem),
+	var(--au-surface);
+}
+[data-page="admin-network-network"] #cbi-network-interface .tr.cbi-section-table-row[data-au-iface-kind="virtual"]:hover {
+	box-shadow: var(--au-shadow-md);
+}
+[data-page="admin-network-network"] #cbi-network-interface .tr[data-au-iface-kind="virtual"] .au-iface-ico {
+	border-style: dashed;
+}
+[data-page="admin-network-network"] #cbi-network-interface .tr[data-au-iface-kind="virtual"] .ifacebox-head::after {
+	background: transparent;
+	border: 2px solid var(--au-net-c, var(--au-accent));
+	box-shadow: none;
+}
+[data-page="admin-network-network"] #cbi-network-interface .tr.cbi-section-table-row[data-au-iface-kind="down"] {
+	border-style: dashed;
+	border-color: var(--au-border-strong);
+	box-shadow: none;
+	background: var(--au-surface-2);
+	opacity: .78;
+}
+[data-page="admin-network-network"] #cbi-network-interface .tr[data-au-iface-kind="down"] .ifacebox-head::after {
+	background: transparent;
+	border: 2px solid var(--au-text-3);
+	box-shadow: none;
+	opacity: .6;
+}
+.au-iface-kind-badge {
+	display: inline-flex;
+	align-items: center;
+	padding: 2px 0.571rem;
+	border-radius: 999px;
+	corner-shape: round;
+	font-size: 0.786rem;
+	font-weight: 620;
+	line-height: 1.3;
+	background: var(--au-net-bg, var(--au-surface-hover));
+	border: 1px dashed var(--au-net-bd, var(--au-border-strong));
+	color: var(--au-net-c, var(--au-text-3));
+	white-space: nowrap;
+}
+.au-vlan-tag {
+	display: inline-flex;
+	align-items: center;
+	padding: 1px 0.429rem;
+	margin-left: 3px;
+	border-radius: 0.357rem;
+	font-family: var(--au-mono);
+	font-size: 0.75rem;
+	font-weight: 700;
+	letter-spacing: .02em;
+	line-height: 1.35;
+	background: color-mix(in srgb, var(--au-net-c, var(--au-accent)) 16%, transparent);
+	color: var(--au-net-c, var(--au-accent));
+	white-space: nowrap;
+}
+[data-page="admin-network-network"] #cbi-network-interface .tr.cbi-section-table-row > .td {
+	display: block !important;
+	flex: 0 0 auto;
+	width: 100% !important;
+	min-width: 0 !important;
+	max-width: none;
+	padding: 0 !important;
+	text-align: left !important;
+}
+[data-page="admin-network-network"] #cbi-network-interface .tr.cbi-section-table-row .ifacebox {
+	display: flex;
+	flex-direction: row !important;
+	align-items: center;
+	gap: 0.786rem;
+	width: 100%;
+	min-width: 0;
+	max-width: 100%;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	box-shadow: none;
+}
+[data-page="admin-network-network"] #cbi-network-interface .ifacebox-head {
+	background: transparent !important;
+	border: 0 !important;
+	padding: 0 !important;
+	color: var(--au-text) !important;
+	font-size: 1.071rem;
+	font-weight: 700;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
+	text-transform: uppercase;
+	letter-spacing: .01em;
+}
+[data-page="admin-network-network"] #cbi-network-interface .ifacebox-head::after {
+	content: "";
+	width: 0.5rem;
+	height: 0.5rem;
+	border-radius: 50%;
+	background: var(--au-net-c, var(--au-ok));
+	box-shadow: 0 0 0 3px var(--au-net-bg, var(--au-ok-bg));
+}
+[data-page="admin-network-network"] #cbi-network-interface .ifacebox-body {
+	margin-left: auto;
+	display: inline-flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 0.286rem;
+	padding: 0.286rem 0.714rem;
+	border-radius: 0.571rem;
+	background: var(--au-surface-2);
+	border: 1px solid var(--au-border-strong);
+	font-family: var(--au-mono);
+	font-size: 0.929rem;
+	font-weight: 600;
+	color: var(--au-text);
+}
+[data-page="admin-network-network"] #cbi-network-interface .ifacebox-body small {
+	font-size: 0.929rem;
+	font-weight: 600;
+	color: var(--au-text);
+}
+[data-page="admin-network-network"] #cbi-network-interface .ifacebox-body.au-iface-body-upgraded {
+	display: none !important;
+}
+.au-iface-dev-pill {
+	margin-left: auto;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.429rem;
+	padding: 0.357rem 0.786rem;
+	border-radius: 0.571rem;
+	background: var(--au-net-bg, var(--au-surface-2));
+	border: 1px solid var(--au-net-bd, var(--au-border-strong));
+	font-family: var(--au-mono);
+	font-size: 0.929rem;
+	font-weight: 650;
+	color: var(--au-net-c, var(--au-text));
+	white-space: nowrap;
+}
+.au-bridge-strip {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.429rem;
+	margin-top: 0.571rem;
+	padding: 0.5rem 0.714rem;
+	border-radius: 0.643rem;
+	background: var(--au-surface-2);
+	border: 1px solid var(--au-border);
+}
+.au-bridge-port {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.357rem;
+	padding: 3.5px 0.643rem;
+	border-radius: 0.5rem;
+	font-family: var(--au-mono);
+	font-size: 0.857rem;
+	font-weight: 600;
+	background: var(--au-net-bg, var(--au-surface-2));
+	border: 1px solid var(--au-net-bd, var(--au-border));
+	color: var(--au-net-c, var(--au-text-2));
+	white-space: nowrap;
+}
+.au-bridge-port.is-down {
+	border-style: dashed;
+	opacity: .66;
+}
+[data-page="admin-network-network"] #cbi-network-interface .tr.cbi-section-table-row > .td:nth-child(2) {
+	flex: 1 1 auto;
+	padding: 0.714rem 1rem !important;
+	border-radius: 0.714rem;
+	background: var(--au-surface-2);
+	border: 1px solid var(--au-border);
+	line-height: 1.55;
+	font-size: 0.893rem;
+	font-variant-numeric: tabular-nums;
+	color: var(--au-text);
+}
+[data-page="admin-network-network"] #cbi-network-interface .tr.cbi-section-table-row > .td:nth-child(2) > div:has(> span.nowrap) {
+	display: flex;
+	flex-direction: column;
+}
+[data-page="admin-network-network"] #cbi-network-interface .tr.cbi-section-table-row > .td:nth-child(2) > div:has(> span.nowrap) > br {
+	display: none;
+}
+[data-page="admin-network-network"] #cbi-network-interface .tr.cbi-section-table-row > .td:nth-child(2) span.nowrap {
+	display: flex;
+	justify-content: space-between;
+	align-items: baseline;
+	gap: 0.857rem;
+	padding: 3.5px 0;
+	white-space: normal !important;
+	text-align: right;
+	overflow-wrap: anywhere;
+	word-break: break-word;
+	border-bottom: 1px solid color-mix(in srgb, var(--au-border) 68%, transparent);
+}
+[data-page="admin-network-network"] #cbi-network-interface .tr.cbi-section-table-row > .td:nth-child(2) span.nowrap:last-of-type {
+	border-bottom: 0;
+	padding-bottom: 0;
+}
+[data-page="admin-network-network"] #cbi-network-interface .tr.cbi-section-table-row > .td:nth-child(2) strong {
+	font-family: var(--au-font);
+	color: var(--au-text-3);
+	font-weight: 500;
+	flex-shrink: 0;
+	white-space: nowrap;
+	text-align: left;
+}
+[data-page="admin-network-network"] #cbi-network-interface .tr.cbi-section-table-row > .td.cbi-section-actions {
+	width: 100% !important;
+	padding-top: 0.714rem !important;
+	border-top: 1px solid var(--au-border);
+}
+[data-page="admin-network-network"] #cbi-network-interface .tr.cbi-section-table-row > .td.cbi-section-actions > div {
+	display: flex;
+	width: 100%;
+	justify-content: flex-end;
+	gap: 0.429rem;
+}
+[data-page="admin-network-network"] :is(#cbi-network-interface, #cbi-network-device, [data-tab="devices"]) .td.cbi-section-actions .cbi-button-edit,
+[data-page="admin-network-diagnostics"] .table .td .diag-action :is(.cbi-button, .cbi-dropdown) {
+	background: var(--au-accent-fill);
+	border-color: var(--au-accent-fill);
+	color: var(--au-accent-on);
+}
+[data-page="admin-network-network"] :is(#cbi-network-interface, #cbi-network-device, [data-tab="devices"]) .td.cbi-section-actions .cbi-button-edit:hover,
+[data-page="admin-network-diagnostics"] .table .td .diag-action :is(.cbi-button, .cbi-dropdown):hover {
+	background: var(--au-accent-hover);
+	border-color: var(--au-accent-hover);
+	color: var(--au-accent-hover-on);
+}
+[data-page="admin-network-network"] :is(#cbi-network-device, [data-tab="devices"]) .ifacebadge > span[style*="opacity"] {
+	opacity: 1 !important;
+}
+[data-page="admin-network-network"] [data-tab="devices"] .table .td:nth-child(3),
+[data-page="admin-network-network"] #cbi-network-device .table .td:nth-child(3),
+[data-page="admin-network-network"] [data-tab="devices"] .table .td:nth-child(4),
+[data-page="admin-network-network"] #cbi-network-device .table .td:nth-child(4) {
+	font-family: var(--au-mono);
+	font-size: 0.857rem;
+}
+.au-dev-type-pill {
+	display: inline-flex;
+	align-items: center;
+	padding: 2px 0.571rem;
+	border-radius: 0.429rem;
+	font-size: 0.821rem;
+	font-weight: 560;
+	background: var(--au-surface-2);
+	border: 1px solid var(--au-border);
+	color: var(--au-text-2);
+}
+.au-dev-type-pill[data-au-dev-type="bridge"] {
+	background: var(--au-accent-soft);
+	border-color: color-mix(in srgb, var(--au-accent) 24%, transparent);
+	color: var(--au-accent);
+}
+.au-dev-type-pill[data-au-dev-type="tunnel"] {
+	background: var(--au-info-bg);
+	border-color: var(--au-info-bd);
+	color: var(--au-info);
+}
+[data-page="admin-network-network"] #cbi-network-device .cbi-button-negative[disabled],
+[data-page="admin-network-network"] [data-tab="devices"] .cbi-button-negative[disabled] {
+	background: var(--au-surface-2);
+	border-color: var(--au-border);
+	color: var(--au-text-3);
+	opacity: .52;
+}
+[data-page^="admin-network-firewall"] .zone-forwards .zonebadge {
+	min-width: 5.857rem;
+	max-width: 11.143rem;
+	justify-content: center;
+}
+[data-page^="admin-network-firewall"] .table select {
+	width: auto;
+	min-width: 5.857rem;
+	min-height: 2.143rem;
+	padding: 0.286rem 0.571rem;
+}
+select[data-au-fw-pol="accept"] {
+	border-color: var(--au-ok-bd);
+	background: var(--au-ok-bg);
+	color: var(--au-ok);
+	font-weight: 600;
+}
+select[data-au-fw-pol="reject"] {
+	border-color: var(--au-warn-bd);
+	background: var(--au-warn-bg);
+	color: var(--au-warn);
+	font-weight: 600;
+}
+select[data-au-fw-pol="drop"] {
+	border-color: var(--au-err-bd);
+	background: var(--au-err-bg);
+	color: var(--au-err);
+	font-weight: 600;
+}
+[data-page^="admin-network-firewall"] .table .td:first-child {
+	font-weight: 600;
+	color: var(--au-text);
+}
+[data-page^="admin-network-firewall"] .table .td {
+	line-height: 1.7;
+}
+[data-page^="admin-network-firewall"] .table .td var,
+[data-page^="admin-network-firewall"] .table .td em {
+	font-style: normal;
+}
+[data-page^="admin-network-firewall"] .table .td var {
+	display: inline-block;
+	padding: 1px 0.429rem;
+	margin: 0 2px;
+	border-radius: 0.357rem;
+	background: var(--au-surface-2);
+	border: 1px solid var(--au-border);
+	font-family: var(--au-mono);
+	font-size: 0.821rem;
+	font-weight: 550;
+	color: var(--au-text);
+}
+[data-page^="admin-network-firewall"] .table .td[data-au-fw-act] var {
+	background: transparent;
+	border: 0;
+	padding: 0;
+	margin: 0;
+	font: inherit;
+	color: inherit;
+}
+[data-page^="admin-network-routes"] .table,
+[data-page^="admin-network-dhcp"] .table,
+[data-page^="admin-network-dns"] .cbi-section-table,
+[data-page^="admin-network-dns"] :is([data-tab="dnsrecords"], [data-tab="records"], [data-tab="ipsets"]) .table {
+	border: 1px solid var(--au-border);
+	border-radius: 0.714rem;
+	overflow: hidden;
+}
+[data-page^="admin-network-routes"] .table .td:not(.cbi-section-actions),
+[data-page^="admin-network-dns"] :is([data-tab="dnsrecords"], [data-tab="records"], [data-tab="ipsets"]) .table .td:not(.cbi-section-actions) {
+	font-family: var(--au-mono);
+	font-size: 0.857rem;
+}
+[data-page^="admin-network-dns"] :is([data-tab="dnsrecords"], [data-tab="records"], [data-tab="ipsets"]) .table .td:first-child {
+	font-weight: 600;
+	color: var(--au-text);
+}
+[data-page^="admin-network-dns"] :is([data-tab="dnsrecords"], [data-tab="records"], [data-tab="ipsets"]) .table .td:nth-child(2) {
+	color: var(--au-accent);
+	font-weight: 550;
+}
+[data-page^="admin-network-routes"] .table .tr.placeholder .td,
+[data-page^="admin-network-dhcp"] .table .tr.placeholder .td,
+[data-page^="admin-network-dns"] .table .tr.placeholder .td {
+	text-align: center !important;
+	color: var(--au-text-3) !important;
+	font-family: var(--au-font) !important;
+	font-weight: 450 !important;
+	padding: 1.857rem 1rem !important;
+}
+.cbi-section.au-fw4-banner {
+	padding: 0.643rem 1rem !important;
+	margin-bottom: 0.857rem !important;
+	border-radius: 0.643rem !important;
+	background: var(--au-surface-2) !important;
+	border: 1px solid var(--au-border) !important;
+	box-shadow: none !important;
+	font-size: 0.893rem;
+	color: var(--au-text-3);
+	display: flex;
+	align-items: center;
+	gap: 0.571rem;
+}
+.cbi-section.au-fw4-banner::before {
+	content: "";
+	width: 0.5rem;
+	height: 0.5rem;
+	border-radius: 50%;
+	background: var(--au-ok);
+	flex-shrink: 0;
+}
+.cbi-section.au-fw4-banner > .cbi-section-descr {
+	margin: 0 !important;
+}
+[data-page="admin-network-switch"] .table {
+	border: 1px solid var(--au-border);
+	border-radius: 0.714rem;
+	overflow-x: auto;
+}
+[data-page="admin-network-switch"] .table select {
+	min-width: 5.286rem;
+	padding: 0.286rem 0.429rem;
+	font-size: 0.857rem;
+}
+@media (min-width: 1200px) {
+	body .cbi-section:not(.modal *):not([data-tab]):not([data-tab] *) > .cbi-section-node-tabbed:not(:has(> ul.cbi-tabmenu ~ ul.cbi-tabmenu)):has(> ul.cbi-tabmenu > li:nth-child(7)) > ul.cbi-tabmenu > li[data-au-dns-sep="1"],
+body .cbi-section:not(.modal *):not([data-tab]):not([data-tab] *):not(:has(> ul.cbi-tabmenu ~ ul.cbi-tabmenu)):has(> ul.cbi-tabmenu > li:nth-child(7)) > ul.cbi-tabmenu > li[data-au-dns-sep="1"] {
+		margin-top: 0.643rem;
+		padding-top: 0.643rem;
+		border-top: 1px solid var(--au-border);
+	}
+	body .cbi-section:not(.modal *):not([data-tab]):not([data-tab] *) > .cbi-section-node-tabbed:not(:has(> ul.cbi-tabmenu ~ ul.cbi-tabmenu)):has(> ul.cbi-tabmenu > li:nth-child(7)) > [data-tab][data-au-custom-pane="1"],
+body .cbi-section:not(.modal *):not([data-tab]):not([data-tab] *):not(:has(> ul.cbi-tabmenu ~ ul.cbi-tabmenu)):has(> ul.cbi-tabmenu > li:nth-child(7)) > [data-tab][data-au-custom-pane="1"] {
+		padding: 0.571rem 0.857rem;
+	}
+}
+[data-page^="admin-network-dns"] [data-tab] .cbi-section {
+	background: transparent;
+	border: 0;
+	box-shadow: none;
+	padding: 0;
+	margin: 0;
+}
+[data-page^="admin-network-dns"] [data-tab] .cbi-section + .cbi-section {
+	margin-top: 1rem;
+}
+[data-page^="admin-network-dhcp"] #cbi-dhcp-__leases__,
+[data-page^="admin-network-dhcp"] .cbi-section[data-au-dhcp-leases="1"] {
+	background: transparent !important;
+	border: 0 !important;
+	box-shadow: none !important;
+	padding: 0 !important;
+}
+.au-dhcp-hero {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(15.714rem, 1.45fr);
+	gap: 0.857rem;
+	margin-bottom: 1.143rem;
+}
+.au-dhcp-kpi {
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	gap: 0.286rem;
+	padding: 0.929rem 1.143rem;
+	border-radius: var(--au-radius-lg);
+	background: var(--au-surface);
+	border: 1px solid var(--au-border);
+	box-shadow: var(--au-shadow-sm), var(--au-inner-hi);
+}
+.au-dhcp-kpi-lbl {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.429rem;
+	font-size: 0.857rem;
+	font-weight: 550;
+	color: var(--au-text-3);
+}
+.au-dhcp-kpi-dot {
+	width: 0.5rem;
+	height: 0.5rem;
+	border-radius: 50%;
+	corner-shape: round;
+	flex-shrink: 0;
+}
+.au-dhcp-kpi[data-tone="ok"] .au-dhcp-kpi-dot {
+	background: var(--au-ok);
+	box-shadow: 0 0 0 3px var(--au-ok-bg);
+}
+.au-dhcp-kpi[data-tone="cyan"] .au-dhcp-kpi-dot {
+	background: #0891b2;
+	box-shadow: 0 0 0 3px rgba(8,145,178,.14);
+}
+.au-dhcp-kpi[data-tone="indigo"] .au-dhcp-kpi-dot {
+	background: var(--au-accent);
+	box-shadow: 0 0 0 3px var(--au-accent-soft);
+}
+.au-dhcp-kpi-val {
+	font-family: var(--au-mono);
+	font-size: 1.571rem;
+	font-weight: 700;
+	line-height: 1.15;
+	color: var(--au-text);
+	font-variant-numeric: tabular-nums;
+}
+.au-dhcp-kpi-sub {
+	font-size: 0.786rem;
+	color: var(--au-text-3);
+}
+.au-dhcp-search-box {
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	gap: 0.429rem;
+	padding: 0.929rem 1.143rem;
+	border-radius: var(--au-radius-lg);
+	background: var(--au-surface);
+	border: 1px solid var(--au-border);
+	box-shadow: var(--au-shadow-sm), var(--au-inner-hi);
+}
+.au-dhcp-search-wrap {
+	position: relative;
+	display: flex;
+	align-items: center;
+}
+.au-dhcp-search-ico {
+	position: absolute;
+	left: 0.714rem;
+	color: var(--au-text-3);
+	pointer-events: none;
+	display: inline-flex;
+}
+.au-dhcp-search-input {
+	width: 100% !important;
+	max-width: 100% !important;
+	padding: 0.5rem 2.143rem 0.5rem 2.286rem !important;
+	font-size: 0.893rem !important;
+	border-radius: 0.571rem !important;
+	background: var(--au-surface-2) !important;
+}
+.au-dhcp-search-clear {
+	position: absolute;
+	right: 0.429rem;
+	border: 0;
+	background: transparent;
+	color: var(--au-text-3);
+	font-size: 1rem;
+	line-height: 1;
+	padding: 0.286rem 0.429rem;
+	border-radius: 0.429rem;
+	cursor: pointer;
+	display: none;
+}
+.au-dhcp-search-clear.is-show {
+	display: inline-flex;
+}
+.au-dhcp-card {
+	display: block !important;
+	background: var(--au-surface);
+	border: 1px solid var(--au-border);
+	border-radius: var(--au-radius-lg);
+	box-shadow: var(--au-shadow-sm), var(--au-inner-hi);
+	padding: 1.143rem 1.286rem !important;
+	margin-bottom: 1rem !important;
+}
+.au-dhcp-card > .cbi-value-field {
+	display: block;
+	width: 100%;
+	max-width: 100%;
+	padding: 0;
+	margin: 0;
+}
+.au-dhcp-card .table {
+	width: 100%;
+}
+.au-dhcp-card:last-child {
+	margin-bottom: 0 !important;
+}
+.au-dhcp-card .cbi-section,
+.au-dhcp-card .cbi-section-node {
+	background: transparent !important;
+	border: 0 !important;
+	box-shadow: none !important;
+	padding: 0 !important;
+	margin: 0 !important;
+}
+.au-dhcp-card > .cbi-value-title,
+.au-dhcp-card h4:not(.au-dhcp-card-title),
+.au-dhcp-card h3:not(.au-dhcp-card-title) {
+	display: none;
+}
+.au-dhcp-card-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.571rem 0.857rem;
+	margin-bottom: 0.857rem;
+}
+.au-dhcp-card-title {
+	font-size: 1.036rem;
+	font-weight: 650;
+	color: var(--au-text);
+	margin: 0;
+}
+.au-dhcp-count-pill {
+	display: inline-flex;
+	align-items: center;
+	padding: 1px 0.571rem;
+	border-radius: 999px;
+	corner-shape: round;
+	font-family: var(--au-mono);
+	font-size: 0.786rem;
+	font-weight: 650;
+	background: var(--au-surface-2);
+	border: 1px solid var(--au-border-strong);
+	color: var(--au-text-2);
+}
+.au-dhcp-count-pill[data-tone="ok"] {
+	background: var(--au-ok-bg);
+	border-color: var(--au-ok-bd);
+	color: var(--au-ok);
+}
+.au-dhcp-count-pill[data-tone="cyan"] {
+	color: #0891b2;
+	background: color-mix(in srgb, currentColor var(--au-sem-a), transparent);
+	border-color: color-mix(in srgb, currentColor var(--au-sem-b), transparent);
+}
+:root.au-dark .au-dhcp-count-pill[data-tone="cyan"] {
+	color: #22d3ee;
+}
+.au-dhcp-descr-hidden,
+.au-dhcp-create-hidden {
+	display: none !important;
+}
+[data-page^="admin-network-dhcp"] [data-au-col-empty="1"] {
+	display: none !important;
+}
+[data-page^="admin-network-dhcp"] tr[data-au-search-hide="1"],
+[data-page^="admin-network-dhcp"] .tr[data-au-search-hide="1"] {
+	display: none !important;
+}
+.au-dhcp-card-title-wrap {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.571rem;
+	min-width: 0;
+}
+.au-ip-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.357rem;
+	padding: 2px 0.571rem;
+	border-radius: 0.429rem;
+	font-family: var(--au-mono);
+	font-size: 0.857rem;
+	font-weight: 550;
+	color: var(--au-text);
+	background: var(--au-surface-2);
+	border: 1px solid var(--au-border);
+	cursor: pointer;
+	transition: border-color .14s, background .14s, color .14s;
+}
+.au-ip-chip:hover {
+	border-color: var(--au-accent);
+	background: var(--au-accent-soft);
+	color: var(--au-accent);
+}
+.au-ip-chip.is-copied {
+	border-color: var(--au-ok-bd);
+	background: var(--au-ok-bg);
+	color: var(--au-ok);
+}
+.au-mac-wrap {
+	display: inline-flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 0.429rem;
+	font-family: var(--au-mono);
+	font-size: 0.857rem;
+	color: var(--au-text-2);
+}
+.au-mac-vendor {
+	font-family: var(--au-font);
+	font-size: 0.786rem;
+	padding: 1px 0.429rem;
+	border-radius: 0.357rem;
+	background: var(--au-surface-2);
+	border: 1px solid var(--au-border);
+	color: var(--au-text-3);
+}
+.au-lease-ttl {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.286rem;
+	padding: 2px 0.643rem;
+	border-radius: 999px;
+	corner-shape: round;
+	font-family: var(--au-mono);
+	font-size: 0.821rem;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+	background: var(--au-ok-bg);
+	border: 1px solid var(--au-ok-bd);
+	color: var(--au-ok);
+	white-space: nowrap;
+}
+.au-lease-ttl[data-au-ttl="perm"] {
+	background: var(--au-accent-soft);
+	border-color: color-mix(in srgb, var(--au-accent) 28%, transparent);
+	color: var(--au-accent);
+}
+.au-dev-type-pill[data-au-dev-type="vlan"],
+.au-lease-ttl[data-au-ttl="low"] {
+	background: var(--au-warn-bg);
+	border-color: var(--au-warn-bd);
+	color: var(--au-warn);
+}
+.au-lease-ttl[data-au-ttl="exp"] {
+	background: var(--au-err-bg);
+	border-color: var(--au-err-bd);
+	color: var(--au-err);
+}
+@media (max-width: 960px) {
+	.au-dhcp-hero {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+	.au-dhcp-search-box {
+		grid-column: 1 / -1;
+	}
+}
+@media (max-width: 640px) {
+	.au-dhcp-hero {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 0.571rem;
+	}
+	.au-dhcp-kpi {
+		padding: 0.714rem;
+		gap: 3px;
+	}
+	.au-dhcp-kpi-lbl {
+		font-size: 0.786rem;
+		gap: 0.357rem;
+		white-space: nowrap;
+	}
+	.au-dhcp-kpi-val {
+		font-size: 1.286rem;
+	}
+	.au-dhcp-kpi-sub {
+		display: none;
+	}
+	.au-dhcp-search-box {
+		grid-column: 1 / -1;
+		padding: 0.714rem 0.857rem;
+	}
+	.au-dhcp-card {
+		padding: 1rem !important;
+		overflow: hidden;
+	}
+	.au-dhcp-card :is(.cbi-value-field, .cbi-section, .cbi-section-node):has(> .table):not(:has(.td[data-title])) {
+		max-width: 100%;
+		overflow-x: auto;
+		-webkit-overflow-scrolling: touch;
+	}
+	.au-dhcp-card .table:not(:has(.td[data-title])) {
+		min-width: 38.571rem;
+	}
+	.au-dhcp-card .table:not(:has(.td[data-title])) :is(.th, .td) {
+		white-space: nowrap;
+	}
+	.au-dhcp-card .au-mac-wrap {
+		flex-wrap: nowrap;
+	}
+}
+.au-radio-head-row > .td.cbi-section-actions .cbi-button-action.important {
+	background: var(--au-surface);
+	border-color: var(--au-border-strong);
+	color: var(--au-text);
+}
+.au-radio-head-row > .td.cbi-section-actions .cbi-button-action.important:hover {
+	background: var(--au-surface-hover);
+	border-color: var(--au-border-strong);
+	color: var(--au-text);
+}
+.au-dhcp-search-clear:hover {
+	background: var(--au-surface-hover);
+	color: var(--au-text);
+}
+@media (min-width: 641px) and (max-width: 1180px) {
+	[data-page^="admin-network-firewall"] .table :is(.th, .td) {
+		padding: 0.571rem 0.357rem;
+	}
+	[data-page^="admin-network-firewall"] .table select {
+		min-width: 4.571rem;
+		padding: 0.286rem 1.429rem 0.286rem 0.429rem;
+		font-size: 0.857rem;
+	}
+	[data-page^="admin-network-firewall"] .zone-forwards {
+		gap: 0.286rem;
+		flex-wrap: wrap;
+	}
+	[data-page^="admin-network-firewall"] .zone-forwards .zonebadge {
+		min-width: 3.714rem;
+		padding: 2px 0.5rem;
+		font-size: 0.821rem;
+	}
+	[data-page^="admin-network-firewall"] .td.cbi-section-actions > div {
+		gap: 0.286rem;
+	}
+	[data-page^="admin-network-firewall"] .td.cbi-section-actions .cbi-button {
+		padding: 0.286rem 0.5rem;
+	}
+}
+@media (max-width: 640px) {
+	[data-page="admin-network-network"] #cbi-network-interface .tr.cbi-section-table-row {
+		padding: 1.071rem 1.143rem !important;
+		margin-bottom: 0 !important;
+		background: var(--au-surface) !important;
+	}
+	[data-page="admin-network-network"] #cbi-network-interface .tr.cbi-section-table-row[data-au-iface-kind="down"] {
+		background: var(--au-surface-2) !important;
+	}
+	[data-page="admin-network-network"] #cbi-network-interface .td[data-title]::before,
+.au-wifi-bento .td[data-title]::before {
+		display: none !important;
+	}
+	[data-page="admin-network-network"] #cbi-network-interface .tr.cbi-section-table-row > .td[data-title] {
+		display: block !important;
+		text-align: left !important;
+	}
+	[data-page="admin-network-network"] #cbi-network-interface .tr.cbi-section-table-row .ifacebox {
+		flex-wrap: wrap;
+		gap: 0.571rem 0.714rem;
+	}
+	.au-radio-head-row {
+		flex-wrap: wrap;
+		gap: 0.714rem;
+	}
+	.au-radio-head-row > .td:first-child {
+		width: auto !important;
+	}
+	.au-radio-head-row .ifacebadge,
+.au-ssid-card > .td:first-child .ifacebadge {
+		white-space: nowrap !important;
+		flex-shrink: 0;
+	}
+	.au-ssid-card > .td:first-child {
+		width: auto !important;
+	}
+	.au-radio-head-row > .td.cbi-section-actions {
+		width: 100% !important;
+		margin-left: 0;
+	}
+	[data-page="admin-network-diagnostics"] .table {
+		padding: 0.714rem;
+	}
+	[data-page="admin-network-diagnostics"] .table .tr {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+@media (min-width: 860px) {
+	[data-page="admin-network-eqos"] #cbi-eqos-config {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 0.714rem 1rem;
+		padding-top: 0.429rem;
+	}
+	[data-page="admin-network-eqos"] #cbi-eqos-config > .cbi-value {
+		border: 1px solid var(--au-border);
+		border-radius: var(--au-radius);
+		background: var(--au-surface-2);
+		padding: 0.786rem 1rem;
+		margin: 0;
+		flex-direction: column;
+		align-items: stretch;
+		justify-content: center;
+		gap: 0.429rem;
+	}
+	[data-page="admin-network-eqos"] #cbi-eqos-config > .cbi-value > .cbi-value-title {
+		flex: 0 0 auto;
+		width: auto;
+		font-size: 0.893rem;
+		color: var(--au-text-2);
+	}
+	[data-page="admin-network-eqos"] #cbi-eqos-config > .cbi-value > .cbi-value-field {
+		flex: 0 0 auto;
+		width: 100%;
+		max-width: none;
+	}
+	[data-page="admin-network-eqos"] #cbi-eqos-config > .cbi-value > .cbi-value-field input[type="text"] {
+		width: 100%;
+		max-width: none;
+	}
+	[data-page="admin-network-eqos"] #cbi-eqos-config > .cbi-value:has(> .cbi-value-field > .cbi-checkbox) {
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.714rem;
+	}
+	[data-page="admin-network-eqos"] #cbi-eqos-config > .cbi-value:has(> .cbi-value-field > .cbi-checkbox) > .cbi-value-title {
+		flex: 1 1 auto;
+		font-size: 0.964rem;
+		color: var(--au-text);
+	}
+	[data-page="admin-network-eqos"] #cbi-eqos-config > .cbi-value:has(> .cbi-value-field > .cbi-checkbox) > .cbi-value-field {
+		flex: 0 0 auto;
+		width: auto;
+	}
+	[data-page="admin-network-firewall-zones"] #cbi-firewall-defaults > .cbi-section-node:has(> [data-widget="CBI.FlagValue"]) {
+		display: grid;
+		grid-template-columns: repeat(6, minmax(0, 1fr));
+		gap: 0.714rem 0.857rem;
+		padding-top: 0.429rem;
+	}
+	[data-page="admin-network-firewall-zones"] #cbi-firewall-defaults > .cbi-section-node:has(> [data-widget="CBI.FlagValue"]) > .cbi-value {
+		grid-column: 1 / -1;
+		margin: 0;
+		border: 1px solid var(--au-border);
+		border-radius: var(--au-radius);
+		background: var(--au-surface-2);
+		padding: 0.786rem 1rem;
+	}
+	[data-page="admin-network-firewall-zones"] #cbi-firewall-defaults > .cbi-section-node:has(> [data-widget="CBI.FlagValue"]) > .cbi-value[data-widget="CBI.FlagValue"] {
+		grid-column: span 3;
+		align-items: center;
+		justify-content: space-between;
+	}
+	[data-page="admin-network-firewall-zones"] #cbi-firewall-defaults > .cbi-section-node:has(> [data-widget="CBI.FlagValue"]) > .cbi-value[data-widget="CBI.FlagValue"] > .cbi-value-title {
+		flex: 1 1 auto;
+		width: auto;
+	}
+	[data-page="admin-network-firewall-zones"] #cbi-firewall-defaults > .cbi-section-node:has(> [data-widget="CBI.FlagValue"]) > .cbi-value[data-widget="CBI.FlagValue"] > .cbi-value-field {
+		flex: 0 0 auto;
+		width: auto;
+	}
+	[data-page="admin-network-firewall-zones"] #cbi-firewall-defaults > .cbi-section-node:has(> [data-widget="CBI.FlagValue"]) > .cbi-value[data-widget="CBI.ListValue"] {
+		grid-column: span 2;
+		flex-direction: column;
+		align-items: stretch;
+		gap: 0.429rem;
+	}
+	[data-page="admin-network-firewall-zones"] #cbi-firewall-defaults > .cbi-section-node:has(> [data-widget="CBI.FlagValue"]) > .cbi-value[data-widget="CBI.ListValue"] > .cbi-value-title {
+		flex: 0 0 auto;
+		width: auto;
+		font-size: 0.857rem;
+		color: var(--au-text-3);
+	}
+	[data-page="admin-network-firewall-zones"] #cbi-firewall-defaults > .cbi-section-node:has(> [data-widget="CBI.FlagValue"]) > .cbi-value[data-widget="CBI.ListValue"] > .cbi-value-field {
+		flex: 0 0 auto;
+		width: 100%;
+	}
+}
+@media (min-width: 1400px) and (min-aspect-ratio: 175/100) {
+	[data-page="admin-network-eqos"] #cbi-eqos-config:has(> .cbi-value ~ .cbi-value ~ .cbi-value) {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+}
+@supports (corner-shape: superellipse(1.6)) {
+	.au-radio-ico,
+.au-iface-ico {
+		border-radius: 0.929rem;
+		corner-shape: squircle;
+	}
+}

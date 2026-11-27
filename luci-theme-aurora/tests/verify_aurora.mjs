@@ -1,0 +1,1330 @@
+#!/usr/bin/env node
+/**
+ * Automated static, contract & hygiene verification suite for luci-theme-aurora
+ * Run: node tests/verify_aurora.mjs
+ */
+
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import zlib from 'node:zlib';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+let passed = 0;
+let failed = 0;
+
+function assert(cond, msg) {
+	if (cond) {
+		passed++;
+		console.log(`  [PASS] ${msg}`);
+	} else {
+		failed++;
+		console.error(`  [FAIL] ${msg}`);
+	}
+}
+
+function walk(dir) {
+	const out = [];
+	for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+		const full = path.join(dir, entry.name);
+		if (entry.isDirectory()) out.push(...walk(full));
+		else out.push(full);
+	}
+	return out;
+}
+
+console.log('=== luci-theme-aurora Verification Suite ===');
+
+// 1. Required files present
+const requiredFiles = [
+	'Makefile',
+	'LICENSE',
+	'README.md',
+	'root/etc/config/aurora',
+	'root/etc/uci-defaults/30_luci-theme-aurora',
+	'root/usr/share/luci/menu.d/luci-theme-aurora.json',
+	'root/usr/share/rpcd/acl.d/luci-theme-aurora.json',
+	'htdocs/luci-static/aurora/css/cascade.css',
+	'htdocs/luci-static/aurora/css/login.css',
+	'htdocs/luci-static/aurora/css/pages/overview.css',
+	'htdocs/luci-static/aurora/css/pages/graphs.css',
+	'htdocs/luci-static/aurora/css/pages/status.css',
+	'htdocs/luci-static/aurora/css/pages/network.css',
+	'htdocs/luci-static/aurora/css/pages/system.css',
+	'htdocs/luci-static/aurora/css/pages/services.css',
+	'htdocs/luci-static/aurora/img/aurora.svg',
+	'htdocs/luci-static/resources/menu-aurora.js',
+	'htdocs/luci-static/resources/aurora-enhance.js',
+	'htdocs/luci-static/resources/aurora-overview.js',
+	'htdocs/luci-static/resources/aurora-graphs.js',
+	'htdocs/luci-static/resources/aurora-network.js',
+	'htdocs/luci-static/resources/aurora-status.js',
+	'htdocs/luci-static/resources/aurora-system.js',
+	'htdocs/luci-static/resources/aurora-services.js',
+	'htdocs/luci-static/resources/aurora-sshkeys.js',
+	'htdocs/luci-static/resources/aurora/ui-kit.css',
+	'htdocs/luci-static/resources/aurora/ui-kit.js',
+	'htdocs/luci-static/resources/view/aurora-config.js',
+	'ucode/template/themes/aurora/head.ut',
+	'ucode/template/themes/aurora/header.ut',
+	'ucode/template/themes/aurora/footer.ut',
+	'ucode/template/themes/aurora/page_scripts.ut',
+	'ucode/template/themes/aurora/out_header_login.ut',
+	'ucode/template/themes/aurora/header_login.ut',
+	'ucode/template/themes/aurora/sysauth.ut',
+	'ucode/template/themes/aurora/footer_login.ut',
+	'po/templates/aurora.pot',
+	'po/zh_Hans/aurora.po'
+];
+
+for (const rel of requiredFiles) {
+	assert(fs.existsSync(path.join(ROOT, rel)), `Required file exists: ${rel}`);
+}
+
+const allFiles = walk(ROOT);
+
+// 2. LF line endings across all OpenWrt package files (no CRLF!)
+let crlfFiles = [];
+for (const file of allFiles) {
+	const buf = fs.readFileSync(file);
+	if (buf.includes(0x0d)) {
+		crlfFiles.push(path.relative(ROOT, file));
+	}
+}
+assert(crlfFiles.length === 0, `All files use Unix LF line endings (CRLF count=${crlfFiles.length}${crlfFiles.length ? ': ' + crlfFiles.join(', ') : ''})`);
+
+// 3. JavaScript syntax check using node --check
+const jsFiles = allFiles.filter(f => f.endsWith('.js'));
+for (const jsFile of jsFiles) {
+	const rel = path.relative(ROOT, jsFile);
+	try {
+		execFileSync(process.execPath, ['--check', jsFile], { stdio: 'pipe' });
+		assert(true, `JS syntax valid: ${rel}`);
+	} catch (err) {
+		assert(false, `JS syntax valid: ${rel} (${err.stderr?.toString() || err.message})`);
+	}
+}
+
+// 4. JSON syntax check
+const jsonFiles = allFiles.filter(f => f.endsWith('.json'));
+for (const jf of jsonFiles) {
+	const rel = path.relative(ROOT, jf);
+	try {
+		JSON.parse(fs.readFileSync(jf, 'utf8'));
+		assert(true, `JSON valid: ${rel}`);
+	} catch (err) {
+		assert(false, `JSON valid: ${rel} (${err.message})`);
+	}
+}
+
+// 5. CSS brace balance & zero external CDN URLs
+const cssFiles = allFiles.filter(f => f.endsWith('.css'));
+for (const cf of cssFiles) {
+	const rel = path.relative(ROOT, cf);
+	const text = fs.readFileSync(cf, 'utf8');
+	let depth = 0;
+	let minDepth = 0;
+	for (const ch of text) {
+		if (ch === '{') depth++;
+		else if (ch === '}') depth--;
+		if (depth < minDepth) minDepth = depth;
+	}
+	assert(depth === 0 && minDepth === 0, `CSS braces balanced: ${rel}`);
+	assert(!/https?:\/\//i.test(text), `CSS has zero external URLs/CDNs: ${rel}`);
+}
+
+// 6. ucode template contract & zero device hardcoding
+const utFiles = allFiles.filter(f => f.endsWith('.ut'));
+for (const uf of utFiles) {
+	const rel = path.relative(ROOT, uf);
+	const text = fs.readFileSync(uf, 'utf8');
+	const opens = (text.match(/\{[%{#]/g) || []).length;
+	const closes = (text.match(/[%#}]\}/g) || []).length;
+	assert(opens === closes, `ucode template tags balanced: ${rel} (${opens}/${closes})`);
+	assert(!/redmi|ax6000|xiaomi|huawei|zte|airoha|mt7986|an7581|immortalwrt|openclash|filetransfer/i.test(text), `Template is hardware/plugin-agnostic: ${rel}`);
+}
+
+const sysauthText = fs.readFileSync(path.join(ROOT, 'ucode/template/themes/aurora/sysauth.ut'), 'utf8');
+for (const token of ['auth_plugin', 'auth_message', 'auth_fields', 'auth_html', 'auth_assets', 'luci_username', 'luci_password']) {
+	assert(sysauthText.includes(token), `sysauth.ut preserves LuCI 25.12 auth token: ${token}`);
+}
+assert(
+	sysauthText.includes("access('/etc/config/aurora')") &&
+	sysauthText.includes("get_first('aurora', 'global', 'brand_title')") &&
+	sysauthText.includes("version.distname ?? ''") &&
+	sysauthText.includes('brand_title'),
+	'sysauth.ut honors UCI aurora.global.brand_title consistently with header.ut and falls back to version.distname'
+);
+
+// 7. Makefile & Apache-2.0 license contract checks
+const mk = fs.readFileSync(path.join(ROOT, 'Makefile'), 'utf8');
+assert(mk.includes('PKG_NAME:=luci-theme-aurora'), 'Makefile sets PKG_NAME:=luci-theme-aurora');
+assert(mk.includes('PKG_LICENSE:=Apache-2.0'), 'Makefile sets PKG_LICENSE:=Apache-2.0');
+assert(mk.includes('LUCI_DEPENDS:=+luci-base'), 'Makefile depends only on +luci-base');
+assert(mk.includes('CONFIG_LUCI_CSSTIDY:='), 'Makefile disables csstidy');
+assert(mk.includes('LUCI_MINIFY_UT:=0'), 'Makefile disables ucode bytecode minification');
+assert(mk.includes('/etc/config/aurora'), 'Makefile preserves /etc/config/aurora in conffiles');
+const rootLic = fs.readFileSync(path.join(ROOT, '..', 'LICENSE'), 'utf8');
+const pkgLic = fs.readFileSync(path.join(ROOT, 'LICENSE'), 'utf8');
+assert(rootLic === pkgLic && rootLic.includes('Apache License') && rootLic.includes('Version 2.0'), 'Root & package LICENSE match official Apache-2.0 text');
+const selfPath = path.resolve(fileURLToPath(import.meta.url));
+assert(allFiles.filter(f => path.resolve(f) !== selfPath).every(f => !fs.readFileSync(f, 'utf8').includes('LicenseRef-' + 'Proprietary')), 'Package files contain zero proprietary license references');
+const auroraCfg = fs.readFileSync(path.join(ROOT, 'root/etc/config/aurora'), 'utf8');
+assert(/option\s+brand_title\s+''/.test(auroraCfg), "Default /etc/config/aurora leaves brand_title empty ('') for runtime distname fallback");
+
+// 8. Package total gzipped static asset footprint check (SquashFS / uHTTPd wire size)
+const staticAssets = [
+	'htdocs/luci-static/aurora/css/cascade.css',
+	'htdocs/luci-static/aurora/css/login.css',
+	'htdocs/luci-static/aurora/css/pages/overview.css',
+	'htdocs/luci-static/aurora/css/pages/graphs.css',
+	'htdocs/luci-static/aurora/css/pages/status.css',
+	'htdocs/luci-static/aurora/css/pages/network.css',
+	'htdocs/luci-static/aurora/css/pages/system.css',
+	'htdocs/luci-static/aurora/css/pages/services.css',
+	'htdocs/luci-static/aurora/img/aurora.svg',
+	'htdocs/luci-static/resources/menu-aurora.js',
+	'htdocs/luci-static/resources/aurora-enhance.js',
+	'htdocs/luci-static/resources/aurora-overview.js',
+	'htdocs/luci-static/resources/aurora-graphs.js',
+	'htdocs/luci-static/resources/aurora-network.js',
+	'htdocs/luci-static/resources/aurora-status.js',
+	'htdocs/luci-static/resources/aurora-system.js',
+	'htdocs/luci-static/resources/aurora-services.js',
+	'htdocs/luci-static/resources/aurora-sshkeys.js',
+	'htdocs/luci-static/resources/aurora/ui-kit.css',
+	'htdocs/luci-static/resources/aurora/ui-kit.js',
+	'htdocs/luci-static/resources/view/aurora-config.js'
+];
+const gzipOf = rel => zlib.gzipSync(fs.readFileSync(path.join(ROOT, rel))).length;
+const coreAssets = [
+	'htdocs/luci-static/aurora/css/cascade.css',
+	'htdocs/luci-static/aurora/img/aurora.svg',
+	'htdocs/luci-static/resources/menu-aurora.js',
+	'htdocs/luci-static/resources/aurora-enhance.js'
+];
+const coreGzip = coreAssets.reduce((sum, rel) => sum + gzipOf(rel), 0);
+assert(coreGzip < 65 * 1024, `Lightweight core per-page footprint: ${(coreGzip / 1024).toFixed(1)} KiB gzipped (< 65 KiB gz)`);
+
+const routeBundles = [
+	['overview', 'htdocs/luci-static/aurora/css/pages/overview.css', 'htdocs/luci-static/resources/aurora-overview.js'],
+	['graphs',   'htdocs/luci-static/aurora/css/pages/graphs.css',   'htdocs/luci-static/resources/aurora-graphs.js'],
+	['status',   'htdocs/luci-static/aurora/css/pages/status.css',   'htdocs/luci-static/resources/aurora-status.js'],
+	['network',  'htdocs/luci-static/aurora/css/pages/network.css',  'htdocs/luci-static/resources/aurora-network.js'],
+	['system',   'htdocs/luci-static/aurora/css/pages/system.css',   'htdocs/luci-static/resources/aurora-system.js'],
+	['services', 'htdocs/luci-static/aurora/css/pages/services.css', 'htdocs/luci-static/resources/aurora-services.js']
+];
+const worstPageGzip = routeBundles.reduce((mx, [, cssRel, jsRel]) => Math.max(mx, coreGzip + gzipOf(cssRel) + gzipOf(jsRel)), 0);
+assert(worstPageGzip < 88 * 1024, `Worst-case single-route wire footprint: ${(worstPageGzip / 1024).toFixed(1)} KiB gzipped (< 88 KiB gz)`);
+
+const themeOnlyAssets = staticAssets.filter(rel => !rel.includes('/aurora/ui-kit.'));
+const themeGzip = themeOnlyAssets.reduce((sum, rel) => sum + gzipOf(rel), 0);
+assert(themeGzip < 165 * 1024, `Lightweight theme-only package footprint: ${(themeGzip / 1024).toFixed(1)} KiB gzipped (< 165 KiB gz)`);
+
+const totalBytes = staticAssets.reduce((sum, rel) => sum + fs.statSync(path.join(ROOT, rel)).size, 0);
+const totalGzip = staticAssets.reduce((sum, rel) => sum + gzipOf(rel), 0);
+assert(totalGzip < 191 * 1024, `Lightweight total package footprint (theme + 24-API UI-Kit v3): ${(totalGzip / 1024).toFixed(1)} KiB gzipped (${(totalBytes / 1024).toFixed(1)} KiB raw, < 191 KiB gz)`);
+
+// 8b. OpenWrt 25.12 LuCI critical CSS compatibility & decoupling contracts
+const readCss = rel => fs.readFileSync(path.join(ROOT, rel), 'utf8');
+const cascadeText = readCss('htdocs/luci-static/aurora/css/cascade.css');
+const pageCssMap = {
+	overview: readCss('htdocs/luci-static/aurora/css/pages/overview.css'),
+	graphs: readCss('htdocs/luci-static/aurora/css/pages/graphs.css'),
+	status: readCss('htdocs/luci-static/aurora/css/pages/status.css'),
+	network: readCss('htdocs/luci-static/aurora/css/pages/network.css'),
+	system: readCss('htdocs/luci-static/aurora/css/pages/system.css'),
+	services: readCss('htdocs/luci-static/aurora/css/pages/services.css')
+};
+const allThemeCssText = [cascadeText, ...Object.values(pageCssMap)].join('\n');
+
+assert(!/\[data-page/.test(cascadeText), 'Core cascade.css contains zero [data-page] selectors');
+
+for (const [label, needle] of [
+	['alert-message fade-out transition for ui.js dismiss', '.alert-message.fade-out'],
+	['native LuCI tooltip container styling', '.cbi-tooltip-container'],
+	['UIDropdown closed classless <ul> hides unselected <li>', '.cbi-dropdown > ul > li {'],
+	['UIDropdown reveals displayed selections via li[display]', '.cbi-dropdown > ul > li[display]'],
+	['UIDropdown open menu max-height transition for ui.js focusFn', 'transition: max-height 0.125s ease-in'],
+	['UIDropdown hides closed multi-select checkboxes', '.cbi-dropdown > ul > li > form'],
+	['Flexible viewport-aware dropdown upward flip contract', '.cbi-dropdown[open][data-au-flip="up"] > ul.dropdown'],
+	['LuCI split ComboButton styling', '.cbi-dropdown:is(.btn, .cbi-button)'],
+	['Thermal color-coded sidebar temperature badge', '.au-sys-temp[data-au-temp-level="hot"]'],
+	['4-tier Wi-Fi RSSI signal color badges', '[data-au-rssi="excellent"]'],
+	['Network/Band identity ownership chip (Linear × Tailscale)', '.au-net-chip'],
+	['LuCI-heritage soft coral WAN tone separated from alert red', '[data-au-net-tone="coral"]'],
+	['low-specificity (:where) modal default contract', ':where(#modal_overlay) > .modal'],
+	['Linear section-grouped sidebar navigation', '.au-nav-group-head'],
+	['Hybrid .btn.alert-message button normalization', '.btn.alert-message'],
+	['ecosystem semantic CSS variable bridge (--surface-raised)', '--surface-raised'],
+	['universal dark/light surface token alias (--bg-white)', '--bg-white'],
+	['universal opt-in light surface contract ([data-au-surface="light"])', '[data-au-surface="light"]'],
+	['Global compact floating frosted-glass Save Dock', '.cbi-page-actions:has(> .cbi-button-link)'],
+	['Quiet collapsible multi-instance section creator', '.au-create-folded'],
+	['Nested 2nd & 3rd level sub-tab visual hierarchy', '[data-tab] [data-tab] ul.cbi-tabmenu'],
+	['Modal live telemetry status card grid', '.au-stat-grid'],
+	['Wide code-editor modal (APK/OPKG configuration)', '[data-au-modal="code"]'],
+	['Reusable instant table search bar', '.au-tbl-search'],
+	['Universal service status banner & pill normalizer', '.au-svc-pill'],
+	['Vertical tab [data-errors] validation alert preservation', 'li[data-errors] > a'],
+	['25.12 dual-section modal sibling ul.cbi-tabmenu support', '.cbi-section:has(> h3):has(> ul.cbi-tabmenu)'],
+	['Native LuCI [data-tab-title] inactive tab visibility contract', '[data-tab-title]:not([data-tab-active="true"])'],
+	['Viewport-aware horizontal dropdown edge clamp contract', '.cbi-dropdown[open][data-au-align="left"] > ul.dropdown'],
+	['reduced-motion accessibility guard', 'prefers-reduced-motion'],
+	['Unified Aurora loading pill & view-loader system', '#view > .spinning:only-child'],
+	['Core table alignment excludes UI-Kit .au-data-table', ':not(.au-data-table)'],
+	['Shared pane header component (.au-pane-head)', '.au-pane-head'],
+	['Split ComboButton uses flex-start without WebKit max-content overflow', 'justify-content: flex-start;'],
+	['Split ComboButton clears ul min-width for WebKit box-sizing compatibility', 'min-width: auto;'],
+	['Save Dock normalizes wrapped ComboButton containers generically', ':has(> .cbi-dropdown)'],
+	['Mobile Save Dock gives split ComboButton natural share without squishing', 'flex: 1.4 0 auto;']
+]) {
+	assert(cascadeText.includes(needle), `cascade.css core contract: ${label}`);
+}
+assert(!cascadeText.includes('min-width: max-content;'), 'cascade.css avoids WebKit border-box min-width: max-content bug');
+
+for (const [group, label, needle] of [
+	['overview', 'Overview 4-KPI Bento Hero Grid', '.au-bento-grid'],
+	['overview', 'Mirrored Overview Network header & lossless device elevation', '.au-ov-iface-ico'],
+	['overview', 'Port network membership pills on Overview', '.au-port-net-pill'],
+	['overview', 'Column-first system card grid and single-line firmware cell', '[data-au-sys-row="firmware"]'],
+	['network', 'Virtual dynamic interface dashed identity card contract', '[data-au-iface-kind="virtual"]'],
+	['network', 'Automatic VLAN sub-interface micro-tag contract', '.au-vlan-tag'],
+	['network', 'Bridge member port strip contract', '.au-bridge-strip'],
+	['network', 'Wireless Radio Bento card architecture', '.au-radio-card'],
+	['network', 'Wireless multi-SSID Bento sub-card grid', '.au-ssid-grid'],
+	['network', 'Network Interface Bento identity icon', '.au-iface-ico'],
+	['network', 'Network Interfaces horizontal card-row layout', '#cbi-network-interface'],
+	['network', 'Network Wireless grouped radio/AP card-row layout', '[data-page="admin-network-wireless"] #cbi-wireless'],
+	['network', 'DNS 2-column desktop icon workbench & divider contract', 'data-au-dns-sep'],
+	['network', 'DHCP UniFi client lease console KPI hero & live search', '.au-dhcp-hero'],
+	['network', 'DHCP click-to-copy IP chip & semantic lease timer', '.au-lease-ttl'],
+	['network', 'Network Diagnostics live terminal header', '.au-diag-head'],
+	['network', 'Network Routes native table polish', 'admin-network-routes'],
+	['system', 'Backup / Flash Firmware 2-column Bento cards', '.au-flash-card'],
+	['system', 'System Reboot focused danger card', '[data-page="admin-system-reboot"] #view'],
+	['system', 'Aurora Appearance segmented visual controls', '.au-seg-btn'],
+	['system', 'Repository Public Keys cardized dropzone', '.au-repokey-dropzone'],
+	['system', 'Startup local rc script editor ([data-tab="rc"])', '[data-tab="rc"] textarea'],
+	['status', 'Live colorized system/kernel log console viewer', '.au-log-viewer'],
+	['status', 'nftables interactive chain filter toolbar', '.au-nft-bar'],
+	['graphs', 'Channel Analysis hidden tab measurement guard', 'admin-status-channel_analysis'],
+	['graphs', 'Channel Analysis channel/bandwidth micro-pills', '.au-ch-pill'],
+	['graphs', 'Channel Analysis same-hue primary channel highlight cap bar', '.au-ch-cap'],
+	['graphs', 'Wireless realtime SVG series palette (#rssi/#rate/#noise)', '#rssi, #tx'],
+	['services', 'Official nlbwmon KPI dashboard header', 'admin-services-nlbw']
+]) {
+	assert(pageCssMap[group].includes(needle), `pages/${group}.css contract: ${label}`);
+}
+
+// 8b-2. Zero nested :has() selectors across ALL CSS files (Selectors Level 4 compliance)
+for (const cf of cssFiles) {
+	const rel = path.relative(ROOT, cf);
+	const txt = fs.readFileSync(cf, 'utf8');
+	let nestedHas = [];
+	txt.split('\n').forEach((line, idx) => {
+		let depth = 0, inHas = 0;
+		for (let j = 0; j < line.length; j++) {
+			if (line.slice(j, j + 5) === ':has(') {
+				if (inHas > 0) nestedHas.push(idx + 1);
+				inHas++; depth++; j += 4;
+			} else if (line[j] === '(' && inHas > 0) {
+				depth++;
+			} else if (line[j] === ')' && inHas > 0) {
+				depth--; if (depth === 0) inHas = 0;
+			}
+		}
+	});
+	assert(nestedHas.length === 0, `${rel} has zero nested :has() selectors (violations=${nestedHas.join(',') || 'none'})`);
+}
+
+// 8b-3. LuCI 25.12 runtime lifecycle & regression contracts
+{
+	const enhJs = fs.readFileSync(path.join(ROOT, 'htdocs/luci-static/resources/aurora-enhance.js'), 'utf8');
+	const netJs = fs.readFileSync(path.join(ROOT, 'htdocs/luci-static/resources/aurora-network.js'), 'utf8');
+	const statusJs = fs.readFileSync(path.join(ROOT, 'htdocs/luci-static/resources/aurora-status.js'), 'utf8');
+	const sysJs = fs.readFileSync(path.join(ROOT, 'htdocs/luci-static/resources/aurora-system.js'), 'utf8');
+	const svcJs = fs.readFileSync(path.join(ROOT, 'htdocs/luci-static/resources/aurora-services.js'), 'utf8');
+	const ovJs = fs.readFileSync(path.join(ROOT, 'htdocs/luci-static/resources/aurora-overview.js'), 'utf8');
+	const cfgJs = fs.readFileSync(path.join(ROOT, 'htdocs/luci-static/resources/view/aurora-config.js'), 'utf8');
+	const kitJs = fs.readFileSync(path.join(ROOT, 'htdocs/luci-static/resources/aurora/ui-kit.js'), 'utf8');
+	const sysUt = fs.readFileSync(path.join(ROOT, 'ucode/template/themes/aurora/sysauth.ut'), 'utf8');
+	const headUt = fs.readFileSync(path.join(ROOT, 'ucode/template/themes/aurora/head.ut'), 'utf8');
+	const headerUt = fs.readFileSync(path.join(ROOT, 'ucode/template/themes/aurora/header.ut'), 'utf8');
+	const menuJs = fs.readFileSync(path.join(ROOT, 'htdocs/luci-static/resources/menu-aurora.js'), 'utf8');
+	assert(!enhJs.includes("removeAttribute('open')"), 'aurora-enhance.js preserves native UIDropdown outside-click cleanup');
+	assert(enhJs.includes('subnet:') && netJs.includes("id.icon === 'lan' ? 'subnet'"), 'aurora-enhance.js & aurora-network.js separate logical interface subnet icon from physical RJ45 port icon');
+	assert(['.au-ov-iface-ico', '.au-ov-iface-tag', '.au-ov-mirror-dev', '.au-ov-dev-upgraded'].every(s => pageCssMap.overview.includes(s)), 'pages/overview.css implements mirrored Overview Network header & lossless device elevation');
+	assert(['.au-port-nets', '.au-port-net-pill'].every(s => pageCssMap.overview.includes(s)) && ovJs.includes('extractPortNetworks'), 'pages/overview.css & aurora-overview.js surface port network membership pills on Overview');
+	assert(enhJs.includes('classifyHardwareBand') && pageCssMap.network.includes('.au-radio-band-pill') && ['.au-ov-band-title', '.au-ov-ssid-bar'].every(s => pageCssMap.overview.includes(s)) && cascadeText.includes('.au-mstat-band-pill'), 'aurora-enhance.js & split CSS expose authoritative Wi-Fi hardware band pills across Overview, Wireless, and Edit Modal');
+	assert(enhJs.includes('applyRssi(mTds[mt])') && sysJs.includes('au-sec-auto-h3') && netJs.includes('admin-network-firewall-zones'), 'Modal RSSI pills, headerless LED Add elevation, and Firewall Zones Add elevation present');
+	assert(cascadeText.includes('[data-au-rssi="none"]') && cascadeText.includes('.ifacebadge[data-signal]:not([data-au-rssi])'), 'Zero-FOUC station signal pill & none RSSI styling contract present');
+	assert(!headUt.includes('String.prototype.format') && !enhJs.includes('String.prototype.format'), 'head.ut and aurora-enhance.js leave String.prototype.format untouched');
+	assert(!enhJs.includes('createTreeWalker') && !enhJs.includes('UNIT_DENY_KEY_RE') && ['UNIT_METRIC_KEY_RE', 'isMetricKey', 'cleanUnits: cleanByteUnits'].every(k => enhJs.includes(k)), 'aurora-enhance.js uses strict metric-slot whitelist without full-DOM TreeWalker scans');
+	assert(cascadeText.includes('#modal_overlay > .modal.alert-message') && cascadeText.includes('.au-sm-timer') && enhJs.includes('enhanceStatusModal'), 'Opaque Aurora alert/apply status modal & countdown pill contract present');
+	assert(enhJs.includes('syncHostCell') && cascadeText.includes('.au-has-host') && cascadeText.includes('margin: auto 0;') && svcJs.includes('hookNlbwChart') && pageCssMap.services.includes('#chartjs-tooltip.au-pie-tip') && pageCssMap.services.includes('data-au-pie-hi'), 'Dot-free semantic chips, host alignment, centered modals, unclipped IPv6 tooltip & nlbw chart polish present');
+	assert(ovJs.includes('getWANNetworks') && ovJs.includes('getZones'), 'aurora-overview.js resolves live upstream names & firewall zones generically via LuCI APIs');
+	assert(cascadeText.includes('"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", monospace') && /em\s*\{\s*font-style:\s*normal;\s*\}/.test(cascadeText), 'cascade.css unifies CJK font fallbacks and disables unintended italic emphasis');
+	assert(cascadeText.includes('@supports (appearance: base-select)') && cascadeText.includes('::picker(select)') && pageCssMap.services.includes('.au-ddns-acts') && pageCssMap.system.includes('.au-ntp-clock') && cascadeText.includes('#cbi-upload') && pageCssMap.network.includes('select[data-au-fw-pol=') && pageCssMap.network.includes('#cbi-eqos-config') && pageCssMap.graphs.includes('[data-tab] .center') && netJs.includes('data-au-fw-pol') && svcJs.includes('au-ddns-acts') && sysJs.includes('au-ntp-clock'), 'Custom native select picker, DDNS/NTP/transfer/firewall/eQoS/statistics Bento upgrades present');
+	assert(['netRank:', 'leaseRank:', 'reorder:'].every(k => enhJs.includes(k)) && ovJs.indexOf("label: _('Online Devices')") < ovJs.indexOf("label: _('CPU Load')") && ovJs.includes('netApi.reorder') && netJs.includes('sortByBand'), 'Generic Overview KPI, port/network/interface/device & DHCP lease ordering contract present');
+	assert(enhJs.includes('DHCPV6_STAT_ZH') && enhJs.includes('个数据包'), 'DHCPv6 statistics tooltip localization contract present');
+	assert(cfgJs.includes('ui.AbstractElement.extend') && cfgJs.includes('dom.bindClassInstance'), 'aurora-config.js widgets implement native ui.AbstractElement contract');
+	assert(kitJs.includes('ui.AbstractElement.extend') && kitJs.includes('dom.bindClassInstance'), 'ui-kit.js TagFilterOption implements native ui.AbstractElement contract');
+	assert(cfgJs.includes("localStorage.removeItem('aurora.sidebar.compact')"), 'aurora-config.js syncs sidebar_compact browser override on save');
+	assert(!netJs.includes("ta.value = ''; ta.textContent = ''"), 'Diagnostics Clear button preserves textarea non-dirty state');
+	assert(statusJs.includes("bid === 'scrollUpButton'") && statusJs.includes("bid === 'scrollDownButton'"), 'Logs scroll buttons bind native #scrollUpButton/#scrollDownButton IDs');
+	assert(sysUt.includes('listen_https') && sysUt.includes('loading.svg'), 'sysauth.ut preserves native uHTTPd HTTPS upgrade probe');
+	assert(headUt.includes('--au-accent-on:'), 'head.ut derives readable --au-accent-on for custom HEX accents');
+	assert(['overview.css', 'graphs.css', 'status.css', 'network.css', 'system.css', 'services.css'].every(c => headUt.includes(c)) && headUt.includes('/css/pages/'), 'head.ut maps SSR routes to all 6 on-demand page stylesheets');
+	assert(headerUt.includes('crumb_parts') && !headerUt.includes('au-breadcrumb" id="au-breadcrumb">{{') && !/<div class="au-breadcrumb"[^>]*>[\s\S]{0,200}?\bhostname\b/.test(headerUt), 'header.ut resolves SSR breadcrumb without falling back to hostname');
+	assert(headerUt.includes('aurora.nav.cache.v1') && headerUt.includes('aurora.nav.scroll'), 'header.ut synchronously pre-hydrates sidebar, breadcrumb, and scroll');
+	assert(menuJs.includes('aurora.nav.scroll') && menuJs.includes('aurora.nav.cache.v1') && menuJs.includes('ensureActiveNavVisible'), 'menu-aurora.js persists sidebar scroll, caches nav tree, and reveals deep active items');
+	assert(cascadeText.includes('clamp(14px, min(0.9722vw, 1.7073vh), 19.6px)') && cascadeText.includes('--au-text-2: #1e293b;') && cascadeText.includes('max-width: 82rem;') && cascadeText.includes('max-width: 96rem;') && allThemeCssText.includes('min-aspect-ratio: 175/100') && cascadeText.includes('.au-nav-filter-wrap'), 'Split CSS implements aspect-safe rem scaling, 2-tier Safe-Zone, widescreen aspect preset, high contrast tokens, and quick-filter');
+	assert(cascadeText.includes('not([data-tab-active="false"] *)') && pageCssMap.network.includes('#cbi-network-interface .table:has(.tr.cbi-section-table-row ~ .tr.cbi-section-table-row ~ .tr.cbi-section-table-row)') && pageCssMap.system.includes('.au-mnt-grid:has(> .cbi-value ~ .cbi-value ~ .cbi-value)'), 'Split CSS scopes Safe-Zone expansion to visible tables and upgrades Interfaces/Mounts/NTP/eQoS to widescreen 3-column presets');
+	assert(headerUt.includes('au-nav-filter') && headerUt.includes('activeIdx') && menuJs.includes('bindNavFilter') && menuJs.includes('activeGrpIdx'), 'header.ut and menu-aurora.js implement synchronized accordion sidebar & live quick-filter');
+	assert(ovJs.includes('polishSystemCard') && ovJs.includes('buildFirmwareTiers') && ovJs.includes('data-au-sys-last'), 'aurora-overview.js implements column-first system row ordering and 3-tier firmware fitting');
+	assert(pageCssMap.overview.includes('grid-auto-flow: column;') && pageCssMap.overview.includes('--au-sys-rows') && pageCssMap.overview.includes('[data-au-sys-row="firmware"]'), 'pages/overview.css implements column-first system card grid and single-line firmware cell');
+	const graphsJs = fs.readFileSync(path.join(ROOT, 'htdocs/luci-static/resources/aurora-graphs.js'), 'utf8');
+	const pageScriptsUt = fs.readFileSync(path.join(ROOT, 'ucode/template/themes/aurora/page_scripts.ut'), 'utf8');
+	assert(pageScriptsUt.includes("admin-statistics-") && ['aurora-network', 'aurora-status', 'aurora-system', 'aurora-services'].every(m => pageScriptsUt.includes(m)) && graphsJs.includes('enhanceStatisticsGraphs') && graphsJs.includes('enhanceChannelAnalysis') && graphsJs.includes('renderVectorChart') && graphsJs.includes('aurora:rrd-data'), 'page_scripts.ut & aurora-graphs.js implement route-split JS loading, channel analysis, and Stage-3 interactive vector RRD charts');
+	assert(['.au-stat-card', '.au-stat-plot', '.au-stat-tip', '.au-stat-legend', '.au-stat-zeroline', '.au-stat-skel', 'is-refreshing', '.au-stat-card.is-empty', '.au-stat-empty-badge', '.au-stat-empty-overlay', 'data-au-stat-ready="1"', 'data-au-stat-cols="2"'].every(s => pageCssMap.graphs.includes(s)), 'pages/graphs.css implements vector chart card shell, zero-axis line, loading/refresh/empty states, hover tooltip, legend pills, and 1/2-col switch');
+	assert(['fmtTrimmed', 'posAcc', 'negAcc', 'au-stat-zeroline', 'statRefreshEpoch', 'statInflight', 'targetEl.isConnected', 't.hidden = false', 'measureChartWidth', '__auRenderedW', 'cardRo', 'renderLoadingCard', 'renderEmptyCard', 'isEmptyRrdPayload', 'STAT_WARMUP_DELAYS', 'aurora:rrd-refresh', 'is-refreshing', 'data-au-stat-ready'].every(s => graphsJs.includes(s)), 'aurora-graphs.js implements safe decimal trimming, signed stacking, generation-guarded URL refresh, empty-state vector shell, warmup retry, Way-B PNG recovery, responsive width invalidation, and zero-flash loading states');
+	const uciInit = fs.readFileSync(path.join(ROOT, 'root/etc/uci-defaults/30_luci-theme-aurora'), 'utf8');
+	assert(uciInit.includes('command uci -c "$conf_dir" -t "$save_dir"') && uciInit.includes('tx_tmp="${tx_pkg}_init_'), '30_luci-theme-aurora isolates UCI reads/commits via private confdir and temporary package name');
+	assert(!/\buci\s+commit\s+(aurora|luci)\b/.test(uciInit), '30_luci-theme-aurora never runs direct uci commit on aurora/luci packages');
+	assert(uciInit.includes('cmp -s "$tx_snap" "$tx_target"') && uciInit.includes('cp -p "$tx_target" "$stage_file"'), '30_luci-theme-aurora checks concurrent saves and preserves file permissions atomically');
+
+	// 8b-4. Runtime VM contract checks (band alias normalization & semantic unit normalization)
+	{
+		const bandSrc = enhJs.slice(enhJs.indexOf('var BAND_META ='), enhJs.indexOf('var wifiRegistry ='));
+		const bandCtx = vm.createContext({});
+		vm.runInContext(bandSrc, bandCtx);
+		for (const [label, input, expected] of [
+			['band alias 2.4ghz', { band: '2.4ghz' }, '2g'],
+			['band alias 2.4 GHz', { band: '2.4 GHz' }, '2g'],
+			['band alias 2.4g', { band: '2.4g' }, '2g'],
+			['band alias 2.4', { band: '2.4' }, '2g'],
+			['canonical 2g', { band: '2g' }, '2g'],
+			['band alias 5ghz', { band: '5ghz' }, '5g'],
+			['band alias 6e', { band: '6e' }, '6g'],
+			['band alias 6ghz', { band: '6ghz' }, '6g'],
+			['band alias 60ghz', { band: '60ghz' }, '60g'],
+			['freq 2412', { freq: 2412 }, '2g'],
+			['freq 5180', { freq: 5180 }, '5g'],
+			['freq 5955', { freq: 5955 }, '6g'],
+			['freq 60480', { freq: 60480 }, '60g'],
+			['channel 6', { channel: 6 }, '2g'],
+			['channel 36', { channel: 36 }, '5g'],
+			['i18n 2.4 GHz', { i18n: 'Generic 802.11bgn (2.4 GHz)' }, '2g'],
+			['name radio0', { name: 'radio0' }, '2g'],
+			['name radio1', { name: 'radio1' }, '5g'],
+			['name radio2', { name: 'radio2' }, '6g'],
+			['unknown band returns null', { band: 'unknown' }, null]
+		]) {
+			const got = vm.runInContext(`classifyHardwareBand(${JSON.stringify(input)})`, bandCtx);
+			assert((got ? got.key : null) === expected, `classifyHardwareBand(${label}) -> ${expected}`);
+		}
+
+		const unitSrc = enhJs.slice(enhJs.indexOf('var UNIT_RE ='), enhJs.indexOf('function normalizeByteUnits('));
+		const unitCtx = vm.createContext({});
+		vm.runInContext(unitSrc, unitCtx);
+		for (const [k, want] of [
+			['RX:', true], ['TX', true], ['下载量 (字节)', true], ['Download (Bytes)', true],
+			['接收速率 / 发送速率', true], ['Size', true], ['Memory', true], ['VSZ', true],
+			['Available', true], ['已用 / 可用', true],
+			['Hostname', false], ['主机名', false], ['主机', false], ['SSID', false],
+			['文件名', false], ['Filename', false], ['Model', false], ['型号', false],
+			['Name', false], ['名称', false], ['Comment', false], ['备注', false], ['主机 / 大小', false]
+		]) {
+			assert(vm.runInContext(`isMetricKey(${JSON.stringify(k)})`, unitCtx) === want, `isMetricKey(${JSON.stringify(k)}) -> ${want}`);
+		}
+		for (const sample of ['net1MiB', 'cbid.network.net1MiB.ipaddr', 'Guest 1MiB', 'Guest 1 MiB', 'DESKTOP-1MiB', 'backup 1 MiB.bin']) {
+			const pure = vm.runInContext(`isPureUnitText(${JSON.stringify(sample)})`, unitCtx);
+			assert(pure === false, `isPureUnitText rejects non-unit text: ${sample}`);
+		}
+		for (const sample of ['net1MiB', 'cbid.network.net1MiB.ipaddr', 'DESKTOP-1MiB', 'Guest 1MiB']) {
+			const out = vm.runInContext(`cleanByteUnits(${JSON.stringify(sample)})`, unitCtx);
+			assert(out === sample, `cleanByteUnits preserves identifier/non-unit string: ${sample}`);
+		}
+		for (const [raw, expected] of [
+			['1024.00 KiB', '1024.00 KB'],
+			['109.2 MiB (12345 Pkts.)', '109.2 MB (12345 Pkts.)'],
+			['22.40 MiB / 110.50 MiB (20%)', '22.40 MB / 110.50 MB (20%)'],
+			['142.80 Mibit/s (17.85 MiB/s)', '142.80 Mbit/s (17.85 MB/s)'],
+			['▲ 109.2 MiB', '▲ 109.2 MB']
+		]) {
+			const pure = vm.runInContext(`isPureUnitText(${JSON.stringify(raw)})`, unitCtx);
+			const out = vm.runInContext(`cleanByteUnits(${JSON.stringify(raw)})`, unitCtx);
+			assert(pure === true && out === expected, `semantic unit normalizer converts: ${raw} -> ${expected}`);
+		}
+
+		const fmtSrc = graphsJs.slice(graphsJs.indexOf('function fmtTrimmed('), graphsJs.indexOf('function fmtTimeTick('));
+		const fmtCtx = vm.createContext({});
+		vm.runInContext(fmtSrc, fmtCtx);
+		for (const [val, unit, expected] of [
+			[100, '%', '100%'],
+			[-100, '%', '-100%'],
+			[1000, 'B', '1000 B'],
+			[-100, 'B', '-100 B'],
+			[1024, 'B', '1 KB'],
+			[-1024, 'B/s', '-1 KB/s'],
+			[1000, 'bit/s', '1 Kbit/s'],
+			[100, 'bit/s', '100 bit/s'],
+			[0, '%', '0%'],
+			[-0, 'B', '0 B'],
+			[-0.001, 'B', '0 B'],
+			[-0.001, '%', '0%'],
+			[12.5, 'ms', '12.5 ms'],
+			[12.0, 'ms', '12 ms'],
+			[-0.05, 'dBm', '-0.05 dBm'],
+			[-3, 'dBm', '-3 dBm'],
+			[null, 'B', '—'],
+			[undefined, '%', '—'],
+			[NaN, 'B', '—'],
+			[Infinity, 'B', '—']
+		]) {
+			const valExpr = Number.isNaN(val) ? 'NaN' : (val === Infinity ? 'Infinity' : (Object.is(val, -0) ? '-0' : JSON.stringify(val)));
+			const got = vm.runInContext(`fmtAxisVal(${valExpr}, ${JSON.stringify(unit)})`, fmtCtx);
+			assert(got === expected, `fmtAxisVal(${val}, ${JSON.stringify(unit)}) -> ${JSON.stringify(expected)} (got ${JSON.stringify(got)})`);
+		}
+
+		// collectd raw-byte memory normalization regression (memory/swap/df with vlabel "MB")
+		const normSrc = graphsJs.slice(graphsJs.indexOf('var STAT_PALETTE ='), graphsJs.indexOf('function statEl(')) +
+			'\n' + graphsJs.slice(graphsJs.indexOf('function pickStatColor('), graphsJs.indexOf('function openStatLightbox('));
+		const normCtx = vm.createContext({});
+		vm.runInContext(normSrc, normCtx);
+		const memRaw = vm.runInContext(`normalizeRrdData(${JSON.stringify({
+			title: 'Router: Memory usage',
+			plugin: 'memory',
+			unit: 'MB',
+			stacked: true,
+			timestamps: [1700000000, 1700000060],
+			series: [
+				{ name: 'Used', values: [140387669, 141867691] },
+				{ name: 'Cached', values: [86061056, 86777856] },
+				{ name: 'Buffered', values: [53248, 53248] },
+				{ name: 'Free', values: [227661824, 224745472] }
+			]
+		})}, 'memory', 'Memory')`, normCtx);
+		assert(memRaw.unit === 'B' && normCtx.fmtAxisVal(memRaw.series[0].values[0], memRaw.unit) === '134 MB' && normCtx.fmtAxisVal(memRaw.series[2].values[0], memRaw.unit) === '52 KB' && normCtx.fmtAxisVal(memRaw.series[3].values[0], memRaw.unit) === '217 MB', 'normalizeRrdData normalizes raw-byte collectd memory series labeled MB into binary Bytes');
+		const memSmall = vm.runInContext(`normalizeRrdData(${JSON.stringify({
+			title: 'Memory', plugin: 'memory', unit: 'MB', timestamps: [1, 2],
+			series: [{ name: 'Used', values: [134, 136] }]
+		})}, 'memory', 'Memory')`, normCtx);
+		assert(memSmall.unit === 'MB' && normCtx.fmtAxisVal(memSmall.series[0].values[0], memSmall.unit) === '134 MB', 'normalizeRrdData preserves already-scaled MB memory values');
+		const memPct = vm.runInContext(`normalizeRrdData(${JSON.stringify({
+			title: 'Memory %', plugin: 'memory', unit: '%', timestamps: [1, 2],
+			series: [{ name: 'Used', values: [31, 32] }]
+		})}, 'memory', 'Memory')`, normCtx);
+		assert(memPct.unit === '%', 'normalizeRrdData keeps percentage memory unit untouched');
+
+		// isEmptyRrdPayload & enhanceStatisticsGraphs post-reboot no_data / pending / P3 / legacy fallback VM lifecycle
+		const emptyCheckSrc = graphsJs.slice(graphsJs.indexOf('var STAT_PALETTE ='), graphsJs.indexOf('function openStatLightbox('));
+		const emptyCtx = vm.createContext({});
+		vm.runInContext(emptyCheckSrc, emptyCtx);
+		assert(emptyCtx.isEmptyRrdPayload({ error: 'no_data' }) === true, 'isEmptyRrdPayload detects bridge { error: "no_data" }');
+		assert(emptyCtx.isEmptyRrdPayload({ title: 'CPU', plugin: 'cpu', unit: '%', timestamps: [1, 2], series: [{ name: 'User', values: [null, null] }] }) === true, 'isEmptyRrdPayload detects all-null series payload');
+		assert(emptyCtx.isEmptyRrdPayload({ error: 'unsupported_stack' }) === false && emptyCtx.isEmptyRrdPayload({ error: 'pending' }) === false && emptyCtx.isEmptyRrdPayload({ error: 'unavailable' }) === false, 'isEmptyRrdPayload preserves PNG fallback & pending errors');
+		assert(emptyCtx.isEmptyRrdPayload({ title: 'CPU', plugin: 'cpu', unit: '%', timestamps: [1, 2], series: [{ name: 'User', values: [null, 3.2] }] }) === false, 'isEmptyRrdPayload rejects payload with finite sample');
+
+		{
+			const fullGraphsSrc = graphsJs.slice(graphsJs.indexOf('var STAT_PALETTE ='), graphsJs.indexOf('return baseclass.extend('));
+			const scheduledTimers = [];
+			const clearedTimers = new Set();
+			const dispatchedEvents = [];
+			let nextTimerId = 1, reschedCount = 0;
+
+			function mkDomNode(tag, attrs = {}) {
+				let clsSet = new Set(String(attrs.class || '').split(/\s+/).filter(Boolean));
+				const listeners = {}, attrMap = {};
+				let ownW = null;
+				for (const [k, v] of Object.entries(attrs)) if (k !== 'class' && v != null) attrMap[k] = String(v);
+				const node = {
+					tagName: tag.toUpperCase(),
+					children: [],
+					parentNode: null,
+					hidden: false,
+					offsetWidth: 160,
+					src: attrs.src || '',
+					value: attrs.value || '',
+					style: {},
+					attrs: attrMap,
+					get isConnected() {
+						let cur = node;
+						while (cur) { if (cur === doc.body) return true; cur = cur.parentNode; }
+						return false;
+					},
+					get className() { return [...clsSet].join(' '); },
+					set className(v) { clsSet = new Set(String(v || '').split(/\s+/).filter(Boolean)); },
+					classList: {
+						add: (...ns) => ns.forEach(n => clsSet.add(n)),
+						remove: (...ns) => ns.forEach(n => clsSet.delete(n)),
+						contains: n => clsSet.has(n),
+						toggle: (n, f) => { const y = f == null ? !clsSet.has(n) : !!f; if (y) clsSet.add(n); else clsSet.delete(n); return y; }
+					},
+					get firstChild() { return node.children[0] || null; },
+					get nextSibling() {
+						if (!node.parentNode) return null;
+						const i = node.parentNode.children.indexOf(node);
+						return i >= 0 ? (node.parentNode.children[i + 1] || null) : null;
+					},
+					get previousElementSibling() {
+						if (!node.parentNode) return null;
+						const i = node.parentNode.children.indexOf(node);
+						return i > 0 ? node.parentNode.children[i - 1] : null;
+					},
+					setAttribute: (k, v) => { attrMap[k] = String(v); if (k === 'class') node.className = v; },
+					getAttribute: k => Object.prototype.hasOwnProperty.call(attrMap, k) ? attrMap[k] : null,
+					hasAttribute: k => Object.prototype.hasOwnProperty.call(attrMap, k),
+					addEventListener: (k, fn) => { (listeners[k] || (listeners[k] = [])).push(fn); },
+					dispatchEvent: ev => { for (const fn of (listeners[ev.type] || [])) fn(ev); return true; },
+					click: () => node.dispatchEvent({ type: 'click', stopPropagation() {} }),
+					appendChild: c => {
+						if (!c || typeof c !== 'object') return c;
+						if (c.parentNode) { const pi = c.parentNode.children.indexOf(c); if (pi >= 0) c.parentNode.children.splice(pi, 1); }
+						c.parentNode = node; node.children.push(c); return c;
+					},
+					insertBefore: (c, ref) => {
+						if (c.parentNode) { const pi = c.parentNode.children.indexOf(c); if (pi >= 0) c.parentNode.children.splice(pi, 1); }
+						const idx = ref ? node.children.indexOf(ref) : -1;
+						if (idx >= 0) node.children.splice(idx, 0, c); else node.children.push(c);
+						c.parentNode = node; return c;
+					},
+					closest: sel => {
+						const parts = sel.split(',').map(s => s.trim());
+						let cur = node;
+						while (cur) {
+							if (parts.some(p => p.startsWith('.') ? cur.classList.contains(p.slice(1)) : (p === '[data-plugin]' ? cur.hasAttribute('data-plugin') : (p === '[data-tab-active="false"]' ? cur.getAttribute('data-tab-active') === 'false' : false))))
+								return cur;
+							cur = cur.parentNode;
+						}
+						return null;
+					},
+					querySelectorAll: sel => {
+						const out = [];
+						const match = n => sel.split(',').map(s => s.trim()).some(p => {
+							if (p === '[data-plugin] img') return n.tagName === 'IMG' && n.closest('[data-plugin]');
+							if (p === 'img') return n.tagName === 'IMG';
+							if (p.startsWith('.au-stat-card.is-empty')) return n.classList.contains('au-stat-card') && n.classList.contains('is-empty');
+							if (p.startsWith('.')) return p.slice(1).split('.').every(c => n.classList.contains(c));
+							if (p === 'select[data-name="refresh"]') return n.tagName === 'SELECT' && n.getAttribute('data-name') === 'refresh';
+							if (p === 'select[data-name="host"]') return n.tagName === 'SELECT' && n.getAttribute('data-name') === 'host';
+							if (p === 'select[data-name="timespan"]') return n.tagName === 'SELECT' && n.getAttribute('data-name') === 'timespan';
+							if (p === '[data-au-rrd-json]') return n.hasAttribute('data-au-rrd-json');
+							if (p === '[data-au-rrd-url]') return n.hasAttribute('data-au-rrd-url');
+							return false;
+						});
+						const walkNodes = cur => {
+							for (const ch of cur.children) {
+								if (ch.tagName !== '#TEXT') {
+									if (match(ch)) out.push(ch);
+									walkNodes(ch);
+								}
+							}
+						};
+						walkNodes(node);
+						return out;
+					},
+					querySelector: sel => node.querySelectorAll(sel)[0] || null
+				};
+				let rawTxt = '';
+				Object.defineProperties(node, {
+					clientWidth: {
+						get: () => ownW != null ? ownW : (node.parentNode ? node.parentNode.clientWidth : 640),
+						set: v => { ownW = v; }
+					},
+					textContent: {
+						get: () => node.children.length ? node.children.map(c => c.textContent || '').join('') : rawTxt,
+						set: v => { rawTxt = String(v ?? ''); node.children = []; }
+					},
+					innerHTML: {
+						get: () => rawTxt,
+						set: v => { rawTxt = String(v ?? ''); node.children = []; }
+					}
+				});
+				return node;
+			}
+
+			const doc = {
+				hidden: false,
+				activeElement: null,
+				documentElement: mkDomNode('html', { lang: 'zh-cn' }),
+				body: mkDomNode('body', { 'data-page': 'admin-statistics-graphs' }),
+				createElement: tag => mkDomNode(tag),
+				createElementNS: (_ns, tag) => mkDomNode(tag),
+				createTextNode: txt => { const t = mkDomNode('#text'); t.textContent = txt; return t; },
+				addEventListener: () => {},
+				getElementById: id => id === 'view' ? viewNode : null
+			};
+			const viewNode = mkDomNode('div', { id: 'view' });
+			doc.body.appendChild(viewNode);
+			const ctrl = mkDomNode('p', { class: 'controls' });
+			const refSel = mkDomNode('select', { 'data-name': 'refresh', value: '0' });
+			ctrl.appendChild(refSel);
+			viewNode.appendChild(ctrl);
+			const tabPanel = mkDomNode('div', { 'data-tab-title': '处理器', 'data-plugin': 'cpu', 'data-plugin-instance': '0' });
+			viewNode.appendChild(tabPanel);
+			const img = mkDomNode('img', { src: 'blob:legacy-png' });
+			tabPanel.appendChild(img);
+
+			const graphCtx = vm.createContext({
+				document: doc,
+				window: {
+					dispatchEvent: ev => { dispatchedEvents.push(ev.type); return true; },
+					getComputedStyle: () => ({ fontSize: '14px', paddingLeft: '14px', paddingRight: '14px' })
+				},
+				Event: function (t) { this.type = t; },
+				CustomEvent: function (t, init) { this.type = t; this.detail = init && init.detail; },
+				setTimeout: (fn, ms) => { const id = nextTimerId++; scheduledTimers.push({ id, fn, ms }); return id; },
+				clearTimeout: id => { clearedTimers.add(id); }
+			});
+			vm.runInContext(fullGraphsSrc + '; this.__enhance = enhanceStatisticsGraphs;', graphCtx);
+			const runEnhance = () => graphCtx.__enhance(viewNode, () => { reschedCount++; }, { observe() {} });
+
+			// Phase 1: pending -> .is-loading
+			img.__auRrdData = { error: 'pending' };
+			runEnhance();
+			let card = tabPanel.querySelector('.au-stat-card');
+			assert(card && card.classList.contains('is-loading') && !card.classList.contains('is-legacy') && img.hidden === true && viewNode.getAttribute('data-au-stat-cols') === '2', 'Post-reboot pending mounts .is-loading and hides legacy PNG');
+
+			// Phase 2: no_data -> .is-empty Aurora card + warmup timer scheduled (NOT .is-legacy)
+			img.__auRrdData = { error: 'no_data' };
+			runEnhance();
+			card = tabPanel.querySelector('.au-stat-card');
+			const activeTimersAfterNoData = scheduledTimers.filter(t => !clearedTimers.has(t.id));
+			assert(card && card.classList.contains('is-empty') && !card.classList.contains('is-legacy') && img.hidden === true && img.isConnected && viewNode.getAttribute('data-au-stat-cols') === '2' && activeTimersAfterNoData.length === 1 && card.querySelector('.au-stat-empty-body')?.innerHTML.includes('au-stat-empty-overlay') && card.querySelector('.au-stat-empty-retry'), 'Bridge { error: "no_data" } mounts .au-stat-card.is-empty instead of legacy PNG and schedules bounded warmup retry');
+
+			// Manual refresh click on empty card dispatches aurora:rrd-refresh + resize and marks is-refreshing
+			card.querySelector('.au-stat-empty-retry').click();
+			assert(card.classList.contains('is-refreshing') && dispatchedEvents.includes('aurora:rrd-refresh') && dispatchedEvents.includes('resize'), 'Empty card refresh button dispatches Aurora & native LuCI refresh events cleanly');
+
+			// Phase 3: pending again during empty -> preserves .is-empty + .is-refreshing without flashing .is-loading/.is-legacy
+			img.__auRrdData = { error: 'pending' };
+			runEnhance();
+			assert(card.classList.contains('is-empty') && card.classList.contains('is-refreshing') && !card.classList.contains('is-loading') && !card.classList.contains('is-legacy'), 'Pending while empty keeps .is-empty with .is-refreshing instead of flashing skeleton or PNG');
+
+			// Phase 4: first real datapoints arrive -> upgrades cleanly to vector chart & cancels warmup timer
+			img.__auRrdData = { title: 'Router: Processor usage on core #0', plugin: 'cpu', unit: '%', stacked: true, timestamps: [1700000000, 1700000060], series: [{ name: 'User', values: [4.5, 6.2] }] };
+			runEnhance();
+			const wBeforeResize = card.__auRenderedW;
+			assert(!card.classList.contains('is-empty') && !card.classList.contains('is-refreshing') && !card.classList.contains('is-legacy') && card.querySelector('.au-stat-plot') && scheduledTimers.filter(t => t.ms >= 10000).every(t => clearedTimers.has(t.id)), 'Real datapoints upgrade .is-empty directly to vector chart and cancel warmup timer');
+
+			// Phase 5: pending refresh + container resize updates SVG rendered width immediately
+			card.clientWidth = 360;
+			img.__auRrdData = { error: 'pending' };
+			runEnhance();
+			assert(card.classList.contains('is-refreshing') && card.__auRenderedW !== wBeforeResize && card.__auRenderedW < wBeforeResize, 'Resize during pending refresh re-renders existing vector chart to current width (P3)');
+
+			// Phase 6: unsupported_stack continues falling back to .is-legacy & reveals original IMG
+			img.__auRrdData = { error: 'unsupported_stack' };
+			runEnhance();
+			assert(card.classList.contains('is-legacy') && !card.classList.contains('is-empty') && img.hidden === false && img.parentNode === card.querySelector('.au-stat-img-clip'), 'Non-empty error { error: "unsupported_stack" } continues falling back to .is-legacy PNG');
+		}
+
+		// polishSystemCard 3/2/1-col responsive row ordering regression (live transitions)
+		const sysSrc = ovJs.slice(ovJs.indexOf('var SYS_ROWS ='), ovJs.indexOf('function polishOverview()'));
+		let mq3 = false, mq2 = false;
+		function mkSysEl(tag, cls) {
+			const attrs = {};
+			const props = {};
+			const el = {
+				tagName: tag.toUpperCase(),
+				children: [],
+				parentNode: null,
+				attrs,
+				clientWidth: 0,
+				classList: { contains: c => cls === c },
+				style: {
+					getPropertyValue: k => props[k] || '',
+					setProperty: (k, v) => { props[k] = String(v); },
+					removeProperty: k => { delete props[k]; }
+				},
+				getAttribute: k => Object.prototype.hasOwnProperty.call(attrs, k) ? attrs[k] : null,
+				hasAttribute: k => Object.prototype.hasOwnProperty.call(attrs, k),
+				setAttribute: (k, v) => { attrs[k] = String(v); },
+				removeAttribute: k => { delete attrs[k]; },
+				querySelector: sel => sel === ':scope > tbody' ? null : (sel.includes('.table') ? el : null),
+				insertBefore: (node, ref) => {
+					const oldIdx = el.children.indexOf(node);
+					if (oldIdx >= 0) el.children.splice(oldIdx, 1);
+					const refIdx = ref ? el.children.indexOf(ref) : -1;
+					if (refIdx >= 0) el.children.splice(refIdx, 0, node);
+					else el.children.push(node);
+					node.parentNode = el;
+					return node;
+				}
+			};
+			return el;
+		}
+		const tblEl = mkSysEl('table', 'table');
+		for (const label of ['主机名', '型号', '架构', '目标平台', '内核版本', '固件版本', '本地时间', '已稳定运行', '温度', 'CPU 使用率 (%)', '平均负载', '编译作者']) {
+			const tr = mkSysEl('div', 'tr');
+			const tdK = mkSysEl('div', 'td'); tdK.textContent = label;
+			const tdV = mkSysEl('div', 'td'); tdV.textContent = 'val';
+			tr.children.push(tdK, tdV);
+			tblEl.children.push(tr);
+		}
+		const secEl = { querySelector: sel => sel.includes('table') ? tblEl : null };
+		const sysCtx = vm.createContext({
+			sa: (el, k, v) => { el.setAttribute(k, v); },
+			window: {
+				matchMedia: q => ({ matches: q.includes('1400') ? mq3 : (q.includes('1024') ? mq2 : false) })
+			},
+			getComputedStyle: () => ({}),
+			fitFirmwareRow: () => {}
+		});
+		vm.runInContext(sysSrc + '; this.__polishSys = polishSystemCard;', sysCtx);
+		const keysOf = () => tblEl.children.map(r => r.getAttribute('data-au-sys-row'));
+		const lastMarks = () => tblEl.children.map(r => r.hasAttribute('data-au-sys-last') ? 1 : 0);
+
+		mq3 = true; mq2 = true;
+		sysCtx.__polishSys(secEl);
+		assert(JSON.stringify(keysOf()) === JSON.stringify(['hostname', 'model', 'arch', 'target', 'firmware', 'kernel', 'time', 'uptime', 'cpu', 'load', 'temp', 'author']) && tblEl.style.getPropertyValue('--au-sys-rows') === '4' && JSON.stringify(lastMarks()) === JSON.stringify([0,0,0,1,0,0,0,1,0,0,0,1]), 'polishSystemCard 3-col ultrawide sets 1,2,3,4 | 6,5,7,8 | 10,11,9,99 and --au-sys-rows=4');
+
+		mq3 = false; mq2 = true;
+		sysCtx.__polishSys(secEl);
+		assert(JSON.stringify(keysOf()) === JSON.stringify(['hostname', 'model', 'arch', 'target', 'firmware', 'kernel', 'cpu', 'load', 'temp', 'uptime', 'time', 'author']) && tblEl.style.getPropertyValue('--au-sys-rows') === '6' && JSON.stringify(lastMarks()) === JSON.stringify([0,0,0,0,0,1,0,0,0,0,0,1]), 'polishSystemCard 2-col desktop sets 1,2,3,4,6,5 | 10,11,9,8,7,99 and --au-sys-rows=6');
+
+		mq3 = false; mq2 = false;
+		sysCtx.__polishSys(secEl);
+		assert(JSON.stringify(keysOf()) === JSON.stringify(['hostname', 'model', 'arch', 'target', 'firmware', 'kernel', 'cpu', 'load', 'temp', 'uptime', 'time', 'author']) && tblEl.style.getPropertyValue('--au-sys-rows') === '' && JSON.stringify(lastMarks()) === JSON.stringify([0,0,0,0,0,0,0,0,0,0,0,1]), 'polishSystemCard 1-col mobile sets 1,2,3,4,6,5,10,11,9,8,7,99 and clears --au-sys-rows');
+
+		mq3 = true; mq2 = true;
+		sysCtx.__polishSys(secEl);
+		assert(JSON.stringify(keysOf()) === JSON.stringify(['hostname', 'model', 'arch', 'target', 'firmware', 'kernel', 'time', 'uptime', 'cpu', 'load', 'temp', 'author']), 'polishSystemCard transitions cleanly back from 1-col to 3-col');
+
+		// Optical/PON generic identity, ranking & VLAN split regression (Layer 1 open hardware)
+		const enhOptSrc = enhJs.slice(0, enhJs.indexOf('function iconKindFromSrc')) + '\n' + enhJs.slice(enhJs.indexOf('function formatDeviceHtml'), enhJs.indexOf('function bindCopyAction'));
+		const optCtx = vm.createContext({
+			document: { documentElement: { getAttribute: () => 'zh-cn' }, body: { textContent: '' } },
+			window: {},
+			pgMkEl: (t, c, x) => ({ tagName: t.toUpperCase(), className: c || '', textContent: x || '' })
+		});
+		vm.runInContext(enhOptSrc + '; this.__resolve = resolveNetIdentity; this.__rank = netOrderRank; this.__fmt = formatDeviceHtml;', optCtx);
+		assert(
+			['pon0', 'pon0.41', 'gpon0', 'xgs-pon', 'epon0', '光口', '光纤', '光模块'].every(k => {
+				const r = optCtx.__resolve(k);
+				return r.tone === 'cyan' && r.tag === 'PON' && r.icon === 'optical';
+			}) && ['sfp0', 'sfp1.100'].every(k => {
+				const r = optCtx.__resolve(k);
+				return r.tone === 'cyan' && r.tag === 'SFP' && r.icon === 'optical';
+			}),
+			'resolveNetIdentity classifies generic optical/PON/SFP/光口/光纤/光模块 interfaces and VLAN children cleanly'
+		);
+		const rWan = optCtx.__rank('wan', 'pppoe-wan', false);
+		const rPon = optCtx.__rank('', 'pon0.41', false);
+		const rSfp = optCtx.__rank('', 'sfp0', false);
+		const rLan = optCtx.__rank('lan', 'lan1', false);
+		assert(rWan < rPon && rPon < rLan && rWan < rSfp && rSfp < rLan, `netOrderRank places optical uplinks between WAN and LAN (wan=${rWan}, pon=${rPon}, sfp=${rSfp}, lan=${rLan})`);
+		assert(optCtx.__fmt('pon0.41') === '<span>pon0</span><span class="au-vlan-tag">VLAN 41</span>', 'formatDeviceHtml splits pon0.41 into pon0 + VLAN 41 badge');
+
+		// aurora-overview.js optical section match + pure-wired device (no wireless/storage, 0 clients)
+		const secSrc = ovJs.slice(ovJs.indexOf('var SECTION_ICONS ='), ovJs.indexOf('function parsePct'));
+		const secCtx = vm.createContext({});
+		vm.runInContext(secSrc + '; this.__match = matchSectionMeta;', secCtx);
+		assert(
+			['PON', 'GPON', 'EPON', 'XGS-PON', 'Optical', 'SFP', '光口', '光纤', '光模块'].every(t => secCtx.__match(t).key === 'optical'),
+			'Overview SECTION_ICONS matches generic optical/PON headings'
+		);
+
+		const wiredDoc = {
+			documentElement: { lang: 'zh-CN', getAttribute: k => (k === 'lang' ? 'zh-CN' : null) },
+			body: { textContent: '系统', getAttribute: () => 'admin-status-overview' },
+			getElementById: () => null,
+			querySelector: () => null,
+			createElement: tag => mkWiredEl(tag),
+			createTextNode: txt => mkWiredEl('#text', '', txt)
+		};
+		const mkWiredEl = (tag, cls, txt) => {
+			const attrs = {};
+			const clsSet = new Set(String(cls || '').split(/\s+/).filter(Boolean));
+			const el = {
+				tagName: tag.toUpperCase(),
+				children: [],
+				childNodes: [],
+				parentNode: null,
+				attrs,
+				style: {},
+				classList: {
+					add: (...xs) => xs.forEach(x => clsSet.add(x)),
+					remove: (...xs) => xs.forEach(x => clsSet.delete(x)),
+					contains: x => clsSet.has(x),
+					toggle: (x, f) => (f == null ? (clsSet.has(x) ? clsSet.delete(x) : clsSet.add(x)) : (f ? clsSet.add(x) : clsSet.delete(x)))
+				},
+				appendChild: c => { if (c && typeof c === 'object') { c.parentNode = el; el.children.push(c); el.childNodes.push(c); } return c; },
+				insertBefore: (c, ref) => {
+					const i = ref ? el.children.indexOf(ref) : -1;
+					if (i >= 0) { el.children.splice(i, 0, c); el.childNodes.splice(i, 0, c); }
+					else { el.children.push(c); el.childNodes.push(c); }
+					if (c && typeof c === 'object') c.parentNode = el;
+					return c;
+				},
+				setAttribute: (k, v) => { attrs[k] = String(v); },
+				getAttribute: k => Object.prototype.hasOwnProperty.call(attrs, k) ? attrs[k] : null,
+				hasAttribute: k => Object.prototype.hasOwnProperty.call(attrs, k),
+				removeAttribute: k => { delete attrs[k]; },
+				remove: () => {},
+				querySelectorAll: sel => {
+					const out = [];
+					const match = n => sel.split(',').some(p => {
+						p = p.trim().replace(/^:scope\s*>\s*/, '');
+						if (p === '.td' || p === 'td') return n.classList.contains('td');
+						if (p === '.au-port-up') return n.classList.contains('au-port-up');
+						if (p === '.au-port-grid > .ifacebox') return n.classList.contains('ifacebox') && n.parentNode?.classList.contains('au-port-grid');
+						if (p === '.au-bento-card') return n.classList.contains('au-bento-card');
+						if (p === '.au-bento-segs') return n.classList.contains('au-bento-segs');
+						if (p === 'h2') return n.tagName === 'H2';
+						if (p.startsWith('.')) return n.classList.contains(p.slice(1).split(/[\s:[]/)[0]);
+						return false;
+					});
+					const walkAll = cur => { for (const ch of cur.children) { if (match(ch)) out.push(ch); walkAll(ch); } };
+					walkAll(el);
+					return out;
+				},
+				querySelector: sel => el.querySelectorAll(sel)[0] || null
+			};
+			let t = txt == null ? '' : String(txt), ih = '';
+			Object.defineProperties(el, {
+				className: {
+					get: () => Array.from(clsSet).join(' '),
+					set: v => { clsSet.clear(); String(v || '').split(/\s+/).filter(Boolean).forEach(x => clsSet.add(x)); }
+				},
+				textContent: { get: () => (el.children.length ? el.children.map(c => c.textContent).join('') : t), set: v => { t = String(v ?? ''); el.children = []; el.childNodes = []; } },
+				innerHTML: { get: () => ih, set: v => { ih = String(v ?? ''); el.children = []; el.childNodes = []; } },
+				nextSibling: { get: () => (el.parentNode ? el.parentNode.children[el.parentNode.children.indexOf(el) + 1] || null : null) },
+				nextElementSibling: { get: () => el.nextSibling }
+			});
+			return el;
+		};
+		const wiredCtx = vm.createContext({
+			document: wiredDoc,
+			window: { __auroraNet: { cleanUnits: s => s, icons: { optical: '<circle cx="12" cy="12" r="3"/>', lan: '<path/>' } } },
+			mk: mkWiredEl,
+			_: t => t
+		});
+		const wiredSrc = ovJs.slice(ovJs.indexOf('function parsePct'), ovJs.indexOf('function extractPortNetworks')) + '\n'
+			+ ovJs.slice(ovJs.indexOf('function ovSvg'), ovJs.indexOf('function enhanceOverviewIdentities'));
+		vm.runInContext(wiredSrc + '; this.__hero = updateHeroBento; this.__ovHead = syncOvMirroredHead;', wiredCtx);
+		const wiredView = mkWiredEl('div', '');
+		const h2El = mkWiredEl('h2', '', '状态');
+		const sysSec = mkWiredEl('div', 'cbi-section');
+		for (const [k, v] of [['型号', 'Open Wired Gateway'], ['架构', 'ARMv8'], ['内核', '6.12.0'], ['CPU 使用率', '2%'], ['平均负载', '0.02, 0.01, 0.00']]) {
+			const r = mkWiredEl('div', 'tr');
+			r.appendChild(mkWiredEl('div', 'td', k));
+			r.appendChild(mkWiredEl('div', 'td', v));
+			sysSec.appendChild(r);
+		}
+		const memSec = mkWiredEl('div', 'cbi-section');
+		const mr = mkWiredEl('div', 'tr');
+		mr.appendChild(mkWiredEl('div', 'td', '已使用'));
+		mr.appendChild(mkWiredEl('div', 'td', '128.00 MiB / 512.00 MiB (25%)'));
+		memSec.appendChild(mr);
+		const netSec = mkWiredEl('div', 'cbi-section');
+		const cr = mkWiredEl('div', 'tr');
+		cr.appendChild(mkWiredEl('div', 'td', '活动连接'));
+		cr.appendChild(mkWiredEl('div', 'td', '12 / 65536 (0%)'));
+		netSec.appendChild(cr);
+		const portGrid = mkWiredEl('div', 'au-port-grid');
+		const upBox = mkWiredEl('div', 'ifacebox au-port-up');
+		const downBox = mkWiredEl('div', 'ifacebox');
+		portGrid.appendChild(upBox);
+		portGrid.appendChild(downBox);
+		wiredView.appendChild(h2El);
+		wiredView.appendChild(sysSec);
+		wiredView.appendChild(memSec);
+		wiredView.appendChild(netSec);
+		wiredView.appendChild(portGrid);
+		wiredCtx.__hero(wiredView, { system: sysSec, memory: memSec, network: netSec }, { bandCnt: { '2.4G': 0, '5G': 0, '6G': 0, 'Wi-Fi': 0 }, wifiSta: 0, dhcpRows: 0 });
+		const nb = mkWiredEl('div', 'ifacebox'), nh = mkWiredEl('div', 'ifacebox-head');
+		nh.appendChild(mkWiredEl('strong', '', 'IPv4'));
+		nb.appendChild(nh);
+		wiredCtx.__ovHead(nb, nh, { ifaceName: 'wan', ifaceIcon: 'wan', devName: 'pon0.41', devIcon: 'optical' });
+		const devPillKids = nh.querySelector('.au-ov-mirror-dev')?.children || [];
+		assert(
+			wiredView.querySelectorAll('.au-bento-card').length === 4 &&
+			wiredView.querySelectorAll('.au-bento-segs').length === 0 &&
+			devPillKids.some(k => k.classList.contains('au-vlan-tag') && k.textContent === 'VLAN 41'),
+			'Pure-wired optical Overview renders 4 Bento cards without empty segments and splits pon0.41 VLAN tag'
+		);
+
+		// aurora-network.js bridge optical member icon & aurora:net-ready deferred icon refresh regression
+		const netJs = fs.readFileSync(path.join(ROOT, 'htdocs/luci-static/resources/aurora-network.js'), 'utf8');
+		const netSrc = netJs.slice(netJs.indexOf('function pg()'), netJs.indexOf('function enhanceDnsWorkbench('));
+		const mkNetEl = (tag, cls, txt, extraAttrs) => {
+			const attrs = Object.assign({}, extraAttrs || {});
+			const clsSet = new Set(String(cls || '').split(/\s+/).filter(Boolean));
+			let rawHtml = '';
+			let rawTxt = txt == null ? '' : String(txt);
+			const el = {
+				tagName: tag.toUpperCase(),
+				children: [],
+				parentNode: null,
+				nodeValue: tag === '#text' ? rawTxt : undefined,
+				classList: {
+					add: (...xs) => xs.forEach(x => clsSet.add(x)),
+					remove: (...xs) => xs.forEach(x => clsSet.delete(x)),
+					contains: x => clsSet.has(x)
+				},
+				appendChild: c => { if (c && typeof c === 'object') { c.parentNode = el; el.children.push(c); } return c; },
+				insertBefore: (c, ref) => {
+					const i = ref ? el.children.indexOf(ref) : -1;
+					if (i >= 0) el.children.splice(i, 0, c); else el.children.push(c);
+					if (c && typeof c === 'object') c.parentNode = el;
+					return c;
+				},
+				setAttribute: (k, v) => { attrs[k] = String(v); },
+				getAttribute: k => Object.prototype.hasOwnProperty.call(attrs, k) ? attrs[k] : null,
+				hasAttribute: k => Object.prototype.hasOwnProperty.call(attrs, k),
+				removeAttribute: k => { delete attrs[k]; },
+				closest: sel => {
+					let cur = el;
+					while (cur) {
+						if (sel.startsWith('.') && cur.classList.contains(sel.slice(1))) return cur;
+						cur = cur.parentNode;
+					}
+					return null;
+				},
+				querySelectorAll: sel => {
+					const out = [];
+					const match = n => sel.split(',').some(p => {
+						p = p.trim();
+						if (p === '#cbi-network-interface .tr.cbi-section-table-row') return n.classList.contains('cbi-section-table-row');
+						if (p === ':scope > .td:nth-child(2)') return n.parentNode === el && n.classList.contains('td') && el.children.filter(c => c.classList.contains('td')).indexOf(n) === 1;
+						if (p === ':scope > .td:first-child') return n.parentNode === el && n.classList.contains('td') && el.children.filter(c => c.classList.contains('td')).indexOf(n) === 0;
+						if (p.startsWith(':scope > .')) return n.parentNode === el && n.classList.contains(p.slice(10));
+						const imgM = p.match(/^img\[src\*="([^"]+)"\]$/);
+						if (imgM) return n.tagName === 'IMG' && String(n.getAttribute('src') || '').includes(imgM[1]);
+						if (p === 'img' || p === 'strong' || p === 'small') return n.tagName === p.toUpperCase();
+						if (p.startsWith('.')) return p.slice(1).split('.').every(c => n.classList.contains(c));
+						return false;
+					});
+					const walkAll = cur => { for (const ch of cur.children) { if (match(ch)) out.push(ch); walkAll(ch); } };
+					walkAll(el);
+					return out;
+				},
+				querySelector: sel => el.querySelectorAll(sel)[0] || null
+			};
+			Object.defineProperties(el, {
+				firstChild: { get: () => el.children[0] || null },
+				nextSibling: { get: () => (el.parentNode ? el.parentNode.children[el.parentNode.children.indexOf(el) + 1] || null : null) },
+				className: { get: () => Array.from(clsSet).join(' '), set: v => { clsSet.clear(); String(v || '').split(/\s+/).filter(Boolean).forEach(x => clsSet.add(x)); } },
+				textContent: { get: () => (el.children.length ? el.children.map(c => c.textContent).join('') : rawTxt), set: v => { rawTxt = String(v ?? ''); rawHtml = ''; el.children = []; } },
+				innerHTML: { get: () => rawHtml, set: v => { rawHtml = String(v ?? ''); rawTxt = ''; el.children = []; } }
+			});
+			return el;
+		};
+		const netWin = {};
+		const netCtx = vm.createContext({
+			document: { createElement: t => mkNetEl(t), querySelectorAll: () => [], querySelector: () => null },
+			window: netWin
+		});
+		vm.runInContext(netSrc + '; this.__iface = enhanceInterfacesUI;', netCtx);
+		const brScope = mkNetEl('div', '');
+		const brRow = mkNetEl('div', 'tr cbi-section-table-row');
+		const td1 = mkNetEl('div', 'td');
+		const td2 = mkNetEl('div', 'td', '已连接');
+		const box = mkNetEl('div', 'ifacebox');
+		const head = mkNetEl('div', 'ifacebox-head', 'LAN');
+		const body = mkNetEl('div', 'ifacebox-body');
+		body.appendChild(mkNetEl('small', '', 'br-lan'));
+		body.appendChild(mkNetEl('img', '', '', { src: '/icons/bridge.png', title: 'Bridge' }));
+		for (const [imgSrc, imgTitle] of [
+			['/icons/ethernet.png', 'Ethernet Switch (lan1)'],
+			['/icons/ethernet.png', 'Optical (pon0)'],
+			['/icons/wifi.png', 'Wireless Network (rax0)']
+		]) {
+			const wrap = mkNetEl('span', 'cbi-tooltip-container');
+			wrap.appendChild(mkNetEl('img', '', '', { src: imgSrc, title: imgTitle }));
+			body.appendChild(wrap);
+		}
+		box.appendChild(head);
+		box.appendChild(body);
+		td1.appendChild(box);
+		brRow.appendChild(td1);
+		brRow.appendChild(td2);
+		brScope.appendChild(brRow);
+		netCtx.__iface(brScope);
+		const earlyPill = box.querySelector('.au-iface-dev-pill');
+		assert(earlyPill && earlyPill.getAttribute('data-au-ico-fb') === '1', 'aurora-network defers final icon badge until __auroraNet icons are ready');
+		netWin.__auroraNet = {
+			resolve: optCtx.__resolve,
+			isOptical: s => /(?:^|[^a-z0-9])(?:x?g?s?-?pon|epon|sfp|fiber|optical)\d*\b|光口|光纤|光模块/i.test(String(s || '')),
+			icons: { bridge: '<BRIDGE_ICON/>', optical: '<OPTICAL_ICON/>', wifi: '<WIFI_ICON/>', lan: '<LAN_ICON/>', subnet: '<SUBNET_ICON/>', other: '<OTHER_ICON/>' },
+			ownText: n => n.textContent || ''
+		};
+		netCtx.__iface(brScope);
+		const stripPorts = td1.querySelectorAll('.au-bridge-port');
+		assert(
+			earlyPill.getAttribute('data-au-ico-fb') === null &&
+			earlyPill.innerHTML.includes('<BRIDGE_ICON/>') &&
+			stripPorts.length === 3 &&
+			stripPorts[0].innerHTML.includes('<LAN_ICON/>') &&
+			stripPorts[1].innerHTML.includes('<OPTICAL_ICON/>') &&
+			stripPorts[2].innerHTML.includes('<WIFI_ICON/>'),
+			'aurora-network upgrades deferred devPill & renders optical/wifi/lan icons for bridge members cleanly'
+		);
+	}
+}
+
+// 8c. Zero private/single-firmware plugin hardcoding across all theme CSS & JS
+for (const rel of [
+	'htdocs/luci-static/aurora/css/cascade.css',
+	'htdocs/luci-static/aurora/css/pages/overview.css',
+	'htdocs/luci-static/aurora/css/pages/graphs.css',
+	'htdocs/luci-static/aurora/css/pages/status.css',
+	'htdocs/luci-static/aurora/css/pages/network.css',
+	'htdocs/luci-static/aurora/css/pages/system.css',
+	'htdocs/luci-static/aurora/css/pages/services.css',
+	'htdocs/luci-static/resources/menu-aurora.js',
+	'htdocs/luci-static/resources/aurora-enhance.js',
+	'htdocs/luci-static/resources/aurora-overview.js',
+	'htdocs/luci-static/resources/aurora-graphs.js',
+	'htdocs/luci-static/resources/aurora-network.js',
+	'htdocs/luci-static/resources/aurora-status.js',
+	'htdocs/luci-static/resources/aurora-system.js',
+	'htdocs/luci-static/resources/aurora-services.js',
+	'htdocs/luci-static/resources/aurora-sshkeys.js',
+	'htdocs/luci-static/resources/view/aurora-config.js',
+	'htdocs/luci-static/resources/aurora/ui-kit.js',
+	'htdocs/luci-static/resources/aurora/ui-kit.css'
+]) {
+	const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+	assert(!/redmi|ax6000|xiaomi|huawei|zte|airoha|mt7986|an7581|immortalwrt|openclash|filetransfer/i.test(src), `Theme/UI-Kit is hardware & private-plugin agnostic: ${rel}`);
+}
+
+// 8d. aurora/ui-kit Tier-1 composable primitives & Tier-2 backward-compatible APIs (v3)
+const uikitText = fs.readFileSync(path.join(ROOT, 'htdocs/luci-static/resources/aurora/ui-kit.js'), 'utf8');
+assert(/\bapiVersion\s*:\s*3\b/.test(uikitText), 'aurora/ui-kit declares apiVersion: 3');
+for (const api of [
+	'apiVersion',
+	'createCard',
+	'createStatusPill',
+	'createMetricGrid',
+	'createKeyValueList',
+	'createActionBar',
+	'createDisclosure',
+	'createMasterDetail',
+	'createEmptyState',
+	'createHelpBadge',
+	'createInlineAction',
+	'createInlineActions',
+	'createNotice',
+	'createSplitGrid',
+	'createFormField',
+	'createInlineInputRow',
+	'createSearchSelect',
+	'createStatusBar',
+	'createTagList',
+	'showToast',
+	'renderStatusHero',
+	'renderStepWorkflow',
+	'renderQrGallery',
+	'openQrModal',
+	'createTagFilterOption'
+]) {
+	assert(new RegExp(`\\b${api}\\s*:`).test(uikitText), `aurora/ui-kit exports API: ${api}`);
+}
+const uikitCssText = fs.readFileSync(path.join(ROOT, 'htdocs/luci-static/resources/aurora/ui-kit.css'), 'utf8');
+const cascTextForSeam = fs.readFileSync(path.join(ROOT, 'htdocs/luci-static/aurora/css/cascade.css'), 'utf8');
+const enhTextForSeam = fs.readFileSync(path.join(ROOT, 'htdocs/luci-static/resources/aurora-enhance.js'), 'utf8');
+for (const [label, needle] of [
+	['TagFilterOption preserves unknown keys & regex spaces', 'preserveUnknown'],
+	['TagFilterOption exposes pending entry & focus helpers', 'getPendingEntries'],
+	['TagFilterOption focusBucket helper', 'focusBucket'],
+	['TagFilterOption updates chips in-place and restores delete focus continuity', 'colDelBtns'],
+	['StepWorkflow supports grouped timeline & diagnostics', '.au-wf-group'],
+	['StepWorkflow detail diagnostic styling', '.au-wf-diag'],
+	['UI-Kit v3 QR modal centering & dark-safe pad contract', '.au-qr-pad'],
+	['UI-Kit v3 inline actions contract', '.au-inline-acts'],
+	['UI-Kit v3 searchable select contract', '.au-sselect'],
+	['UI-Kit v3 status bar & tag list contract', '.au-sbar'],
+	['UI-Kit v3 responsive data table & form contract', '.au-data-table']
+]) {
+	assert(uikitText.includes(needle) || uikitCssText.includes(needle), `aurora/ui-kit contract: ${label}`);
+}
+assert(enhTextForSeam.includes("modal.classList.contains('au-qr-modal')"), 'aurora-enhance.js delegates .au-qr-modal directly to UI-Kit');
+assert(pageCssMap.status.includes('repeat(auto-fit, minmax(min(100%, 14rem), 1fr))') && pageCssMap.status.includes('[data-page="admin-status-processes"] .cbi-section > p:has(> button, > .btn)') && pageCssMap.graphs.includes('[data-page="admin-status-channel_analysis"] .cbi-section > p:has(> button, > .btn)'), 'Split CSS absorbs native log filter grid, processes header bar, and channel analysis header bar seams');
+assert(!/\.au-page\s*\{[^}]*max-width:\s*1200px/.test(uikitCssText) && uikitCssText.includes(':where(.au-card-body) > :where(') && uikitCssText.includes('.au-data-table .tr:not(.placeholder) > :is(.th, .td).right') && uikitCssText.includes('.au-data-table .td[data-title]:not([data-title=""])'), 'UI-Kit v3 .au-page tracks theme Safe-Zone, .au-data-table enforces column alignment and labeled-only mobile grid, and .au-card-body spaces visible siblings');
+
+// 8e. Runtime VM regression: native LuCI ui.showModal variadic classes & openQrModal clipboard lifecycle guard
+{
+	function runQrClipboardScenario(mode, opts = {}) {
+		const copies = [];
+		const textareasCreated = [];
+		const showModalClassBatches = [];
+		let pendingResolve, pendingReject;
+		const pendingPromise = new Promise((res, rej) => { pendingResolve = res; pendingReject = rej; });
+		let document;
+		function descendants(n) { return n && typeof n === 'object' ? [n].concat(...n.children.map(descendants)) : []; }
+		function E(tag, attrs, children) {
+			attrs = attrs || {};
+			const node = { tag, nodeName: tag, attrs: { ...attrs }, children: [], parentNode: null, style: {}, events: {}, value: attrs.value || '', disabled: attrs.disabled != null, hidden: attrs.hidden != null };
+			if (tag === 'textarea') textareasCreated.push(node);
+			let classes = String(attrs.class || '').split(/\s+/).filter(Boolean);
+			node.classList = {
+				add(...names) {
+					for (const n of names) {
+						const s = String(n);
+						if (!s || /\s/.test(s)) throw new Error("InvalidCharacterError: The token provided ('" + s + "') contains HTML space characters");
+						if (!classes.includes(s)) classes.push(s);
+					}
+				},
+				remove(...names) { classes = classes.filter(n => !names.includes(n)); },
+				contains: n => classes.includes(n),
+				toggle: (n, force) => { const y = force == null ? !classes.includes(n) : force; node.classList[y ? 'add' : 'remove'](n); return y; }
+			};
+			node.appendChild = c => { if (c && typeof c === 'object') { if (c.parentNode) c.remove(); c.parentNode = node; } node.children.push(c); return c; };
+			node.removeChild = c => { const i = node.children.indexOf(c); if (i >= 0) node.children.splice(i, 1); if (c && typeof c === 'object') c.parentNode = null; return c; };
+			node.remove = () => { if (node.parentNode) node.parentNode.removeChild(node); };
+			node.replaceChildren = (...args) => { node.children.slice().forEach(node.removeChild); args.forEach(node.appendChild); };
+			node.contains = t => descendants(node).includes(t);
+			node.setAttribute = (k, v) => { node.attrs[k] = String(v); if (k === 'class') node.className = v; };
+			node.getAttribute = k => Object.prototype.hasOwnProperty.call(node.attrs, k) ? node.attrs[k] : null;
+			node.addEventListener = (k, fn) => { (node.events[k] || (node.events[k] = [])).push(fn); };
+			node.trigger = (k, extra) => {
+				const ev = { target: node, currentTarget: node, preventDefault() {}, ...extra };
+				if (k === 'click' && node.disabled) return;
+				for (const fn of (node.events[k] || [])) fn(ev);
+			};
+			node.click = () => node.trigger('click');
+			node.focus = () => { document.activeElement = node; };
+			node.select = () => {};
+			node.setSelectionRange = () => {};
+			node.matches = sel => sel.split(',').some(p => {
+				p = p.trim();
+				if (p.startsWith('.')) return p.slice(1).split('.').every(c => node.classList.contains(c));
+				return p === tag;
+			});
+			node.querySelectorAll = sel => descendants(node).slice(1).filter(c => c.matches(sel));
+			node.querySelector = sel => node.querySelectorAll(sel)[0] || null;
+			Object.defineProperties(node, {
+				textContent: { get: () => node.children.map(c => typeof c === 'object' ? c.textContent : String(c)).join(''), set: v => node.replaceChildren(String(v)) },
+				className: { get: () => classes.join(' '), set: v => { classes = String(v).split(/\s+/).filter(Boolean); } }
+			});
+			(Array.isArray(children) ? children : children == null ? [] : [children]).forEach(node.appendChild);
+			for (const k of Object.keys(attrs)) if (typeof attrs[k] === 'function') node.addEventListener(k, attrs[k]);
+			return node;
+		}
+		document = {
+			documentElement: E('html'),
+			head: E('head'),
+			body: E('body'),
+			activeElement: null,
+			createTextNode: t => E('#text', {}, [String(t)]),
+			createElement: tag => E(tag),
+			createElementNS: (_ns, tag) => E(tag),
+			execCommand: cmd => { copies.push(cmd); return mode !== 'copy-fail'; }
+		};
+		document.documentElement.appendChild(document.head);
+		document.documentElement.appendChild(document.body);
+		const dialog = E('div', { role: 'dialog' });
+		document.body.appendChild(dialog);
+		const ui = {
+			showModal: (t, b, ...classes) => {
+				showModalClassBatches.push(classes);
+				dialog.className = 'modal';
+				if (classes.length) dialog.classList.add(...classes);
+				dialog.replaceChildren(E('h4', {}, t), ...b);
+				document.body.classList.add('modal-overlay-active');
+				return dialog;
+			},
+			hideModal: () => { document.body.classList.remove('modal-overlay-active'); }
+		};
+		const ctx = vm.createContext({
+			E, document, ui,
+			dom: { elem: n => !!n && typeof n.tag === 'string', bindClassInstance() {} },
+			baseclass: { extend: v => v },
+			L: { resource: n => '/luci-static/resources/' + n },
+			_: t => t,
+			window: { isSecureContext: true },
+			navigator: { clipboard: { writeText: () => (mode === 'resolve' ? Promise.resolve() : pendingPromise) } },
+			setTimeout, console
+		});
+		const kit = vm.runInContext('(function(){\n' + uikitText + '\n})()', ctx);
+		const trigger = E('button');
+		document.body.appendChild(trigger);
+		const ctrl = kit.openQrModal({
+			trigger,
+			className: opts.className,
+			items: [{ title: 'QR', text: 'https://example.invalid/token' }]
+		});
+		const cpBtn = ctrl.dialog.querySelector('.au-qr-copy');
+		const closeBtn = ctrl.dialog.querySelector('.au-qr-foot').querySelector('button');
+		cpBtn.click();
+		if (mode === 'closed') closeBtn.click();
+		else if (mode === 'replaced') ui.showModal('Replacement', [], 'other');
+		const focusBeforeSettling = document.activeElement;
+		return Promise.resolve().then(async () => {
+			if (mode === 'reject-open' || mode === 'copy-fail' || mode === 'closed' || mode === 'replaced') pendingReject(new Error('denied'));
+			else if (mode === 'resolve') pendingResolve();
+			await new Promise(r => setImmediate(r));
+			await new Promise(r => setImmediate(r));
+			return {
+				passedClasses: showModalClassBatches[0],
+				appliedClasses: ctrl.dialog.className.split(/\s+/),
+				execCount: copies.length,
+				textareas: textareasCreated.length,
+				leftoverTextareas: ctrl.dialog.querySelectorAll('textarea').length,
+				focusMoved: document.activeElement !== focusBeforeSettling,
+				resText: ctrl.dialog.querySelector('.au-qr-copy-res')?.textContent || ''
+			};
+		});
+	}
+	const rResolve = await runQrClipboardScenario('resolve');
+	assert(JSON.stringify(rResolve.passedClasses) === JSON.stringify(['au-ui-kit', 'au-qr-modal']) && rResolve.execCount === 0 && rResolve.resText === 'Copied', 'UI-Kit openQrModal passes separate class tokens to variadic ui.showModal and resolves clipboard');
+	const rMultiClass = await runQrClipboardScenario('resolve', { className: '  au-qr-wide   au-qr-custom  ' });
+	assert(JSON.stringify(rMultiClass.passedClasses) === JSON.stringify(['au-ui-kit', 'au-qr-modal', 'au-qr-wide', 'au-qr-custom']) && ['au-ui-kit', 'au-qr-modal', 'au-qr-wide', 'au-qr-custom'].every(c => rMultiClass.appliedClasses.includes(c)), 'UI-Kit openQrModal splits multi-token opts.className for native DOMTokenList');
+	const rRejectOpen = await runQrClipboardScenario('reject-open');
+	assert(rRejectOpen.execCount === 1 && rRejectOpen.resText === 'Copied' && rRejectOpen.leftoverTextareas === 0, 'UI-Kit openQrModal falls back cleanly while modal stays open');
+	const rCopyFail = await runQrClipboardScenario('copy-fail');
+	assert(rCopyFail.execCount === 1 && rCopyFail.resText === 'Copy failed. Select the text to copy it manually.' && rCopyFail.leftoverTextareas === 0, 'UI-Kit openQrModal surfaces copy failure message and removes temporary textarea');
+	const rClosed = await runQrClipboardScenario('closed');
+	assert(rClosed.execCount === 0 && rClosed.textareas === 0 && rClosed.focusMoved === false, 'UI-Kit openQrModal suppresses fallbackCopy DOM & focus side-effects after modal closes');
+	const rReplaced = await runQrClipboardScenario('replaced');
+	assert(rReplaced.execCount === 0 && rReplaced.textareas === 0 && rReplaced.focusMoved === false, 'UI-Kit openQrModal suppresses fallbackCopy DOM & focus side-effects after modal replacement');
+
+	// UI-Kit renderStatusHero opts.extra supports DOM node, string, and node array without TypeError
+	const heroDoc = { documentElement: null, head: null, body: null, createTextNode: t => ({ tag: '#text', textContent: String(t) }) };
+	function heroE(tag, attrs, children) {
+		const node = { tag, attrs: attrs || {}, children: [], textContent: '' };
+		node.classList = { add() {}, remove() {}, contains: () => false };
+		node.appendChild = c => { if (c && typeof c === 'object') node.children.push(c); return c; };
+		Object.defineProperty(node, 'textContent', { get: () => node.children.map(c => c.textContent || '').join('') });
+		(Array.isArray(children) ? children : children == null ? [] : [children]).forEach(c => node.appendChild(typeof c === 'object' ? c : heroDoc.createTextNode(c)));
+		return node;
+	}
+	const heroCtx = vm.createContext({
+		E: heroE,
+		document: heroDoc,
+		ui: {},
+		dom: { elem: n => !!n && typeof n.tag === 'string', bindClassInstance() {} },
+		baseclass: { extend: v => v },
+		L: { resource: n => '/luci-static/resources/' + n },
+		_: t => t,
+		window: {},
+		console
+	});
+	const heroKit = vm.runInContext('(function(){\n' + uikitText + '\n})()', heroCtx);
+	const heroDomExtra = heroKit.renderStatusHero({ title: 'Hero', extra: heroE('div', { class: 'au-test-extra' }, 'ok') });
+	const heroStrExtra = heroKit.renderStatusHero({ title: 'Hero', extra: 'plain-text' });
+	const heroArrExtra = heroKit.renderStatusHero({ title: 'Hero', extra: [heroE('span', {}, 'a'), heroE('span', {}, 'b')] });
+	assert(
+		heroDomExtra.tag === 'section' &&
+		heroDomExtra.children.some(c => c.attrs?.class === 'au-test-extra') &&
+		heroStrExtra.children.some(c => c.tag === '#text' && c.textContent === 'plain-text') &&
+		heroArrExtra.children.filter(c => c.tag === 'span').length === 2,
+		'UI-Kit renderStatusHero appends opts.extra (DOM node, string, array) safely without TypeError'
+	);
+}
+
+// 9. Translation catalog completeness check (zh_Hans covers every msgid in aurora.pot)
+const potIds = [...fs.readFileSync(path.join(ROOT, 'po/templates/aurora.pot'), 'utf8').matchAll(/^msgid "(.+)"$/gm)].map(m => m[1]);
+const poText = fs.readFileSync(path.join(ROOT, 'po/zh_Hans/aurora.po'), 'utf8');
+const poEntries = new Map([...poText.matchAll(/^msgid "(.+)"\nmsgstr "(.*)"$/gm)].map(m => [m[1], m[2]]));
+const missingZh = potIds.filter(id => !poEntries.get(id));
+assert(potIds.length >= 40 && missingZh.length === 0, `zh_Hans translation covers 100% of ${potIds.length} msgids (missing=${missingZh.length})`);
+
+console.log(`\nSummary: ${passed} passed, ${failed} failed`);
+process.exit(failed ? 1 : 0);

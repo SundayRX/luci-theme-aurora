@@ -1,0 +1,14 @@
+{
+	"admin/system/aurora": {
+		"title": "Aurora Appearance",
+		"order": 90,
+		"action": {
+			"type": "view",
+			"path": "aurora-config"
+		},
+		"depends": {
+			"acl": [ "luci-theme-aurora" ],
+			"uci": { "aurora": true }
+		}
+	}
+}

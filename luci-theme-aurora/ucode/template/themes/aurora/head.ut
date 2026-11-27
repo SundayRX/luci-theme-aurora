@@ -1,0 +1,207 @@
+{#
+	Aurora — Modern minimal LuCI theme for OpenWrt
+	Copyright (C) 2026 SundayRX
+	SPDX-License-Identifier: Apache-2.0
+-#}
+{%
+	import { access, stat } from 'fs';
+	import { cursor } from 'uci';
+
+	http.prepare_content('text/html; charset=UTF-8');
+
+	const cfg = cursor();
+	const validModes = { auto: true, light: true, dark: true };
+	const validAccents = { indigo: true, cyan: true, emerald: true, violet: true, graphite: true, custom: true };
+	const validBackdrops = { mesh: true, grid: true, solid: true };
+
+	let mode = 'auto';
+	let accent = 'indigo';
+	let custom_accent = '#4f6ef7';
+	let sidebar_compact = '0';
+	let auto_help = '1';
+	let cmd_palette = '1';
+	let login_backdrop = 'mesh';
+
+	if (access('/etc/config/aurora')) {
+		let v;
+		v = cfg.get_first('aurora', 'global', 'mode');
+		if (type(v) == 'string' && validModes[v]) mode = v;
+
+		v = cfg.get_first('aurora', 'global', 'accent');
+		if (type(v) == 'string' && validAccents[v]) accent = v;
+
+		v = cfg.get_first('aurora', 'global', 'custom_accent');
+		if (type(v) == 'string' && match(v, /^#[0-9a-fA-F]{6}$/)) custom_accent = v;
+
+		v = cfg.get_first('aurora', 'global', 'sidebar_compact');
+		if (v == '0' || v == '1') sidebar_compact = v;
+
+		v = cfg.get_first('aurora', 'global', 'auto_help_bubbles');
+		if (v == '0' || v == '1') auto_help = v;
+
+		v = cfg.get_first('aurora', 'global', 'command_palette');
+		if (v == '0' || v == '1') cmd_palette = v;
+
+		v = cfg.get_first('aurora', 'global', 'login_backdrop');
+		if (type(v) == 'string' && validBackdrops[v]) login_backdrop = v;
+	}
+
+	let custom_accent_on = '#ffffff';
+	let custom_accent_hover = custom_accent;
+	let custom_accent_hover_on = '#ffffff';
+	let custom_text_light = custom_accent;
+	let custom_text_light_hover = custom_accent;
+	let custom_text_dark = custom_accent;
+	let custom_text_dark_hover = custom_accent;
+	if (accent == 'custom') {
+		const lin = c => {
+			const n = c / 255.0;
+			if (n <= 0.03928) return n / 12.92;
+			const a = (n + 0.055) / 1.055;
+			let y = 0.6 + 0.4 * a;
+			for (let k = 0; k < 6; k++) y = (4.0 * y + a / (y * y * y * y)) / 5.0;
+			return a * a * y * y;
+		};
+		const lumOf = rgb => 0.2126 * lin(rgb[0]) + 0.7152 * lin(rgb[1]) + 0.0722 * lin(rgb[2]);
+		const crOf = (a, b) => { const l1 = lumOf(a), l2 = lumOf(b); return (l1 > l2 ? l1 + 0.05 : l2 + 0.05) / (l1 < l2 ? l1 + 0.05 : l2 + 0.05); };
+		const clamp8 = v => { const n = int(v + 0.5); return n < 0 ? 0 : (n > 255 ? 255 : n); };
+		const mixRgb = (a, b, t) => [ clamp8(a[0] + (b[0] - a[0]) * t), clamp8(a[1] + (b[1] - a[1]) * t), clamp8(a[2] + (b[2] - a[2]) * t) ];
+		const toHex = rgb => sprintf('#%02x%02x%02x', rgb[0], rgb[1], rgb[2]);
+		const inkFor = l => l <= 0.1833 ? '#ffffff' : (l >= 0.195 ? '#0b0e14' : '#000000');
+		const okLight = c => crOf(c, mixRgb([ 241, 245, 249 ], c, 0.14)) >= 4.55;
+		const okDark = c => crOf(c, mixRgb([ 30, 38, 56 ], c, 0.14)) >= 4.55;
+
+		const fill = [ hex(substr(custom_accent, 1, 2)), hex(substr(custom_accent, 3, 2)), hex(substr(custom_accent, 5, 2)) ];
+		const fl = lumOf(fill);
+		custom_accent_on = inkFor(fl);
+		const hv = fl > 0.55
+			? mixRgb(fill, [ 0, 0, 0 ], 0.14)
+			: (fl > 0.1833
+				? mixRgb(fill, [ 255, 255, 255 ], 0.16)
+				: (fl > 0.04 ? mixRgb(fill, [ 0, 0, 0 ], 0.16) : mixRgb(fill, [ 255, 255, 255 ], 0.16)));
+		custom_accent_hover = toHex(hv);
+		custom_accent_hover_on = inkFor(lumOf(hv));
+
+		let tl = fill;
+		if (!okLight(tl)) {
+			let lo = 0.0, hi = 1.0;
+			for (let i = 0; i < 12; i++) {
+				const mid = (lo + hi) / 2.0;
+				if (okLight(mixRgb(fill, [ 11, 14, 20 ], mid))) hi = mid; else lo = mid;
+			}
+			tl = mixRgb(fill, [ 11, 14, 20 ], hi);
+		}
+		custom_text_light = toHex(tl);
+		custom_text_light_hover = toHex(mixRgb(tl, [ 11, 14, 20 ], 0.16));
+
+		let td = fill;
+		if (!okDark(td)) {
+			let dlo = 0.0, dhi = 1.0;
+			for (let j = 0; j < 12; j++) {
+				const dmid = (dlo + dhi) / 2.0;
+				if (okDark(mixRgb(fill, [ 255, 255, 255 ], dmid))) dhi = dmid; else dlo = dmid;
+			}
+			td = mixRgb(fill, [ 255, 255, 255 ], dhi);
+		}
+		custom_text_dark = toHex(td);
+		custom_text_dark_hover = toHex(mixRgb(td, [ 255, 255, 255 ], 0.16));
+	}
+
+	const css_stat = stat('/www' + media + '/css/cascade.css');
+	const css_ver = css_stat
+		? sprintf('%d-%d-%d', css_stat.mtime, css_stat.ctime, css_stat.size)
+		: '0';
+
+	let page_css = null;
+	if (!is_login) {
+		const p_path = (type(page_path) == 'array' && length(page_path) > 0)
+			? page_path
+			: (length(ctx?.path ?? []) > length(ctx?.request_path ?? []) ? ctx.path : (ctx?.request_path ?? []));
+		const page_id = join('-', p_path);
+		if (page_id == '' || page_id == 'admin' || page_id == 'admin-status' || page_id == 'admin-status-overview')
+			page_css = 'overview.css';
+		else if (index(page_id, 'admin-status-realtime') == 0 || page_id == 'admin-status-channel_analysis' || index(page_id, 'admin-statistics') == 0)
+			page_css = 'graphs.css';
+		else if (index(page_id, 'admin-status-') == 0)
+			page_css = 'status.css';
+		else if (page_id == 'admin-network' || index(page_id, 'admin-network-') == 0)
+			page_css = 'network.css';
+		else if (page_id == 'admin-system' || index(page_id, 'admin-system-') == 0)
+			page_css = 'system.css';
+		else if (page_id == 'admin-services' || index(page_id, 'admin-services-') == 0)
+			page_css = 'services.css';
+	}
+	const page_css_stat = page_css ? stat('/www' + media + '/css/pages/' + page_css) : null;
+	const page_css_ver = page_css_stat
+		? sprintf('%d-%d-%d', page_css_stat.mtime, page_css_stat.ctime, page_css_stat.size)
+		: '0';
+
+	const login_stat = is_login ? stat('/www' + media + '/css/login.css') : null;
+	const login_ver = login_stat
+		? sprintf('%d-%d-%d', login_stat.mtime, login_stat.ctime, login_stat.size)
+		: '0';
+-%}
+<!DOCTYPE html>
+<html
+	lang="{{ dispatcher.lang }}"
+	class="{{ mode == 'dark' ? 'au-dark' : '' }}{{ sidebar_compact == '1' ? ' au-sidebar-compact' : '' }}"
+	data-aurora-mode="{{ mode }}"
+	data-aurora-accent="{{ accent }}"
+	data-aurora-auto-help="{{ auto_help }}"
+	data-aurora-cmd="{{ cmd_palette }}"
+	data-aurora-login-bg="{{ login_backdrop }}">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>{{ hostname }}{{ (page_title || node?.title) ? ` - ${striptags(page_title || node.title)}` : '' }} - LuCI</title>
+	<meta name="robots" content="noindex, nofollow">
+	<meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
+	<meta name="apple-mobile-web-app-capable" content="yes">
+	<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+	<meta name="apple-mobile-web-app-title" content="{{ hostname }} - LuCI">
+	<meta name="theme-color" id="au-theme-color" content="{{ mode == 'dark' ? '#0b0e14' : '#f6f7f9' }}">
+	<link rel="icon" type="image/svg+xml" href="{{ media }}/img/aurora.svg">
+
+	{# Zero-FOUC synchronous theme & sidebar density bootstrap before stylesheet paint -#}
+	<script>(function(){try{var r=document.documentElement,m=sessionStorage.getItem('aurora.mode')||r.getAttribute('data-aurora-mode')||'auto';if(m!=='auto'&&m!=='light'&&m!=='dark')m='auto';r.setAttribute('data-aurora-mode',m);var d=(m==='dark')||(m==='auto'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);r.classList.toggle('au-dark',!!d);var tc=document.getElementById('au-theme-color');if(tc)tc.content=d?'#0b0e14':'#f6f7f9';var s=localStorage.getItem('aurora.sidebar.compact');if(s==='1')r.classList.add('au-sidebar-compact');else if(s==='0')r.classList.remove('au-sidebar-compact');}catch(e){ } })();</script>
+	<style>html{background:#f6f7f9}html.au-dark{background:#0b0e14}</style>
+
+	<link rel="stylesheet" href="{{ media }}/css/cascade.css?v={{ css_ver }}-{{ version.cacheversion }}">
+	{% if (page_css): %}
+	<link rel="stylesheet" href="{{ media }}/css/pages/{{ page_css }}?v={{ page_css_ver }}-{{ version.cacheversion }}">
+	{% endif %}
+	{% if (is_login): %}
+	<link rel="stylesheet" href="{{ media }}/css/login.css?v={{ login_ver }}-{{ version.cacheversion }}">
+	{% endif %}
+	{% if (accent == 'custom'): %}
+	<style id="au-custom-accent-ssr">
+		:root[data-aurora-accent="custom"] {
+			--au-accent: {{ custom_text_light }};
+			--au-accent-text-hover: {{ custom_text_light_hover }};
+			--au-accent-fill: {{ custom_accent }};
+			--au-accent-on: {{ custom_accent_on }};
+			--au-accent-hover: {{ custom_accent_hover }};
+			--au-accent-hover-on: {{ custom_accent_hover_on }};
+			--au-accent-soft: color-mix(in srgb, {{ custom_text_light }} 14%, transparent);
+			--au-accent-ring: color-mix(in srgb, {{ custom_text_light }} 26%, transparent);
+		}
+		:root.au-dark[data-aurora-accent="custom"] {
+			--au-accent: {{ custom_text_dark }};
+			--au-accent-text-hover: {{ custom_text_dark_hover }};
+			--au-accent-soft: color-mix(in srgb, {{ custom_text_dark }} 14%, transparent);
+			--au-accent-ring: color-mix(in srgb, {{ custom_text_dark }} 26%, transparent);
+		}
+	</style>
+	{% endif %}
+	{% if (node?.css): %}
+	<link rel="stylesheet" href="{{ resource }}/{{ node.css }}">
+	{% endif %}
+	{% if (css): %}
+	<style>{{ css }}</style>
+	{% endif %}
+	{% if (!is_login): %}
+	<script src="{{ dispatcher.build_url('admin/translations', dispatcher.lang) }}?v={{ version.luciversion }}"></script>
+	<script src="{{ resource }}/cbi.js?v={{ version.luciversion }}"></script>
+	<script src="{{ resource }}/luci.js?v={{ version.luciversion }}"></script>
+	{% endif %}
+</head>

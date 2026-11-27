@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-aurora-mode="light" data-aurora-accent="indigo" data-aurora-login-bg="mesh">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" id="au-theme-color" content="#f6f7f9" />
+  <title>Aurora Login Page Sandbox (sysauth)</title>
+  <link rel="icon" type="image/svg+xml" href="../htdocs/luci-static/aurora/img/aurora.svg" />
+  <script>(function(){try{var r=document.documentElement,m=sessionStorage.getItem('aurora.mode')||r.getAttribute('data-aurora-mode')||'light';if(m!=='auto'&&m!=='light'&&m!=='dark')m='light';r.setAttribute('data-aurora-mode',m);var d=(m==='dark')||(m==='auto'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);r.classList.toggle('au-dark',!!d);var tc=document.getElementById('au-theme-color');if(tc)tc.content=d?'#0b0e14':'#f6f7f9';}catch(e){}})();</script>
+  <style>html{background:#f6f7f9}html.au-dark{background:#0b0e14}</style>
+  <link rel="stylesheet" href="../htdocs/luci-static/aurora/css/cascade.css" />
+  <link rel="stylesheet" href="../htdocs/luci-static/aurora/css/login.css" />
+  <style>
+    .sb-login-bar {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      z-index: 40;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 8px;
+      border-radius: 10px;
+      background: var(--au-topbar-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--au-border-strong);
+      box-shadow: var(--au-shadow-sm);
+    }
+    .sb-login-bar .cbi-button { min-height: 26px; padding: 3px 8px; font-size: 11.5px; }
+    .sb-sep { width: 1px; height: 16px; background: var(--au-border-strong); margin: 0 2px; }
+    .sb-swatch { width: 16px; height: 16px; border-radius: 999px; border: 2px solid var(--au-surface); box-shadow: 0 0 0 1px var(--au-border-strong); cursor: pointer; padding: 0; }
+  </style>
+</head>
+<body class="au-login-body lang_zh-cn">
+  <div class="sb-login-bar">
+    <a class="cbi-button" href="sandbox.html">← 主沙盒</a>
+    <button type="button" class="cbi-button" onclick="document.documentElement.setAttribute('data-aurora-login-bg','mesh')">Mesh</button>
+    <button type="button" class="cbi-button" onclick="document.documentElement.setAttribute('data-aurora-login-bg','grid')">Grid</button>
+    <button type="button" class="cbi-button" onclick="document.documentElement.setAttribute('data-aurora-login-bg','solid')">Solid</button>
+    <button type="button" class="cbi-button" onclick="document.getElementById('err-box').classList.toggle('hidden')">错误态</button>
+    <span class="sb-sep"></span>
+    <button type="button" class="sb-swatch" style="background:#4f6ef7" title="Indigo" onclick="setLoginAccent('indigo')"></button>
+    <button type="button" class="sb-swatch" style="background:#0ea5e9" title="Cyan" onclick="setLoginAccent('cyan')"></button>
+    <button type="button" class="sb-swatch" style="background:#10b981" title="Emerald" onclick="setLoginAccent('emerald')"></button>
+    <button type="button" class="sb-swatch" style="background:#8b5cf6" title="Violet" onclick="setLoginAccent('violet')"></button>
+    <button type="button" class="sb-swatch" style="background:#334155" title="Graphite" onclick="setLoginAccent('graphite')"></button>
+  </div>
+
+  <div class="au-login-stage">
+    <div class="au-login-toolbar">
+      <button type="button" class="au-icon-btn au-login-theme-btn" id="au-login-theme-toggle" aria-label="切换浅/暗色" title="切换浅/暗色">
+        <svg class="au-ico-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        <svg class="au-ico-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+      </button>
+    </div>
+
+    <main class="au-login-card">
+      <div class="au-login-head">
+        <img class="au-login-logo" src="../htdocs/luci-static/aurora/img/aurora.svg" alt="" width="44" height="44" />
+        <h1 class="au-login-title">OpenWrt-Router</h1>
+        <div class="au-login-badge">
+          <span>OpenWrt · Illuminating The Network</span>
+        </div>
+      </div>
+
+      <form class="au-login-form" onsubmit="event.preventDefault(); location.href='sandbox.html';">
+        <div class="au-login-error hidden" id="err-box" role="alert">无效的用户名和/或密码！请重试。</div>
+
+        <div class="au-field">
+          <label class="au-field-label" for="cbi-input-user">用户名</label>
+          <input class="au-input" id="cbi-input-user" type="text" name="luci_username" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="用户名" value="root" />
+        </div>
+
+        <div class="au-field">
+          <label class="au-field-label" for="cbi-input-password">密码</label>
+          <div class="au-pwd-wrap">
+            <input class="au-input au-pwd-input" id="cbi-input-password" type="password" name="luci_password" autocomplete="current-password" placeholder="请输入管理员密码" value="demo-pass" />
+            <button type="button" class="au-pwd-eye" id="au-pwd-eye" aria-label="显示或隐藏密码" aria-pressed="false">
+              <svg class="au-eye-show" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              <svg class="au-eye-hide" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <button type="submit" class="au-login-submit cbi-button cbi-button-apply">登录</button>
+      </form>
+    </main>
+
+    <footer class="au-login-footer">
+      <span class="au-login-foot-row"><a href="https://github.com/openwrt/luci" target="_blank" rel="noopener noreferrer">Powered by LuCI (26.289)</a></span>
+      <span class="au-login-foot-row">
+        <a href="https://github.com/SundayRX/luci-theme-aurora" target="_blank" rel="noopener noreferrer">Aurora Theme</a>
+        <span class="au-login-sep" aria-hidden="true">·</span>
+        <span>OpenWrt 25.12.0</span>
+      </span>
+    </footer>
+  </div>
+
+  <script>
+  function setLoginAccent(name) {
+    document.documentElement.setAttribute('data-aurora-accent', name);
+  }
+  (function () {
+    var pwd = document.getElementById('cbi-input-password');
+    var eye = document.getElementById('au-pwd-eye');
+    eye.addEventListener('click', function () {
+      var showing = pwd.type === 'password';
+      pwd.type = showing ? 'text' : 'password';
+      eye.setAttribute('aria-pressed', showing ? 'true' : 'false');
+    });
+    document.getElementById('au-login-theme-toggle').addEventListener('click', function () {
+      var dark = document.documentElement.classList.toggle('au-dark');
+      var m = dark ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-aurora-mode', m);
+      document.getElementById('au-theme-color').content = dark ? '#0b0e14' : '#f6f7f9';
+      try { sessionStorage.setItem('aurora.mode', m); } catch (e) {}
+    });
+  })();
+  </script>
+</body>
+</html>

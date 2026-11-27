@@ -1,0 +1,11 @@
+{
+	"luci-theme-aurora": {
+		"description": "Grant UCI access for Aurora theme appearance settings",
+		"read": {
+			"uci": [ "aurora" ]
+		},
+		"write": {
+			"uci": [ "aurora" ]
+		}
+	}
+}

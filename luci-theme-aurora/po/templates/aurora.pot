@@ -1,0 +1,412 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Project-Id-Version: luci-theme-aurora 1.0.0\n"
+
+msgid "Aurora Appearance"
+msgstr ""
+
+msgid "Aurora Layout"
+msgstr ""
+
+msgid "Customize the visual style, accent palette, and ergonomic enhancements of the Aurora LuCI theme."
+msgstr ""
+
+msgid "Visual & Interaction Settings"
+msgstr ""
+
+msgid "Color Mode"
+msgstr ""
+
+msgid "Choose Light, Dark, or automatically follow your operating system preference."
+msgstr ""
+
+msgid "Follow System (Recommended)"
+msgstr ""
+
+msgid "Light"
+msgstr ""
+
+msgid "Dark"
+msgstr ""
+
+msgid "Accent Color"
+msgstr ""
+
+msgid "Select a curated Linear × Apple palette or pick a custom HEX accent color."
+msgstr ""
+
+msgid "Aurora Indigo (#4f6ef7)"
+msgstr ""
+
+msgid "Glacier Cyan (#0ea5e9)"
+msgstr ""
+
+msgid "Emerald Mint (#10b981)"
+msgstr ""
+
+msgid "Nebula Violet (#8b5cf6)"
+msgstr ""
+
+msgid "Minimal Graphite"
+msgstr ""
+
+msgid "Custom HEX Color"
+msgstr ""
+
+msgid "Custom Accent HEX"
+msgstr ""
+
+msgid "6-digit hexadecimal color code, for example #4f6ef7."
+msgstr ""
+
+msgid "Please enter a valid 6-digit HEX color such as #4f6ef7."
+msgstr ""
+
+msgid "Compact Desktop Sidebar"
+msgstr ""
+
+msgid "Collapse the desktop navigation rail to a 68px icon bar by default to maximize workspace width."
+msgstr ""
+
+msgid "Global Auto Help Bubbles (?)"
+msgstr ""
+
+msgid "Automatically fold plain-text field descriptions across standard LuCI pages into compact circular ? help popovers."
+msgstr ""
+
+msgid "Quick Jump Command Palette (Ctrl+K)"
+msgstr ""
+
+msgid "Enable the Ctrl+K / Cmd+K keyboard shortcut and topbar search button to jump to any LuCI page instantly."
+msgstr ""
+
+msgid "Login Page Backdrop"
+msgstr ""
+
+msgid "Pure CSS zero-image background rendered on the authentication screen."
+msgstr ""
+
+msgid "Aurora Mesh & Fine Grid (Recommended)"
+msgstr ""
+
+msgid "Minimal Architectural Grid"
+msgstr ""
+
+msgid "Clean Solid Canvas"
+msgstr ""
+
+msgid "Main navigation"
+msgstr ""
+
+msgid "Toggle compact sidebar"
+msgstr ""
+
+msgid "Toggle navigation"
+msgstr ""
+
+msgid "Toggle light and dark theme"
+msgstr ""
+
+msgid "Toggle light / dark mode"
+msgstr ""
+
+msgid "Quick jump"
+msgstr ""
+
+msgid "Quick jump..."
+msgstr ""
+
+msgid "Quick jump search"
+msgstr ""
+
+msgid "Search pages, settings, or toggle theme..."
+msgstr ""
+
+msgid "No matching pages found"
+msgstr ""
+
+msgid "Show help"
+msgstr ""
+
+msgid "Show or hide password"
+msgstr ""
+
+msgid "Router"
+msgstr ""
+
+msgid "Workflow"
+msgstr ""
+
+msgid "Expand details"
+msgstr ""
+
+msgid "Collapse"
+msgstr ""
+
+msgid "No step selected"
+msgstr ""
+
+msgid "Filter Rules"
+msgstr ""
+
+msgid "Include Scope"
+msgstr ""
+
+msgid "Empty = keep all items"
+msgstr ""
+
+msgid "Exclude Blacklist"
+msgstr ""
+
+msgid "No exclusions configured"
+msgstr ""
+
+msgid "Force Include"
+msgstr ""
+
+msgid "Overrides exclusions"
+msgstr ""
+
+msgid "Group"
+msgstr ""
+
+msgid "Grp"
+msgstr ""
+
+msgid "Keyword"
+msgstr ""
+
+msgid "Kw"
+msgstr ""
+
+msgid "Regex"
+msgstr ""
+
+msgid "Re"
+msgstr ""
+
+msgid "Add group and press Enter..."
+msgstr ""
+
+msgid "Add keyword and press Enter..."
+msgstr ""
+
+msgid "Add regex pattern..."
+msgstr ""
+
+msgid "Exclude group and press Enter..."
+msgstr ""
+
+msgid "Exclude keyword and press Enter..."
+msgstr ""
+
+msgid "Exclude regex..."
+msgstr ""
+
+msgid "Force-include keyword..."
+msgstr ""
+
+msgid "Force-include regex..."
+msgstr ""
+
+msgid "Press Enter to add..."
+msgstr ""
+
+msgid "Invalid filter rule"
+msgstr ""
+
+msgid "Configured"
+msgstr ""
+
+msgid "Unfiltered (all matched)"
+msgstr ""
+
+msgid "Clear all"
+msgstr ""
+
+msgid "Remove"
+msgstr ""
+
+msgid "Add"
+msgstr ""
+
+msgid "Follow system"
+msgstr ""
+
+msgid "Back to top"
+msgstr ""
+
+msgid "Navigation"
+msgstr ""
+
+msgid "Navigate"
+msgstr ""
+
+msgid "Open"
+msgstr ""
+
+msgid "Close"
+msgstr ""
+
+msgid "Transmitted bytes"
+msgstr ""
+
+msgid "Received bytes"
+msgstr ""
+
+msgid "Copy"
+msgstr ""
+
+msgid "Copied"
+msgstr ""
+
+msgid "Copy public key"
+msgstr ""
+
+msgid "Delete"
+msgstr ""
+
+msgid "Delete key"
+msgstr ""
+
+msgid "Public key"
+msgstr ""
+
+msgid "No items available"
+msgstr ""
+
+msgid "Details"
+msgstr ""
+
+msgid "CPU Load"
+msgstr ""
+
+msgid "Normal"
+msgstr ""
+
+msgid "Load average"
+msgstr ""
+
+msgid "Memory Used"
+msgstr ""
+
+msgid "Memory"
+msgstr ""
+
+msgid "Avail"
+msgstr ""
+
+msgid "Cache"
+msgstr ""
+
+msgid "Active Connections"
+msgstr ""
+
+msgid "Storage"
+msgstr ""
+
+msgid "Live conntrack table"
+msgstr ""
+
+msgid "Storage Space"
+msgstr ""
+
+msgid "Physical Ports"
+msgstr ""
+
+msgid "Up"
+msgstr ""
+
+msgid "Active"
+msgstr ""
+
+msgid "Auto-negotiated link telemetry"
+msgstr ""
+
+msgid "Online Devices"
+msgstr ""
+
+msgid "devices"
+msgstr ""
+
+msgid "Online"
+msgstr ""
+
+msgid "Uptime"
+msgstr ""
+
+msgid "Kernel"
+msgstr ""
+
+msgid "Pick color"
+msgstr ""
+
+msgid "Aurora Indigo"
+msgstr ""
+
+msgid "Glacier Cyan"
+msgstr ""
+
+msgid "Emerald Mint"
+msgstr ""
+
+msgid "Nebula Violet"
+msgstr ""
+
+msgid "Custom HEX"
+msgstr ""
+
+msgid "Standard Sidebar (236px)"
+msgstr ""
+
+msgid "Compact Rail (68px)"
+msgstr ""
+
+msgid "Desktop Sidebar Density"
+msgstr ""
+
+msgid "Aurora Mesh"
+msgstr ""
+
+msgid "Fine Grid"
+msgstr ""
+
+msgid "Solid Canvas"
+msgstr ""
+
+msgid "Send TX"
+msgstr ""
+
+msgid "Recv RX"
+msgstr ""
+
+msgid "Running"
+msgstr ""
+
+msgid "Online"
+msgstr ""
+
+msgid "Firmware commit"
+msgstr ""
+
+msgid "CPU Temperature"
+msgstr ""
+
+msgid "Wi-Fi 2.4G Temperature"
+msgstr ""
+
+msgid "Wi-Fi 5G Temperature"
+msgstr ""
+
+msgid "Wired"
+msgstr ""
+
+msgid "Conn"
+msgstr ""
+
+msgid "Filter menu..."
+msgstr ""
+
+msgid "No matching items"
+msgstr ""

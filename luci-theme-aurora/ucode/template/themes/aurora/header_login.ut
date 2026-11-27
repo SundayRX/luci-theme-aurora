@@ -1,0 +1,11 @@
+{#
+	Aurora — Modern minimal LuCI theme for OpenWrt
+	Copyright (C) 2026 SundayRX
+	SPDX-License-Identifier: Apache-2.0
+-#}
+{%
+	const boardinfo = ubus.call('system', 'board') ?? {};
+	const hostname = striptags(boardinfo.hostname ?? '?');
+	include('themes/' + theme + '/head', { hostname: hostname, is_login: true, page_path: null });
+-%}
+<body class="lang_{{ dispatcher.lang }} au-login-body">

@@ -1,0 +1,499 @@
+{#
+	Aurora — Modern minimal LuCI theme for OpenWrt
+	Copyright (C) 2026 SundayRX
+	SPDX-License-Identifier: Apache-2.0
+-#}
+{%
+	import { access, glob, popen, readfile } from 'fs';
+	import { cursor } from 'uci';
+	import { getuid, getspnam } from 'luci.core';
+
+	const boardinfo = ubus.call('system', 'board') ?? {};
+	const sysinfo = ubus.call('system', 'info') ?? {};
+	const hostname = striptags(boardinfo.hostname ?? '?');
+	const model = striptags(boardinfo.model ?? '');
+	const short_ver = split(version.distversion ?? '', '-')[0];
+	const kern_parts = split(split(striptags(boardinfo.kernel ?? ''), '-')[0], '.');
+	const short_kern = length(kern_parts) >= 2 ? `${kern_parts[0]}.${kern_parts[1]}` : (kern_parts[0] ?? '');
+
+	/* Brand title & firmware git commit link interface (UCI aurora.main.* + /etc/openwrt_release hook) */
+	const cfg = cursor();
+	let brand_title = trim(striptags(version.distname ?? '')) || 'Aurora';
+	let commit_id = '';
+	let commit_url = '';
+	if (access('/etc/config/aurora')) {
+		let v = cfg.get_first('aurora', 'global', 'brand_title');
+		if (type(v) == 'string' && length(trim(striptags(v))) > 0)
+			brand_title = trim(striptags(v));
+		v = cfg.get_first('aurora', 'global', 'commit_id');
+		if (type(v) == 'string' && length(trim(v)) > 0)
+			commit_id = trim(striptags(v));
+		v = cfg.get_first('aurora', 'global', 'commit_url');
+		if (type(v) == 'string' && length(trim(v)) > 0)
+			commit_url = trim(v);
+	}
+	if (!commit_id || !commit_url) {
+		const rel_txt = readfile('/etc/openwrt_release') ?? '';
+		if (!commit_id) {
+			const cm = match(rel_txt, /DISTRIB_COMMIT_ID=['"]?([0-9a-fA-F]{6,12})['"]?/);
+			if (cm) commit_id = substr(cm[1], 0, 7);
+		}
+		if (!commit_url) {
+			const um = match(rel_txt, /DISTRIB_COMMIT_URL=['"]?(https?:\/\/[^'" \t\r\n]+)['"]?/);
+			if (um) commit_url = um[1];
+		}
+	}
+	if (!commit_id) {
+		const raw_rev = striptags(version.distrevision ?? boardinfo.release?.revision ?? '');
+		const rm = match(raw_rev, /-([0-9a-fA-F]{7,12})/) ?? match(raw_rev, /([0-9a-fA-F]{7,12})$/);
+		if (rm) commit_id = substr(rm[1], 0, 7);
+	}
+	let commit_href = '';
+	if (commit_url) {
+		let resolved = commit_id ? replace(replace(commit_url, '{commit}', commit_id), '%s', commit_id) : commit_url;
+		if (match(resolved, /^https?:\/\/[^ \t\r\n"'<>]+$/))
+			commit_href = resolved;
+	}
+	const meta_parts = [];
+	const brand_ver = short_ver ? `${brand_title} ${short_ver}` : brand_title;
+	push(meta_parts, brand_ver);
+	if (short_kern) push(meta_parts, short_kern);
+	if (commit_id) push(meta_parts, commit_id);
+	const brand_sub = join(' · ', meta_parts);
+
+	/* Hardware-agnostic thermal telemetry (CPU + active Wi-Fi 2.4G / 5G only) */
+	function parse_temp_raw(raw) {
+		if (!raw) return null;
+		const m = match(trim(raw), /^(-?[0-9]+(\.[0-9]+)?)/);
+		if (!m) return null;
+		let n = +m[1];
+		if (n > 200 || n < -200) n = n / 1000.0;
+		return (n > 0 && n < 150) ? n : null;
+	}
+	function read_first_temp(paths) {
+		for (let i = 0; i < length(paths); i++) {
+			const t = parse_temp_raw(readfile(paths[i]));
+			if (t != null) return t;
+		}
+		return null;
+	}
+	function temp_level(t) {
+		return t >= 75 ? 'hot' : (t >= 60 ? 'warm' : (t < 45 ? 'cold' : 'ok'));
+	}
+	function fmt_temp(t) {
+		return sprintf('%d°', int(t + 0.5));
+	}
+	function fmt_temp_full(t) {
+		return replace(sprintf('%.1f', t), /\.0$/, '') + '°C';
+	}
+
+	let cpu_temp = null;
+	let fallback_cpu = null;
+	for (let z in (glob('/sys/class/thermal/thermal_zone*') ?? [])) {
+		const t = parse_temp_raw(readfile(z + '/temp'));
+		if (t == null) continue;
+		const ztype = lc(trim(readfile(z + '/type') ?? ''));
+		if (match(ztype, /cpu|soc|pkg|x86|acpi|core|tsens/)) {
+			cpu_temp = t;
+			break;
+		}
+		if (fallback_cpu == null) fallback_cpu = t;
+	}
+	if (cpu_temp == null) cpu_temp = fallback_cpu;
+	if (cpu_temp == null) {
+		for (let h in (glob('/sys/class/hwmon/hwmon*') ?? [])) {
+			const hname = lc(trim(readfile(h + '/name') ?? ''));
+			if (!match(hname, /coretemp|k10temp|cpu|soc|zenpower/)) continue;
+			const t = parse_temp_raw(readfile(h + '/temp1_input'));
+			if (t != null) { cpu_temp = t; break; }
+		}
+	}
+
+	let wifi2g_temp = null;
+	let wifi5g_temp = null;
+	let has_2g = false;
+	let has_5g = false;
+	const iwpriv_bin = access('/usr/sbin/iwpriv', 'x') ? '/usr/sbin/iwpriv' : (access('/sbin/iwpriv', 'x') ? '/sbin/iwpriv' : null);
+	const wstatus = ubus.call('network.wireless', 'status') ?? {};
+	for (let rname, radio in wstatus) {
+		if (type(radio) != 'object' || !radio.up || radio.disabled || radio.config?.disabled == '1')
+			continue;
+		const ifaces = radio.interfaces ?? [];
+		let active_if = null;
+		for (let j = 0; j < length(ifaces); j++) {
+			const iface = ifaces[j];
+			if (!iface || iface.config?.disabled == '1' || !iface.ifname) continue;
+			const ifn = iface.ifname;
+			if (!match(ifn, /^[a-zA-Z0-9._-]+$/)) continue;
+			const fl = readfile('/sys/class/net/' + ifn + '/flags');
+			if (fl && (hex(trim(fl)) & 1) == 0) continue;
+			active_if = ifn;
+			break;
+		}
+		if (!active_if) continue;
+
+		const rband = lc(radio.config?.band ?? '');
+		const rhw = lc(radio.config?.hwmode ?? '');
+		const rht = lc(radio.config?.htmode ?? '');
+		const rch = int(radio.config?.channel ?? 0);
+		const lif = lc(active_if);
+		let band = null;
+		if (rband == '2g' || rband == '2.4g' || (rch >= 1 && rch <= 14) || rhw == '11g' || rhw == '11b')
+			band = '2g';
+		else if (rband == '5g' || (rch >= 32 && rch <= 196) || rhw == '11a' || match(rht, /(80|160)$/))
+			band = '5g';
+		else if (match(lif, /^ra[xi][0-9]+$/))
+			band = '5g';
+		else if (match(lif, /^ra[0-9]+$/))
+			band = '2g';
+		if (!band) continue;
+		if (band == '2g') has_2g = true;
+		if (band == '5g') has_5g = true;
+		if ((band == '2g' && wifi2g_temp != null) || (band == '5g' && wifi5g_temp != null))
+			continue;
+
+		let wt = read_first_temp(glob('/sys/class/net/' + active_if + '/phy80211/hwmon*/temp1_input') ?? []);
+		if (wt == null)
+			wt = read_first_temp(glob('/sys/class/net/' + active_if + '/phy80211/device/hwmon/hwmon*/temp1_input') ?? []);
+		if (wt == null && radio.config?.path && match(radio.config.path, /^[a-zA-Z0-9._:\/-]+$/)) {
+			wt = read_first_temp(glob('/sys/devices/' + radio.config.path + '/ieee80211/phy*/hwmon*/temp1_input') ?? []);
+			if (wt == null)
+				wt = read_first_temp(glob('/sys/devices/platform/' + radio.config.path + '/ieee80211/phy*/hwmon*/temp1_input') ?? []);
+		}
+		if (wt == null && iwpriv_bin) {
+			const p = popen(iwpriv_bin + ' ' + active_if + ' stat 2>/dev/null', 'r');
+			if (p) {
+				const out = p.read('all') ?? '';
+				p.close();
+				const tm = match(out, /CurrentTemperature[ \t]*[=:][ \t]*(-?[0-9]+(\.[0-9]+)?)/i);
+				if (tm) {
+					const val = +tm[1];
+					if (val > 0 && val < 150) wt = val;
+				}
+			}
+		}
+		if (wt != null) {
+			if (band == '2g') wifi2g_temp = wt;
+			else if (band == '5g') wifi5g_temp = wt;
+		}
+	}
+	const active_bands = [];
+	if (has_2g) push(active_bands, '2g');
+	if (has_5g) push(active_bands, '5g');
+
+	const up = int(sysinfo.uptime ?? 0);
+	const up_d = int(up / 86400);
+	const up_h = int((up % 86400) / 3600);
+	const up_m = int((up % 3600) / 60);
+	const uptime_str = up > 0
+		? (up_d > 0 ? `${up_d}d ${up_h}h ${up_m}m` : (up_h > 0 ? `${up_h}h ${up_m}m` : `${up_m}m`))
+		: _('Online');
+	const page_path = length(ctx.path) > length(ctx.request_path) ? ctx.path : ctx.request_path;
+	const crumb_parts = [];
+	const crumb_tree = (type(dispatcher.menu_json) == 'function') ? dispatcher.menu_json() : null;
+	if (type(crumb_tree) == 'object' && length(page_path) >= 2) {
+		let cur = crumb_tree;
+		for (let i = 0; i < length(page_path) && cur; i++) {
+			cur = cur.children?.[page_path[i]];
+			if (cur?.title && i >= 1)
+				push(crumb_parts, striptags(_(cur.title)));
+		}
+	}
+	if (!length(crumb_parts) && type(dispatcher.lookup) == 'function' && length(page_path) >= 2) {
+		let segs = [ page_path[0] ];
+		for (let i = 1; i < length(page_path); i++) {
+			push(segs, page_path[i]);
+			let hit = dispatcher.lookup(join('/', segs));
+			let hnode = (type(hit) == 'object') ? (hit.node ?? hit) : null;
+			if (hnode?.title)
+				push(crumb_parts, striptags(_(hnode.title)));
+		}
+	}
+	if (!length(crumb_parts) && node?.title)
+		push(crumb_parts, striptags(_(node.title)));
+	const page_title = length(crumb_parts) ? crumb_parts[length(crumb_parts) - 1] : null;
+
+	include('themes/' + theme + '/head', { hostname: hostname, is_login: false, page_title: page_title, page_path: page_path });
+-%}
+<body
+	class="lang_{{ dispatcher.lang }} {{ node?.title ? ` - ${striptags(node.title)}` : '' }} {% if (ctx.authsession): %}logged-in{% endif %}"
+	data-page="{{ entityencode(join('-', page_path), true) }}">
+
+	<a class="au-skip-link" href="#maincontent">{{ _('Skip to content') }}</a>
+
+	<div class="au-shell main">
+		<aside class="au-sidebar main-left" id="mainmenu" style="display:none" aria-label="{{ entityencode(_('Main navigation'), true) }}">
+			<div class="au-sidebar-head">
+				<div class="au-brand">
+					<a class="au-brand-home" href="{{ dispatcher.build_url('admin/status/overview') }}" title="{{ entityencode(hostname, true) }}">
+						<img class="au-brand-logo" src="{{ media }}/img/aurora.svg" alt="" width="28" height="28">
+					</a>
+					<div class="au-brand-meta">
+						<a class="au-brand-name" href="{{ dispatcher.build_url('admin/status/overview') }}" title="{{ entityencode(hostname, true) }}">{{ hostname }}</a>
+						{% if (commit_href): %}
+						<a class="au-brand-sub" href="{{ entityencode(commit_href, true) }}" target="_blank" rel="noopener noreferrer" data-au-commit="{{ entityencode(commit_id, true) }}" title="{{ entityencode(brand_sub, true) }}">{{ brand_sub }}</a>
+						{% else %}
+						<span class="au-brand-sub" data-au-commit="{{ entityencode(commit_id, true) }}" title="{{ entityencode(model || brand_sub, true) }}">{{ brand_sub }}</span>
+						{% endif %}
+					</div>
+				</div>
+				<button type="button" class="au-icon-btn au-collapse-btn" id="au-sidebar-collapse" aria-label="{{ entityencode(_('Toggle compact sidebar'), true) }}" title="{{ entityencode(_('Toggle compact sidebar'), true) }}">
+					<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+				</button>
+			</div>
+
+			<div class="au-nav-filter-wrap">
+				<svg class="au-nav-filter-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+				<input type="search" class="au-nav-filter-inp" id="au-nav-filter" placeholder="{{ entityencode(_('Filter menu...'), true) }}" aria-label="{{ entityencode(_('Filter menu...'), true) }}" autocomplete="off" spellcheck="false" />
+			</div>
+
+			<nav class="au-nav-scroll" id="au-nav-mount"></nav>
+
+			<div class="au-sidebar-foot">
+				<div class="au-sys-chip" data-au-wifi-bands="{{ entityencode(join(',', active_bands), true) }}">
+					<div class="au-sys-chip-top">
+						<span class="au-sys-status"><span class="au-sys-dot" aria-hidden="true"></span><span class="au-sys-dist">{{ _('Running') }}</span></span>
+						<div class="au-sys-temps" id="au-sys-temps">
+							{% if (cpu_temp != null): %}<span class="au-sys-temp" data-au-sensor="cpu" data-au-temp-level="{{ temp_level(cpu_temp) }}" title="{{ entityencode(_('CPU Temperature') + ': ' + fmt_temp_full(cpu_temp), true) }}"><span class="au-sys-temp-k">CPU</span>{{ fmt_temp(cpu_temp) }}</span>{% endif %}
+							{% if (wifi2g_temp != null): %}<span class="au-sys-temp" data-au-sensor="2g" data-au-temp-level="{{ temp_level(wifi2g_temp) }}" title="{{ entityencode(_('Wi-Fi 2.4G Temperature') + ': ' + fmt_temp_full(wifi2g_temp), true) }}"><span class="au-sys-temp-k">2.4G</span>{{ fmt_temp(wifi2g_temp) }}</span>{% endif %}
+							{% if (wifi5g_temp != null): %}<span class="au-sys-temp" data-au-sensor="5g" data-au-temp-level="{{ temp_level(wifi5g_temp) }}" title="{{ entityencode(_('Wi-Fi 5G Temperature') + ': ' + fmt_temp_full(wifi5g_temp), true) }}"><span class="au-sys-temp-k">5G</span>{{ fmt_temp(wifi5g_temp) }}</span>{% endif %}
+						</div>
+					</div>
+					<div class="au-sys-ver" title="{{ entityencode(uptime_str, true) }}">{{ uptime_str }}</div>
+				</div>
+			</div>
+		</aside>
+
+		<div class="au-main-wrap main-right">
+			<header class="au-topbar">
+				<div class="au-topbar-left">
+					<button type="button" class="au-icon-btn au-menu-toggle showSide" aria-label="{{ entityencode(_('Toggle navigation'), true) }}" aria-controls="mainmenu" aria-expanded="false">
+						<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+					</button>
+					<div class="au-breadcrumb" id="au-breadcrumb">{% for (let i = 0; i < length(crumb_parts); i++): %}{% if (i > 0): %}<span class="au-crumb-sep" aria-hidden="true">/</span>{% endif %}<span class="{{ i == length(crumb_parts) - 1 ? 'au-crumb-current' : 'au-crumb-parent' }}">{{ crumb_parts[i] }}</span>{% endfor %}</div>
+				</div>
+
+				<div class="au-topbar-right">
+					<button type="button" class="au-cmd-trigger" id="au-cmd-trigger" aria-label="{{ entityencode(_('Quick jump'), true) }}">
+						<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+						<span class="au-cmd-trigger-label">{{ _('Quick jump...') }}</span>
+						<kbd class="au-kbd">Ctrl K</kbd>
+					</button>
+
+					<div class="au-indicators status" id="indicators"></div>
+
+					<div class="au-theme-picker" id="au-theme-picker">
+						<button type="button" class="au-icon-btn" id="au-theme-toggle" aria-haspopup="menu" aria-expanded="false" aria-controls="au-theme-menu" aria-label="{{ entityencode(_('Toggle light and dark theme'), true) }}" title="{{ entityencode(_('Toggle light and dark theme'), true) }}">
+							<svg class="au-ico-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+							<svg class="au-ico-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+						</button>
+						<div class="au-theme-menu" id="au-theme-menu" role="menu" hidden>
+							<button type="button" class="au-theme-opt" role="menuitemradio" data-mode="light" aria-checked="false">
+								<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+								<span>{{ _('Light') }}</span>
+							</button>
+							<button type="button" class="au-theme-opt" role="menuitemradio" data-mode="dark" aria-checked="false">
+								<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+								<span>{{ _('Dark') }}</span>
+							</button>
+							<button type="button" class="au-theme-opt" role="menuitemradio" data-mode="auto" aria-checked="false">
+								<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+								<span>{{ _('Follow system') }}</span>
+							</button>
+						</div>
+					</div>
+				</div>
+			</header>
+			<script>
+			(function () {
+				try {
+					if (!document.body.classList.contains('logged-in')) return;
+					var raw = sessionStorage.getItem('aurora.nav.cache.v1');
+					var c = raw ? JSON.parse(raw) : null;
+					var lang = document.documentElement.lang || '';
+					if (!c || c.l !== lang || !Array.isArray(c.g)) return;
+					var page = document.body.getAttribute('data-page') || '';
+					function matchLen(k) {
+						return (k && (page === k || page.indexOf(k + '-') === 0)) ? k.length : -1;
+					}
+					function safeHref(h) {
+						return (typeof h === 'string' && h.charAt(0) === '/') ? h : '#';
+					}
+					function ce(tag, cls, txt) {
+						var el = document.createElement(tag);
+						if (cls) el.className = cls;
+						if (txt !== undefined) el.textContent = txt;
+						return el;
+					}
+					function mkSvg(inner, sz) {
+						var s = ce('span', 'au-nav-icon');
+						s.setAttribute('aria-hidden', 'true');
+						s.innerHTML = '<svg width="' + sz + '" height="' + sz + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">' + (typeof inner === 'string' ? inner : '') + '</svg>';
+						return s;
+					}
+					var bestKey = '';
+					var bestLen = -1;
+					var totalLinks = 0;
+					for (var gi = 0; gi < c.g.length; gi++) {
+						var gs = c.g[gi].s || [];
+						totalLinks += Math.max(1, gs.length);
+						for (var si = 0; si < gs.length; si++) {
+							var l1 = matchLen(gs[si].d);
+							if (l1 > bestLen) {
+								bestLen = l1;
+								bestKey = gs[si].d;
+							}
+						}
+					}
+					var alone = Array.isArray(c.a) ? c.a : [];
+					totalLinks += alone.length;
+					for (var ai = 0; ai < alone.length; ai++) {
+						var l2 = matchLen(alone[ai].d);
+						if (l2 > bestLen) {
+							bestLen = l2;
+							bestKey = alone[ai].d;
+						}
+					}
+					var activeIdx = -1;
+					for (var i0 = 0; i0 < c.g.length; i0++) {
+						var s0 = c.g[i0].s || [];
+						if ((bestKey && s0.some(function (x) { return x.d === bestKey; })) || matchLen(c.g[i0].d) >= 0) {
+							activeIdx = i0;
+							break;
+						}
+					}
+					if (activeIdx < 0 && c.g.length > 0) activeIdx = 0;
+					var navList = ce('div', 'au-nav-groups');
+					for (var i = 0; i < c.g.length; i++) {
+						var grp = c.g[i];
+						var subs = grp.s || [];
+						var gAct = (i === activeIdx) && ((bestKey && subs.some(function (x) { return x.d === bestKey; })) || matchLen(grp.d) >= 0);
+						var open = (i === activeIdx);
+						var railIco = ce('span', 'au-nav-group-rail-ico');
+						railIco.setAttribute('aria-hidden', 'true');
+						railIco.appendChild(mkSvg(grp.i, 16));
+						var chev = ce('span', 'au-nav-chevron');
+						chev.setAttribute('aria-hidden', 'true');
+						chev.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>';
+						var headBtn = ce('button', 'au-nav-group-head' + (gAct ? ' is-active' : ''));
+						headBtn.type = 'button';
+						headBtn.title = grp.t || '';
+						headBtn.setAttribute('data-nav-key', grp.k || '');
+						headBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+						headBtn.appendChild(railIco);
+						headBtn.appendChild(ce('span', 'au-nav-group-title', grp.t || ''));
+						headBtn.appendChild(ce('span', 'au-nav-group-count', String(subs.length)));
+						headBtn.appendChild(chev);
+						var subUl = ce('ul', 'au-nav-group-list');
+						for (var j = 0; j < subs.length; j++) {
+							var sub = subs[j];
+							var isAct = !!bestKey && sub.d === bestKey;
+							var a = ce('a', 'au-nav-link' + (isAct ? ' active' : ''));
+							a.href = safeHref(sub.h);
+							a.title = sub.t || '';
+							a.setAttribute('data-nav-key', sub.k || '');
+							a.appendChild(mkSvg(sub.i, 15));
+							a.appendChild(ce('span', 'au-nav-label', sub.t || ''));
+							var li = ce('li');
+							li.appendChild(a);
+							subUl.appendChild(li);
+						}
+						var subWrap = ce('div', 'au-nav-sub-wrap');
+						subWrap.appendChild(subUl);
+						var sec = ce('section', 'au-nav-group' + (open ? ' open' : '') + (gAct ? ' is-active-group' : ''));
+						sec.appendChild(headBtn);
+						sec.appendChild(subWrap);
+						navList.appendChild(sec);
+					}
+					if (alone.length) {
+						var tail = ce('ul', 'au-nav-standalone');
+						for (var s = 0; s < alone.length; s++) {
+							var st = alone[s];
+							var stAct = !!bestKey && st.d === bestKey;
+							var sa = ce('a', 'au-nav-link' + (stAct ? ' active' : '') + (st.k === 'logout' ? ' is-logout' : ''));
+							sa.href = safeHref(st.h);
+							sa.title = st.t || '';
+							sa.setAttribute('data-nav-key', st.k || '');
+							sa.appendChild(mkSvg(st.i, 15));
+							sa.appendChild(ce('span', 'au-nav-label', st.t || ''));
+							var sli = ce('li');
+							sli.appendChild(sa);
+							tail.appendChild(sli);
+						}
+						navList.appendChild(tail);
+					}
+					var mount = document.getElementById('au-nav-mount');
+					var sidebar = document.getElementById('mainmenu');
+					if (mount) {
+						mount.textContent = '';
+						mount.appendChild(navList);
+						mount.setAttribute('data-au-prehydrated', '1');
+					}
+					if (sidebar) sidebar.style.display = '';
+					if (mount) {
+						var sv = parseInt(sessionStorage.getItem('aurora.nav.scroll') || '', 10);
+						if (!isNaN(sv) && sv >= 0) mount.scrollTop = sv;
+						var activeEl = mount.querySelector('.au-nav-link.active');
+						if (activeEl) {
+							var mr = mount.getBoundingClientRect();
+							var ar = activeEl.getBoundingClientRect();
+							if (mr.height > 0 && ar.height > 0 && (ar.top < mr.top + 12 || ar.bottom > mr.bottom - 12)) {
+								mount.scrollTop = Math.max(0, mount.scrollTop + (ar.top + ar.height / 2) - (mr.top + mr.height / 2));
+							}
+						}
+						requestAnimationFrame(function () {
+							mount.addEventListener('scroll', function () {
+								mount.setAttribute('data-au-user-scrolled', '1');
+							}, { passive: true, once: true });
+						});
+					}
+					var crumb = document.getElementById('au-breadcrumb');
+					if (crumb && c.t && typeof c.t === 'object') {
+						var bKey = '';
+						var bLen = -1;
+						var tKeys = Object.keys(c.t);
+						for (var ti = 0; ti < tKeys.length; ti++) {
+							var tl = matchLen(tKeys[ti]);
+							if (tl > bLen) {
+								bLen = tl;
+								bKey = tKeys[ti];
+							}
+						}
+						var bTrail = bKey ? c.t[bKey] : null;
+						var curCount = crumb.querySelectorAll('.au-crumb-parent, .au-crumb-current').length;
+						if (Array.isArray(bTrail) && bTrail.length && (bTrail.length > curCount || !curCount)) {
+							crumb.textContent = '';
+							for (var ci = 0; ci < bTrail.length; ci++) {
+								if (ci > 0) {
+									var sep = ce('span', 'au-crumb-sep', '/');
+									sep.setAttribute('aria-hidden', 'true');
+									crumb.appendChild(sep);
+								}
+								crumb.appendChild(ce('span', ci === bTrail.length - 1 ? 'au-crumb-current' : 'au-crumb-parent', String(bTrail[ci] || '')));
+							}
+						}
+					}
+				} catch (e) { }
+			})();
+			</script>
+
+			<main id="maincontent" class="au-main" tabindex="-1">
+				<div class="au-container container">
+					{% if (getuid() == 0 && getspnam('root')?.pwdp === ''): %}
+					<div class="alert-message warning au-alert-nopass">
+						<h4>{{ _('No password set!') }}</h4>
+						<p>{{ _('There is no password set on this router. Please configure a root password to protect the web interface.') }}</p>
+						{% if (dispatcher.lookup("admin/system/admin")): %}
+						<div class="right"><a class="btn cbi-button cbi-button-apply" href="{{ dispatcher.build_url("admin/system/admin") }}">{{ _('Go to password configuration...') }}</a></div>
+						{% endif %}
+					</div>
+					{% endif %}
+
+					<noscript>
+						<div class="alert-message error">
+							<h4>{{ _('JavaScript required!') }}</h4>
+							<p>{{ _('You must enable JavaScript in your browser or LuCI will not work properly.') }}</p>
+						</div>
+					</noscript>
+
+					<div id="tabmenu" style="display:none"></div>

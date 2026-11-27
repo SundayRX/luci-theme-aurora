@@ -1,0 +1,152 @@
+#!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
+# Initialize luci-theme-aurora UCI defaults safely, atomically, and idempotently
+# without reading, committing, or deleting pending user deltas in /tmp/.uci.
+
+umask 077
+
+uci_tmpdir="$(mktemp -d /tmp/aurora-defaults.XXXXXX)" || exit 1
+conf_dir="$uci_tmpdir/conf"
+save_dir="$uci_tmpdir/save"
+stage_dir=""
+
+cleanup() {
+	[ -n "$stage_dir" ] && rm -rf "$stage_dir"
+	[ -n "$uci_tmpdir" ] && rm -rf "$uci_tmpdir"
+}
+trap cleanup EXIT
+trap 'exit 1' HUP INT TERM
+
+mkdir -p "$conf_dir" "$save_dir" || exit 1
+
+tmp_suffix="$(printf '%s' "${uci_tmpdir##*.}" | tr -cd 'A-Za-z0-9_')"
+[ -n "$tmp_suffix" ] || tmp_suffix="init"
+
+p_uci() {
+	command uci -c "$conf_dir" -t "$save_dir" "$@"
+}
+
+file_sig() {
+	ls -lidn "$1" 2>/dev/null || ls -lid "$1" 2>/dev/null || ls -ld "$1" 2>/dev/null || true
+}
+
+begin_tx() {
+	tx_pkg="$1"
+	tx_target="/etc/config/$tx_pkg"
+	tx_tmp="${tx_pkg}_init_${$}_${tmp_suffix}"
+	tx_snap="$uci_tmpdir/$tx_pkg.snap"
+	tx_existed=0
+	tx_stat=""
+
+	# Ensure temporary package name cannot match any delta in /tmp/.uci.
+	[ ! -e "/tmp/.uci/$tx_tmp" ] || return 1
+	rm -f "$conf_dir/$tx_tmp" "$save_dir/$tx_tmp" "$tx_snap" || return 1
+
+	if [ -e "$tx_target" ]; then
+		[ -f "$tx_target" ] || return 1
+		tx_existed=1
+		tx_stat="$(file_sig "$tx_target")"
+		cp "$tx_target" "$tx_snap" || return 1
+		if [ -n "$tx_stat" ]; then
+			[ "$tx_stat" = "$(file_sig "$tx_target")" ] || return 1
+		fi
+		cp "$tx_snap" "$conf_dir/$tx_tmp" || return 1
+	else
+		: > "$conf_dir/$tx_tmp" || return 1
+	fi
+}
+
+commit_tx() {
+	p_uci commit "$tx_tmp" || return 1
+	[ -s "$conf_dir/$tx_tmp" ] || return 1
+	p_uci -q show "$tx_tmp" >/dev/null || return 1
+
+	if [ "$tx_existed" -eq 1 ]; then
+		[ -e "$tx_target" ] || return 1
+		cmp -s "$tx_snap" "$tx_target" || return 1
+		if [ -n "$tx_stat" ]; then
+			[ "$tx_stat" = "$(file_sig "$tx_target")" ] || return 1
+		fi
+	else
+		[ ! -e "$tx_target" ] || return 1
+	fi
+
+	stage_dir="$(mktemp -d "/etc/config/.aurora-tx.XXXXXX")" || return 1
+	stage_file="$stage_dir/$tx_pkg"
+
+	if [ "$tx_existed" -eq 1 ]; then
+		cp -p "$tx_target" "$stage_file" || return 1
+		cat "$conf_dir/$tx_tmp" > "$stage_file" || return 1
+		[ -e "$tx_target" ] || return 1
+		cmp -s "$tx_snap" "$tx_target" || return 1
+		if [ -n "$tx_stat" ]; then
+			[ "$tx_stat" = "$(file_sig "$tx_target")" ] || return 1
+		fi
+		mv -f "$stage_file" "$tx_target" || return 1
+	else
+		cat "$conf_dir/$tx_tmp" > "$stage_file" || return 1
+		chmod 0644 "$stage_file" || return 1
+		[ ! -e "$tx_target" ] || return 1
+		if ln "$stage_file" "$tx_target" 2>/dev/null; then
+			rm -f "$stage_file" || return 1
+		elif [ ! -e "$tx_target" ]; then
+			mv -f "$stage_file" "$tx_target" || return 1
+		else
+			return 1
+		fi
+	fi
+
+	rm -rf "$stage_dir"
+	stage_dir=""
+}
+
+# 1. Ensure /etc/config/aurora has a 'global' section and missing defaults filled in.
+begin_tx aurora || exit 1
+changed=0
+if ! p_uci -q get "${tx_tmp}.@global[0]" >/dev/null; then
+	p_uci set "${tx_tmp}.main=global" || exit 1
+	changed=1
+fi
+
+while read -r option value; do
+	[ -n "$option" ] || continue
+	if ! p_uci -q get "${tx_tmp}.@global[0].$option" >/dev/null; then
+		p_uci set "${tx_tmp}.@global[0].$option=$value" || exit 1
+		changed=1
+	fi
+done <<'DEFAULTS'
+mode auto
+accent indigo
+custom_accent #4f6ef7
+sidebar_compact 0
+auto_help_bubbles 1
+command_palette 1
+login_backdrop mesh
+DEFAULTS
+
+if [ "$changed" -eq 1 ]; then
+	commit_tx || exit 1
+fi
+
+# 2. Register Aurora in LuCI's theme registry without clobbering user choices or pending deltas.
+begin_tx luci || exit 1
+changed=0
+if ! p_uci -q get "${tx_tmp}.themes.Aurora" >/dev/null; then
+	if ! p_uci -q get "${tx_tmp}.themes" >/dev/null; then
+		p_uci set "${tx_tmp}.themes=internal" || exit 1
+	fi
+	p_uci set "${tx_tmp}.themes.Aurora=/luci-static/aurora" || exit 1
+	changed=1
+	if [ -z "$(p_uci -q get "${tx_tmp}.main.mediaurlbase")" ]; then
+		if ! p_uci -q get "${tx_tmp}.main" >/dev/null; then
+			p_uci set "${tx_tmp}.main=core" || exit 1
+		fi
+		p_uci set "${tx_tmp}.main.mediaurlbase=/luci-static/aurora" || exit 1
+	fi
+fi
+
+if [ "$changed" -eq 1 ]; then
+	commit_tx || exit 1
+fi
+
+exit 0

@@ -1,0 +1,710 @@
+/* Aurora LuCI Theme — Status Pages (Logs, Processes, nftables, Routes) — Copyright (C) 2026 SundayRX — Apache-2.0 */
+@media (min-width: 641px) {
+	[data-page="admin-status-processes"] .table .tr > :is(.th, .td):first-child {
+		text-align: center !important;
+	}
+	[data-page="admin-status-processes"] .table .tr > :is(.th, .td):nth-child(3) {
+		text-align: left !important;
+	}
+}
+[data-page^="admin-status-logs"] #content_syslog,
+[data-page="admin-status-processes"] #view > .table {
+	background: var(--au-surface);
+	border: 1px solid var(--au-border);
+	border-radius: var(--au-radius-lg);
+	box-shadow: var(--au-shadow-sm), var(--au-inner-hi);
+	padding: 1.143rem 1.286rem;
+	margin-bottom: 1.143rem;
+}
+[data-page^="admin-status-logs"] #syslog {
+	width: 100%;
+	max-width: 100%;
+	min-height: min(58vh, 37.143rem);
+	padding: 1rem 1.143rem;
+	font-family: var(--au-mono);
+	font-size: 0.893rem;
+	line-height: 1.65;
+	background: #f8fafc;
+	color: var(--au-text);
+	border: 1px solid var(--au-border-strong);
+	border-radius: 0.714rem;
+}
+:root.au-dark [data-page^="admin-status-logs"] #syslog {
+	background: #090d14;
+	color: #d8e2f0;
+}
+[data-page^="admin-status-logs"] #content_syslog {
+	display: flex;
+	flex-direction: column;
+	gap: 1rem;
+	padding: 1.286rem 1.429rem;
+}
+[data-page^="admin-status-logs"] #content_syslog > div:has(select, input):not(.au-log-head):not(:has(.cbi-button)) {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+	gap: 0.857rem 1.143rem;
+	padding: 1rem 1.143rem;
+	border-radius: 0.786rem;
+	background: var(--au-surface-2);
+	border: 1px solid var(--au-border);
+}
+[data-page^="admin-status-logs"] #content_syslog > div:has(select, input):not(.au-log-head):not(:has(.cbi-button)) > div {
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 0.429rem;
+}
+[data-page^="admin-status-logs"] #content_syslog > div:has(select, input):not(.au-log-head):not(:has(.cbi-button)) > div > div:first-child {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.286rem 0.571rem;
+	min-height: 1.5rem;
+}
+[data-page^="admin-status-logs"] #content_syslog > div:has(select, input):not(.au-log-head):not(:has(.cbi-button)) :is(input:not([type="checkbox"]), select) {
+	width: 100%;
+	min-width: 0;
+	max-width: 100%;
+	margin: 0;
+	box-sizing: border-box;
+}
+[data-page^="admin-status-logs"] #content_syslog > div:has(select, input) > div > div:has(> input + * + input) {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+	align-items: center;
+	gap: 0.429rem;
+}
+[data-page^="admin-status-logs"] #content_syslog > div:has(.cbi-button):not(.au-log-head):not(.au-log-viewer) {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.714rem 1.143rem;
+}
+[data-page^="admin-status-logs"] #content_syslog > div:has(.cbi-button):not(.au-log-head):not(.au-log-viewer) > div {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+}
+[data-page^="admin-status-logs"] #content_syslog > div:has(.cbi-button):not(.au-log-head):not(.au-log-viewer) .cbi-button {
+	margin: 0;
+}
+@media (max-width: 600px) {
+	[data-page^="admin-status-logs"] #content_syslog > div:has(.cbi-button):not(.au-log-head):not(.au-log-viewer) {
+		align-items: stretch;
+	}
+	[data-page^="admin-status-logs"] #content_syslog > div:has(.cbi-button):not(.au-log-head):not(.au-log-viewer) > div {
+		width: 100%;
+	}
+	[data-page^="admin-status-logs"] #content_syslog > div:has(.cbi-button):not(.au-log-head):not(.au-log-viewer) > div:has(select) {
+		justify-content: space-between;
+	}
+	[data-page^="admin-status-logs"] #content_syslog > div:has(.cbi-button):not(.au-log-head):not(.au-log-viewer) .cbi-button {
+		flex: 1 1 auto;
+	}
+}
+[data-page^="admin-status-logs"] #content_syslog label:not(:has(input[type="checkbox"])) {
+	font-size: 0.857rem;
+	font-weight: 600;
+	color: var(--au-text-3);
+}
+[data-page^="admin-status-logs"] #content_syslog label:has(> input[type="checkbox"]) {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.357rem;
+	padding: 2px 0.643rem;
+	border-radius: 999px;
+	corner-shape: round;
+	border: 1px solid var(--au-border-strong);
+	background: var(--au-surface);
+	font-size: 0.821rem;
+	font-weight: 550;
+	color: var(--au-text-3);
+	cursor: pointer;
+	transition: background .14s, border-color .14s, color .14s;
+}
+[data-page^="admin-status-logs"] #content_syslog label:has(> input[type="checkbox"]:checked) {
+	background: var(--au-err-bg);
+	border-color: var(--au-err-bd);
+	color: var(--au-err);
+	font-weight: 650;
+}
+[data-page^="admin-status-logs"] #content_syslog label:has(> input[type="checkbox"]) > input[type="checkbox"] {
+	width: 0.929rem;
+	height: 0.929rem;
+	margin: 0;
+	accent-color: var(--au-err);
+}
+[data-page^="admin-status-logs"] #syslog.au-log-raw-hidden {
+	display: none !important;
+}
+.au-log-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.571rem 0.857rem;
+	padding: 0.714rem 1rem;
+	border: 1px solid var(--au-border-strong);
+	border-bottom: 0;
+	border-radius: 0.786rem 0.786rem 0 0;
+	background: var(--au-surface-2);
+}
+.au-log-head + .au-log-viewer,
+.au-log-head ~ #syslog {
+	margin-top: -1rem;
+	border-top-left-radius: 0 !important;
+	border-top-right-radius: 0 !important;
+}
+.au-log-filters-bar,
+.au-log-head-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.429rem;
+}
+.au-log-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.357rem;
+	padding: 3px 0.643rem;
+	border-radius: 999px;
+	corner-shape: round;
+	border: 1px solid var(--au-border-strong);
+	background: var(--au-surface);
+	color: var(--au-text-2);
+	font-family: var(--au-font);
+	font-size: 0.821rem;
+	font-weight: 550;
+	font-variant-numeric: tabular-nums;
+	cursor: pointer;
+	transition: background .14s, border-color .14s, color .14s;
+}
+.au-log-chip:hover {
+	border-color: var(--au-accent);
+	color: var(--au-text);
+}
+.au-log-chip.is-active {
+	background: var(--au-accent-soft);
+	border-color: var(--au-accent);
+	color: var(--au-accent);
+	font-weight: 650;
+}
+.au-log-chip[data-lvl="err"] {
+	color: var(--au-err);
+	border-color: var(--au-err-bd);
+	background: var(--au-err-bg);
+}
+.au-log-chip[data-lvl="err"].is-active {
+	background: #dc2626;
+	color: #fff;
+	border-color: #dc2626;
+}
+.au-log-chip[data-lvl="warn"] {
+	color: var(--au-warn);
+	border-color: var(--au-warn-bd);
+	background: var(--au-warn-bg);
+}
+.au-log-chip[data-lvl="warn"].is-active {
+	background: #b45309;
+	color: #fff;
+	border-color: #b45309;
+}
+:root.au-dark .au-log-chip[data-lvl="err"].is-active {
+	background: var(--au-err);
+	color: #0b0e14;
+	border-color: var(--au-err);
+}
+:root.au-dark .au-log-chip[data-lvl="warn"].is-active {
+	background: var(--au-warn);
+	color: #0b0e14;
+	border-color: var(--au-warn);
+}
+.au-log-more {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	gap: 0.571rem 0.714rem;
+	padding: 0.714rem 1rem;
+	border-top: 1px solid var(--au-border);
+	background: var(--au-surface-2);
+	font-family: var(--au-font);
+	font-size: 0.857rem;
+	color: var(--au-text-2);
+}
+.au-log-more .cbi-button {
+	min-height: 1.857rem;
+	padding: 3px 0.714rem;
+	font-size: 0.821rem;
+}
+.au-log-mode-seg {
+	display: inline-flex;
+	padding: 2px;
+	border-radius: 0.571rem;
+	background: var(--au-surface);
+	border: 1px solid var(--au-border-strong);
+}
+.au-log-mode-btn {
+	border: 0;
+	background: transparent;
+	color: var(--au-text-3);
+	font-family: var(--au-font);
+	font-size: 0.821rem;
+	font-weight: 550;
+	padding: 3px 0.643rem;
+	border-radius: 0.429rem;
+	cursor: pointer;
+}
+.au-log-mode-btn.is-active {
+	background: var(--au-accent-soft);
+	color: var(--au-accent);
+	font-weight: 650;
+}
+.au-log-viewer {
+	width: 100%;
+	height: clamp(19rem, 56vh, 42rem);
+	overflow: auto;
+	border: 1px solid var(--au-border-strong);
+	border-radius: 0 0 0.786rem 0.786rem;
+	background: #f8fafc;
+	font-family: var(--au-mono);
+	font-size: 0.857rem;
+	line-height: 1.62;
+	direction: ltr;
+	unicode-bidi: isolate;
+}
+:root.au-dark .au-log-viewer {
+	background: #090d14;
+}
+.au-log-row {
+	display: flex;
+	align-items: baseline;
+	gap: 0.571rem;
+	padding: 3px 0.857rem 3px 0.571rem;
+	border-left: 2.5px solid transparent;
+	border-bottom: 1px solid color-mix(in srgb, var(--au-border) 50%, transparent);
+	white-space: normal;
+}
+.au-log-row:hover {
+	background: color-mix(in srgb, var(--au-accent) 5%, transparent);
+}
+.au-log-row[data-lvl="err"] {
+	border-left-color: var(--au-err);
+	background: color-mix(in srgb, var(--au-err) 6%, transparent);
+}
+.au-log-row[data-lvl="warn"] {
+	border-left-color: var(--au-warn);
+	background: color-mix(in srgb, var(--au-warn) 5%, transparent);
+}
+.au-log-ln {
+	min-width: 2.143rem;
+	text-align: right;
+	font-size: 0.786rem;
+	color: var(--au-text-3);
+	opacity: .55;
+	user-select: none;
+	flex-shrink: 0;
+}
+.au-log-ts {
+	color: var(--au-text-3);
+	font-size: 0.821rem;
+	flex-shrink: 0;
+	white-space: nowrap;
+}
+.au-log-lvl {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 3.429rem;
+	padding: 0 0.429rem;
+	border-radius: 0.286rem;
+	font-size: 0.75rem;
+	font-weight: 700;
+	letter-spacing: .03em;
+	text-transform: uppercase;
+	flex-shrink: 0;
+	background: var(--au-surface-hover);
+	color: var(--au-text-3);
+}
+.au-log-lvl[data-lvl="err"] {
+	background: var(--au-err-bg);
+	color: var(--au-err);
+	border: 1px solid var(--au-err-bd);
+}
+.au-log-lvl[data-lvl="warn"] {
+	background: var(--au-warn-bg);
+	color: var(--au-warn);
+	border: 1px solid var(--au-warn-bd);
+}
+.au-log-lvl[data-lvl="ok"] {
+	background: var(--au-ok-bg);
+	color: var(--au-ok);
+	border: 1px solid var(--au-ok-bd);
+}
+.au-log-lvl[data-lvl="notice"] {
+	background: var(--au-info-bg);
+	color: var(--au-info);
+	border: 1px solid var(--au-info-bd);
+}
+.au-log-lvl[data-lvl="info"] {
+	background: var(--au-accent-soft);
+	color: var(--au-accent);
+}
+.au-log-src {
+	color: var(--au-accent);
+	font-weight: 620;
+	flex-shrink: 0;
+	white-space: nowrap;
+}
+.au-log-msg {
+	color: var(--au-text);
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+	min-width: 0;
+	flex: 1;
+}
+:root.au-dark .au-log-msg {
+	color: #d8e2f0;
+}
+.au-log-copy.au-copied {
+	background: var(--au-ok-bg) !important;
+	border-color: var(--au-ok-bd) !important;
+	color: var(--au-ok) !important;
+}
+[data-page="admin-status-nftables"] .nft-table > .cbi-section:has(> h3:only-child) {
+	background: transparent;
+	border: 0;
+	box-shadow: none;
+	padding: 0.286rem 2px;
+	margin: 1rem 0 0.571rem;
+}
+[data-page="admin-status-nftables"] .nft-table > .cbi-section:has(> h3:only-child) > h3 {
+	margin: 0;
+	padding: 0;
+	border: 0;
+	font-size: 0.929rem;
+	font-weight: 680;
+	color: var(--au-text-3);
+}
+[data-page="admin-status-nftables"] .nft-chain {
+	background: var(--au-surface);
+	border: 1px solid var(--au-border);
+	border-radius: var(--au-radius-lg);
+	box-shadow: var(--au-shadow-sm);
+	margin-bottom: 1rem;
+	overflow: hidden;
+}
+[data-page="admin-status-nftables"] .nft-chain > h4 {
+	display: flex;
+	align-items: center;
+	gap: 0.571rem;
+	margin: 0;
+	padding: 0.786rem 1.143rem;
+	font-size: 0.964rem;
+	font-weight: 660;
+	background: var(--au-surface-2);
+	border-bottom: 1px solid var(--au-border);
+}
+[data-page="admin-status-nftables"] .nft-chain > h4::before {
+	content: "";
+	width: 3px;
+	height: 1rem;
+	border-radius: 2px;
+	background: var(--au-accent);
+	flex-shrink: 0;
+}
+[data-page="admin-status-nftables"] .nft-chain-hook {
+	padding: 0.571rem 1.143rem;
+	font-size: 0.857rem;
+	line-height: 1.6;
+	color: var(--au-text-3);
+	background: color-mix(in srgb, var(--au-surface-2) 50%, var(--au-surface));
+}
+[data-page="admin-status-nftables"] .nft-chain-hook[data-au-nft-policy="drop"] {
+	border-left: 3px solid var(--au-err);
+}
+[data-page="admin-status-nftables"] .nft-chain-hook[data-au-nft-policy="accept"] {
+	border-left: 3px solid var(--au-ok);
+}
+[data-page="admin-status-nftables"] .nft-chain-hook[data-au-nft-policy="reject"] {
+	border-left: 3px solid var(--au-warn);
+}
+[data-page="admin-status-nftables"] .nft-rules {
+	display: table !important;
+	table-layout: fixed;
+	width: 100%;
+	font-size: 0.893rem;
+}
+[data-page="admin-status-nftables"] .nft-rules .tr {
+	display: table-row !important;
+	background: transparent !important;
+	border: 0;
+	margin: 0;
+	padding: 0;
+}
+[data-page="admin-status-nftables"] .nft-rules .th,
+[data-page="admin-status-nftables"] .nft-rules .tr:not(.placeholder):not([data-au-nft-empty-row="1"]) .td:not([colspan]) {
+	display: table-cell !important;
+	padding: 0.643rem 1rem;
+	text-align: left !important;
+	vertical-align: top;
+	overflow-wrap: anywhere;
+	border-top: 1px solid var(--au-border);
+}
+[data-page="admin-status-nftables"] .nft-rules .tr.placeholder > .td {
+	border-top: 1px solid var(--au-border);
+}
+[data-page="admin-status-nftables"] .nft-rules .tr[data-au-nft-empty-row="1"] > td,
+[data-page="admin-status-nftables"] .nft-rules td[colspan] {
+	display: table-cell !important;
+	width: auto !important;
+	padding: 1.143rem 1rem;
+	text-align: center !important;
+	color: var(--au-text-3);
+	font-style: normal;
+	border-top: 1px solid var(--au-border);
+}
+[data-page="admin-status-nftables"] .nft-rules .th:first-child,
+[data-page="admin-status-nftables"] .nft-rules .tr:not(.placeholder):not([data-au-nft-empty-row="1"]) .td:not([colspan]):first-child {
+	width: 64%;
+}
+[data-page="admin-status-nftables"] .nft-rules .td var {
+	font-style: normal;
+	padding: 1px 0.357rem;
+	border-radius: 0.357rem;
+	background: var(--au-surface-2);
+	border: 1px solid var(--au-border);
+	font-family: var(--au-mono);
+	font-size: 0.821rem;
+}
+[data-page="admin-status-nftables"] .nft-rules .ifacebadge {
+	font-family: var(--au-mono);
+	font-size: 0.821rem;
+	font-variant-numeric: tabular-nums;
+}
+[data-page="admin-status-nftables"] .nft-rules .ifacebadge[data-au-fw-act="accept"] {
+	background: var(--au-ok-bg);
+	border-color: var(--au-ok-bd);
+}
+[data-page="admin-status-nftables"] .nft-rules .ifacebadge[data-au-fw-act="jump"] {
+	background: var(--au-accent-soft);
+	border-color: var(--au-accent-ring);
+}
+[data-page="admin-status-nftables"] .nft-rules .ifacebadge[data-au-fw-act="reject"] {
+	background: var(--au-warn-bg);
+	border-color: var(--au-warn-bd);
+}
+[data-page="admin-status-nftables"] .nft-rules .ifacebadge[data-au-fw-act="drop"] {
+	background: var(--au-err-bg);
+	border-color: var(--au-err-bd);
+}
+[data-page="admin-status-nftables"] .nft-rules .ifacebadge[data-au-fw-act] var {
+	background: transparent;
+	border: 0;
+	padding: 0 2px;
+	color: inherit;
+	font-weight: 700;
+}
+.au-nft-bar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.571rem 0.714rem;
+	padding: 0.714rem 1rem;
+	margin: 0 0 1rem;
+	border-radius: var(--au-radius-lg);
+	background: var(--au-surface);
+	border: 1px solid var(--au-border);
+	box-shadow: var(--au-shadow-sm);
+}
+.au-nft-bar .au-tbl-search-inp {
+	flex: 1 1 17.143rem;
+	max-width: 27.143rem;
+}
+.au-nft-toggle {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.429rem;
+	min-height: 2.286rem;
+	padding: 0.286rem 0.857rem;
+	border-radius: 999px;
+	corner-shape: round;
+	border: 1px solid var(--au-border-strong);
+	background: var(--au-surface-2);
+	color: var(--au-text-2);
+	font-family: var(--au-font);
+	font-size: 0.857rem;
+	font-weight: 550;
+	cursor: pointer;
+	transition: background .14s, border-color .14s, color .14s;
+}
+.au-nft-toggle.is-active {
+	background: var(--au-accent-soft);
+	border-color: var(--au-accent);
+	color: var(--au-accent);
+	font-weight: 620;
+}
+.au-nft-cnt {
+	margin-left: auto;
+	font-family: var(--au-mono);
+	font-size: 0.821rem;
+	font-weight: 600;
+	color: var(--au-text-3);
+	padding: 2px 0.643rem;
+	border-radius: 999px;
+	corner-shape: round;
+	background: var(--au-surface-2);
+	border: 1px solid var(--au-border);
+}
+[data-page="admin-status-nftables"] .nft-chain.au-nft-hidden {
+	display: none !important;
+}
+[data-page="admin-status-processes"] .cbi-section > p:has(> button, > .btn) {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	gap: 0.714rem 1rem;
+	margin: 0 0 0.857rem;
+}
+[data-page="admin-status-processes"] .cbi-section > p:has(> button, > .btn) > span:first-child {
+	display: flex;
+	align-items: center;
+	flex: 1 1 12rem;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+[data-page="admin-status-processes"] .cbi-section > p:has(> button, > .btn) > :is(button, .btn) {
+	margin-inline-start: auto;
+	flex-shrink: 0;
+}
+[data-page="admin-status-processes"] .table .th:nth-child(1),
+[data-page="admin-status-processes"] .table .td:nth-child(1) {
+	width: 5.143rem;
+	font-family: var(--au-mono);
+	font-size: 0.857rem;
+	color: var(--au-text-3);
+}
+[data-page="admin-status-processes"] .table .th:nth-child(2),
+[data-page="admin-status-processes"] .table .td:nth-child(2) {
+	width: 6.571rem;
+	font-family: var(--au-mono);
+	font-size: 0.857rem;
+}
+[data-page="admin-status-processes"] .table .tr > .td:nth-child(3) {
+	font-family: var(--au-mono);
+	font-size: 0.857rem;
+	color: var(--au-text);
+	overflow-wrap: anywhere;
+}
+[data-page="admin-status-processes"] .table .th:nth-child(4),
+[data-page="admin-status-processes"] .table .td:nth-child(4),
+[data-page="admin-status-processes"] .table .th:nth-child(5),
+[data-page="admin-status-processes"] .table .td:nth-child(5) {
+	width: auto;
+	min-width: 7.857rem;
+	font-family: var(--au-mono);
+	font-size: 0.857rem;
+	white-space: nowrap !important;
+}
+[data-page="admin-status-processes"] .table .td:last-child {
+	white-space: nowrap;
+	width: 1%;
+}
+[data-page="admin-status-processes"] .table .td:last-child > div,
+[data-page="admin-status-processes"] .td.cbi-section-actions > div {
+	flex-wrap: nowrap;
+	gap: 0;
+}
+[data-page="admin-status-processes"] [data-au-sig] {
+	min-height: 1.857rem;
+	padding: 3px 0.643rem;
+	font-size: 0.821rem;
+	border-radius: 0;
+	margin-left: -1px;
+	background: var(--au-surface);
+	border-color: var(--au-border-strong);
+	color: var(--au-text-2);
+}
+[data-page="admin-status-processes"] [data-au-sig]:hover {
+	position: relative;
+	z-index: 1;
+}
+[data-page="admin-status-processes"] [data-au-sig="hup"] {
+	border-radius: var(--au-radius) 0 0 var(--au-radius);
+	margin-left: 0;
+}
+[data-page="admin-status-processes"] [data-au-sig="term"] {
+	color: var(--au-warn);
+}
+[data-page="admin-status-processes"] [data-au-sig="term"]:hover {
+	background: var(--au-warn-bg);
+	border-color: var(--au-warn-bd);
+	color: var(--au-warn);
+}
+[data-page="admin-status-processes"] [data-au-sig="kill"] {
+	border-radius: 0 var(--au-radius) var(--au-radius) 0;
+	color: var(--au-err);
+}
+[data-page="admin-status-processes"] [data-au-sig="kill"]:hover {
+	background: var(--au-err);
+	border-color: var(--au-err);
+	color: #fff;
+}
+[data-page^="admin-status-routes"] .table {
+	border: 1px solid var(--au-border);
+	border-radius: 0.714rem;
+	overflow: hidden;
+}
+[data-page^="admin-status-routes"] .table .td {
+	font-family: var(--au-mono);
+	font-size: 0.857rem;
+}
+[data-page^="admin-status-routes"] h3 {
+	margin: 1.286rem 0 0.571rem;
+}
+.au-mnt-bar[data-au-lvl="warn"] > i {
+	background: var(--au-warn);
+}
+.au-mnt-bar[data-au-lvl="crit"] > i {
+	background: var(--au-err);
+}
+@media (max-width: 640px) {
+	[data-page="admin-status-processes"] #view > .table {
+		background: transparent;
+		box-shadow: none;
+		padding: 0;
+	}
+	[data-page="admin-status-processes"] .table .tr > .td[data-title]:nth-child(3) {
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 0.286rem;
+		text-align: left !important;
+	}
+	[data-page^="admin-status-logs"] #content_syslog {
+		padding: 1rem 0.857rem;
+	}
+	[data-page^="admin-status-logs"] #content_syslog > div:has(select, input):not(.au-log-head):not(:has(.cbi-button)) {
+		display: grid !important;
+		grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+		gap: 0.714rem !important;
+		padding: 0.857rem !important;
+	}
+	[data-page^="admin-status-logs"] #content_syslog > div:has(select, input):not(.au-log-head):not(:has(.cbi-button)) > div:has(input ~ input) {
+		grid-column: 1 / -1;
+	}
+	[data-page^="admin-status-logs"] #content_syslog label {
+		white-space: nowrap;
+	}
+	.au-log-row {
+		flex-wrap: wrap;
+		row-gap: 2px;
+	}
+	.au-log-src {
+		white-space: normal;
+		overflow-wrap: anywhere;
+	}
+}

@@ -1,0 +1,48 @@
+name: Verify Aurora Package
+
+on:
+  push:
+    branches: [ main, dev ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Run luci-theme-aurora static & contract verification suite
+        run: node luci-theme-aurora/tests/verify_aurora.mjs
+
+      - name: Verify Unix LF line endings across repository
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const path = require("node:path");
+            const skipDirs = new Set([".git", "node_modules", ".agent-work"]);
+            const binaryExts = new Set([".png", ".jpg", ".jpeg", ".gif", ".ico", ".webp", ".woff", ".woff2", ".ttf", ".otf", ".gz", ".ipk", ".apk", ".lmo", ".zip", ".tar", ".xz", ".pdf"]);
+            const bad = [];
+            function walk(dir) {
+              for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+                if (skipDirs.has(e.name)) continue;
+                const full = path.join(dir, e.name);
+                if (e.isDirectory()) walk(full);
+                else if (!binaryExts.has(path.extname(e.name).toLowerCase())) {
+                  if (fs.readFileSync(full).includes(0x0d)) bad.push(full);
+                }
+              }
+            }
+            walk(".");
+            if (bad.length) {
+              console.error("CRLF detected in:", bad.join(", "));
+              process.exit(1);
+            }
+            console.log("All tracked text files use Unix LF line endings.");
+          '

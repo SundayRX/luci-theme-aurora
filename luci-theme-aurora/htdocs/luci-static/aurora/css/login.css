@@ -1,0 +1,212 @@
+/* Aurora Login Page — Copyright (C) 2026 SundayRX — Apache-2.0 */
+.au-login-body {
+	margin: 0;
+	min-height: 100vh;
+}
+.au-login-stage {
+	position: relative;
+	min-height: 100vh;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	padding: 28px 16px;
+	background-color: var(--au-bg);
+	transition: background-color .25s ease;
+}
+:root[data-aurora-login-bg="mesh"] .au-login-stage {
+	background-image:
+		radial-gradient(60% 55% at 15% 15%, color-mix(in srgb, var(--au-accent) 18%, transparent) 0%, transparent 70%),
+		radial-gradient(50% 50% at 85% 20%, rgba(14,165,233,.15) 0%, transparent 70%),
+		radial-gradient(55% 50% at 50% 90%, rgba(16,185,129,.12) 0%, transparent 72%),
+		linear-gradient(to right, var(--au-border) 1px, transparent 1px),
+		linear-gradient(to bottom, var(--au-border) 1px, transparent 1px);
+	background-size: 100% 100%, 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+}
+:root.au-dark[data-aurora-login-bg="mesh"] .au-login-stage {
+	background-image:
+		radial-gradient(60% 55% at 15% 15%, color-mix(in srgb, var(--au-accent) 26%, transparent) 0%, transparent 68%),
+		radial-gradient(50% 50% at 85% 22%, rgba(14,165,233,.18) 0%, transparent 68%),
+		radial-gradient(55% 50% at 50% 90%, rgba(16,185,129,.13) 0%, transparent 70%),
+		linear-gradient(to right, var(--au-border) 1px, transparent 1px),
+		linear-gradient(to bottom, var(--au-border) 1px, transparent 1px);
+}
+:root[data-aurora-login-bg="grid"] .au-login-stage {
+	background-image:
+		linear-gradient(to right, var(--au-border) 1px, transparent 1px),
+		linear-gradient(to bottom, var(--au-border) 1px, transparent 1px);
+	background-size: 36px 36px;
+}
+.au-login-toolbar {
+	position: absolute;
+	top: 16px;
+	right: 16px;
+}
+.au-login-card {
+	width: 100%;
+	max-width: 392px;
+	padding: 30px 28px 26px;
+	border-radius: 16px;
+	background: color-mix(in srgb, var(--au-surface) 92%, transparent);
+	backdrop-filter: blur(16px);
+	-webkit-backdrop-filter: blur(16px);
+	border: 1px solid var(--au-border-strong);
+	box-shadow: var(--au-shadow-pop), var(--au-inner-hi);
+	animation: auPopIn .28s var(--au-ease);
+}
+.au-login-head {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	text-align: center;
+	margin-bottom: 24px;
+}
+.au-login-logo {
+	width: 44px;
+	height: 44px;
+	border-radius: 25%;
+	corner-shape: round;
+	margin-bottom: 12px;
+	box-shadow: 0 6px 18px color-mix(in srgb, var(--au-accent) 28%, transparent);
+}
+.au-login-title {
+	font-size: 19px;
+	font-weight: 700;
+	letter-spacing: -0.02em;
+	color: var(--au-text);
+}
+.au-login-badge {
+	margin-top: 8px;
+	display: inline-flex;
+	align-items: center;
+	padding: 3.5px 12px;
+	border-radius: 999px;
+	corner-shape: round;
+	background: var(--au-surface-2);
+	border: 1px solid var(--au-border);
+	font-size: 11.5px;
+	font-weight: 500;
+	color: var(--au-text-3);
+	max-width: 100%;
+}
+.au-login-form {
+	display: flex;
+	flex-direction: column;
+	gap: 15px;
+}
+.au-login-error {
+	padding: 10px 12px;
+	border-radius: 9px;
+	background: var(--au-err-bg);
+	border: 1px solid var(--au-err-bd);
+	color: var(--au-err);
+	font-size: 12.5px;
+	font-weight: 500;
+	line-height: 1.45;
+	animation: auFadeUp .18s var(--au-ease);
+}
+.au-field {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+.au-field-label {
+	font-size: 12.5px;
+	font-weight: 550;
+	color: var(--au-text-2);
+}
+.au-login-form .au-input {
+	width: 100%;
+	max-width: none;
+	min-height: 38px;
+	padding: 8px 12px;
+}
+.au-pwd-wrap {
+	position: relative;
+	display: flex;
+	align-items: center;
+}
+.au-pwd-input {
+	padding-right: 38px !important;
+}
+.au-pwd-eye {
+	position: absolute;
+	right: 6px;
+	top: 50%;
+	transform: translateY(-50%);
+	width: 28px;
+	height: 28px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	border: 0;
+	border-radius: 6px;
+	background: transparent;
+	color: var(--au-text-3);
+	cursor: pointer;
+	transition: background .14s, color .14s;
+}
+.au-pwd-eye:hover {
+	background: var(--au-surface-hover);
+	color: var(--au-text);
+}
+.au-pwd-eye .au-eye-hide {
+	display: none;
+}
+.au-pwd-eye[aria-pressed="true"] .au-eye-show {
+	display: none;
+}
+.au-pwd-eye[aria-pressed="true"] .au-eye-hide {
+	display: block;
+}
+.au-login-submit {
+	width: 100%;
+	min-height: 40px;
+	margin-top: 4px;
+	font-size: 13.5px;
+	font-weight: 600;
+}
+.au-login-footer {
+	margin-top: 22px;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 3px;
+	font-size: 11.5px;
+	color: var(--au-text-3);
+	text-align: center;
+	max-width: 100%;
+	line-height: 1.55;
+}
+.au-login-foot-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	gap: 4px 7px;
+	overflow-wrap: anywhere;
+}
+.au-login-footer a {
+	color: var(--au-text-3);
+}
+.au-login-footer a:hover {
+	color: var(--au-accent);
+}
+@media (max-width: 480px) {
+	.au-login-card {
+		padding: 24px 20px 22px;
+		border-radius: 14px;
+	}
+	.au-login-foot-row {
+		flex-direction: column;
+		gap: 2px;
+	}
+	.au-login-sep {
+		display: none;
+	}
+}
+@supports (corner-shape: superellipse(1.6)) {
+	.au-login-card {
+		border-radius: 22px;
+	}
+}

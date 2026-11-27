@@ -1,0 +1,31 @@
+{#
+	Aurora — Modern minimal LuCI theme for OpenWrt
+	Copyright (C) 2026 SundayRX
+	SPDX-License-Identifier: Apache-2.0
+-#}
+				</div>
+				<footer class="au-footer">
+					<div class="au-footer-inner">
+						<div class="au-footer-meta">
+							<span class="au-footer-item"><a href="https://github.com/openwrt/luci" target="_blank" rel="noopener noreferrer" title="{{ version.luciname }} ({{ version.luciversion }})">Powered by LuCI ({{ version.luciversion }})</a></span>
+							<span class="au-sep" aria-hidden="true">·</span>
+							<span class="au-footer-item"><a href="https://github.com/SundayRX/luci-theme-aurora" target="_blank" rel="noopener noreferrer">Aurora Theme</a></span>
+							<span class="au-sep" aria-hidden="true">·</span>
+							<span class="au-footer-item">{% if (version.disturl): %}<a href="{{ version.disturl }}" target="_blank" rel="noopener noreferrer">{{ version.distname }} {{ version.distversion }} {{ version.distrevision }}</a>{% else %}{{ version.distname }} {{ version.distversion }} {{ version.distrevision }}{% endif %}</span>
+						</div>
+						<ul class="au-modemenu breadcrumb" id="modemenu" style="display:none"></ul>
+					</div>
+				</footer>
+			</main>
+		</div>
+	</div>
+
+	<button type="button" class="au-back-top" id="au-back-top" aria-label="{{ entityencode(_('Back to top'), true) }}" title="{{ entityencode(_('Back to top'), true) }}">
+		<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg>
+	</button>
+
+	<div class="au-drawer-mask darkMask" aria-hidden="true"></div>
+
+	{% include('themes/' + theme + '/page_scripts', { is_login: false }) %}
+</body>
+</html>

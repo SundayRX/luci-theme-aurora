@@ -1,0 +1,413 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: zh_Hans\n"
+"Project-Id-Version: luci-theme-aurora 1.0.0\n"
+
+msgid "Aurora Appearance"
+msgstr "Aurora 外观设置"
+
+msgid "Aurora Layout"
+msgstr "Aurora 布局"
+
+msgid "Customize the visual style, accent palette, and ergonomic enhancements of the Aurora LuCI theme."
+msgstr "自定义 Aurora LuCI 主题的明暗模式、强调色板与全站交互增强选项。"
+
+msgid "Visual & Interaction Settings"
+msgstr "外观与交互选项"
+
+msgid "Color Mode"
+msgstr "明暗模式"
+
+msgid "Choose Light, Dark, or automatically follow your operating system preference."
+msgstr "选择浅色、暗色，或自动跟随操作系统的明暗外观偏好。"
+
+msgid "Follow System (Recommended)"
+msgstr "跟随系统（推荐）"
+
+msgid "Light"
+msgstr "极净浅色"
+
+msgid "Dark"
+msgstr "深邃暗色"
+
+msgid "Accent Color"
+msgstr "全站强调色"
+
+msgid "Select a curated Linear × Apple palette or pick a custom HEX accent color."
+msgstr "选择精选的极简配色方案，或输入自定义 HEX 十六进制色值。"
+
+msgid "Aurora Indigo (#4f6ef7)"
+msgstr "极光靛蓝 (#4f6ef7)"
+
+msgid "Glacier Cyan (#0ea5e9)"
+msgstr "冰川青 (#0ea5e9)"
+
+msgid "Emerald Mint (#10b981)"
+msgstr "翠玉绿 (#10b981)"
+
+msgid "Nebula Violet (#8b5cf6)"
+msgstr "星云紫 (#8b5cf6)"
+
+msgid "Minimal Graphite"
+msgstr "极简石墨"
+
+msgid "Custom HEX Color"
+msgstr "自定义 HEX 颜色"
+
+msgid "Custom Accent HEX"
+msgstr "自定义强调色 HEX"
+
+msgid "6-digit hexadecimal color code, for example #4f6ef7."
+msgstr "6 位十六进制颜色值，例如 #4f6ef7。"
+
+msgid "Please enter a valid 6-digit HEX color such as #4f6ef7."
+msgstr "请输入有效的 6 位十六进制色值，例如 #4f6ef7。"
+
+msgid "Compact Desktop Sidebar"
+msgstr "默认紧凑图标侧栏"
+
+msgid "Collapse the desktop navigation rail to a 68px icon bar by default to maximize workspace width."
+msgstr "在桌面端默认将左侧导航收起为 68px 图标栏，为主内容区留出更宽视野。"
+
+msgid "Global Auto Help Bubbles (?)"
+msgstr "全站自动 ? 帮助气泡"
+
+msgid "Automatically fold plain-text field descriptions across standard LuCI pages into compact circular ? help popovers."
+msgstr "自动把标准 LuCI 页面中的纯文本参数说明收纳为标题旁的圆形 ? 气泡（含链接或告警的说明将自动保留显示）。"
+
+msgid "Quick Jump Command Palette (Ctrl+K)"
+msgstr "快捷命令跳转面板 (Ctrl+K)"
+
+msgid "Enable the Ctrl+K / Cmd+K keyboard shortcut and topbar search button to jump to any LuCI page instantly."
+msgstr "启用 Ctrl+K / Cmd+K 快捷键与顶栏搜索按钮，快速搜索并跳转至任意 LuCI 页面。"
+
+msgid "Login Page Backdrop"
+msgstr "登录页背景风格"
+
+msgid "Pure CSS zero-image background rendered on the authentication screen."
+msgstr "登录页采用零图片纯 CSS 渲染，路由器毫秒级秒开。"
+
+msgid "Aurora Mesh & Fine Grid (Recommended)"
+msgstr "极光微光 + 细网格（推荐）"
+
+msgid "Minimal Architectural Grid"
+msgstr "极简建筑细网格"
+
+msgid "Clean Solid Canvas"
+msgstr "纯色极净画布"
+
+msgid "Main navigation"
+msgstr "主导航菜单"
+
+msgid "Toggle compact sidebar"
+msgstr "切换紧凑侧栏"
+
+msgid "Toggle navigation"
+msgstr "展开或收起导航"
+
+msgid "Toggle light and dark theme"
+msgstr "切换浅色 / 暗色主题"
+
+msgid "Toggle light / dark mode"
+msgstr "切换浅色 / 暗色模式"
+
+msgid "Quick jump"
+msgstr "快捷跳转"
+
+msgid "Quick jump..."
+msgstr "快捷跳转..."
+
+msgid "Quick jump search"
+msgstr "快捷跳转搜索"
+
+msgid "Search pages, settings, or toggle theme..."
+msgstr "搜索任意页面、设置项或切换主题..."
+
+msgid "No matching pages found"
+msgstr "未找到匹配的页面或操作"
+
+msgid "Show help"
+msgstr "查看说明"
+
+msgid "Show or hide password"
+msgstr "显示或隐藏密码"
+
+msgid "Router"
+msgstr "路由器"
+
+msgid "Workflow"
+msgstr "工作流追踪"
+
+msgid "Expand details"
+msgstr "展开详情"
+
+msgid "Collapse"
+msgstr "收起"
+
+msgid "No step selected"
+msgstr "未选择步骤"
+
+msgid "Filter Rules"
+msgstr "筛选规则"
+
+msgid "Include Scope"
+msgstr "保留范围"
+
+msgid "Empty = keep all items"
+msgstr "全空 = 默认保留全部"
+
+msgid "Exclude Blacklist"
+msgstr "排除黑名单"
+
+msgid "No exclusions configured"
+msgstr "未配置排除项"
+
+msgid "Force Include"
+msgstr "豁免保留"
+
+msgid "Overrides exclusions"
+msgstr "可从排除项中捞回"
+
+msgid "Group"
+msgstr "分组"
+
+msgid "Grp"
+msgstr "组"
+
+msgid "Keyword"
+msgstr "关键词"
+
+msgid "Kw"
+msgstr "词"
+
+msgid "Regex"
+msgstr "正则"
+
+msgid "Re"
+msgstr "正则"
+
+msgid "Add group and press Enter..."
+msgstr "输入分组名回车..."
+
+msgid "Add keyword and press Enter..."
+msgstr "输入关键词回车..."
+
+msgid "Add regex pattern..."
+msgstr "输入正则表达式..."
+
+msgid "Exclude group and press Enter..."
+msgstr "排除分组名回车..."
+
+msgid "Exclude keyword and press Enter..."
+msgstr "排除关键词回车..."
+
+msgid "Exclude regex..."
+msgstr "排除正则表达式..."
+
+msgid "Force-include keyword..."
+msgstr "强制保留关键词..."
+
+msgid "Force-include regex..."
+msgstr "强制保留正则..."
+
+msgid "Press Enter to add..."
+msgstr "输入后回车添加..."
+
+msgid "Invalid filter rule"
+msgstr "筛选规则格式无效"
+
+msgid "Configured"
+msgstr "已配置"
+
+msgid "Unfiltered (all matched)"
+msgstr "未限制（保留全部）"
+
+msgid "Clear all"
+msgstr "清空全部"
+
+msgid "Remove"
+msgstr "移除"
+
+msgid "Add"
+msgstr "添加"
+
+msgid "Follow system"
+msgstr "跟随系统"
+
+msgid "Back to top"
+msgstr "回到顶部"
+
+msgid "Navigation"
+msgstr "导航"
+
+msgid "Navigate"
+msgstr "选择"
+
+msgid "Open"
+msgstr "打开"
+
+msgid "Close"
+msgstr "关闭"
+
+msgid "Transmitted bytes"
+msgstr "已发送字节"
+
+msgid "Received bytes"
+msgstr "已接收字节"
+
+msgid "Copy"
+msgstr "复制"
+
+msgid "Copied"
+msgstr "已复制"
+
+msgid "Copy public key"
+msgstr "复制公钥"
+
+msgid "Delete"
+msgstr "删除"
+
+msgid "Delete key"
+msgstr "删除密钥"
+
+msgid "Public key"
+msgstr "公钥详情"
+
+msgid "No items available"
+msgstr "暂无可用项目"
+
+msgid "Details"
+msgstr "详情"
+
+msgid "CPU Load"
+msgstr "CPU 负载"
+
+msgid "Normal"
+msgstr "正常"
+
+msgid "Load average"
+msgstr "平均负载"
+
+msgid "Memory Used"
+msgstr "内存占用"
+
+msgid "Memory"
+msgstr "内存"
+
+msgid "Avail"
+msgstr "可用"
+
+msgid "Cache"
+msgstr "缓存"
+
+msgid "Active Connections"
+msgstr "活动连接"
+
+msgid "Storage"
+msgstr "存储"
+
+msgid "Live conntrack table"
+msgstr "实时连接追踪"
+
+msgid "Storage Space"
+msgstr "存储空间"
+
+msgid "Physical Ports"
+msgstr "物理网口"
+
+msgid "Up"
+msgstr "已连接"
+
+msgid "Active"
+msgstr "活跃"
+
+msgid "Auto-negotiated link telemetry"
+msgstr "全双工自适应检测"
+
+msgid "Online Devices"
+msgstr "在线终端"
+
+msgid "devices"
+msgstr "台设备"
+
+msgid "Online"
+msgstr "在线"
+
+msgid "Uptime"
+msgstr "已稳定运行"
+
+msgid "Kernel"
+msgstr "内核"
+
+msgid "Pick color"
+msgstr "选择颜色"
+
+msgid "Aurora Indigo"
+msgstr "极光靛蓝"
+
+msgid "Glacier Cyan"
+msgstr "冰川青"
+
+msgid "Emerald Mint"
+msgstr "翠玉绿"
+
+msgid "Nebula Violet"
+msgstr "星云紫"
+
+msgid "Custom HEX"
+msgstr "自定义色"
+
+msgid "Standard Sidebar (236px)"
+msgstr "标准侧栏 (236px)"
+
+msgid "Compact Rail (68px)"
+msgstr "紧凑图标栏 (68px)"
+
+msgid "Desktop Sidebar Density"
+msgstr "桌面端侧栏密度"
+
+msgid "Aurora Mesh"
+msgstr "极光渐变网格"
+
+msgid "Fine Grid"
+msgstr "建筑细网格"
+
+msgid "Solid Canvas"
+msgstr "纯净画布"
+
+msgid "Send TX"
+msgstr "发送 TX"
+
+msgid "Recv RX"
+msgstr "接收 RX"
+
+msgid "Running"
+msgstr "运行中"
+
+msgid "Online"
+msgstr "在线"
+
+msgid "Firmware commit"
+msgstr "固件提交"
+
+msgid "CPU Temperature"
+msgstr "CPU 温度"
+
+msgid "Wi-Fi 2.4G Temperature"
+msgstr "Wi-Fi 2.4G 温度"
+
+msgid "Wi-Fi 5G Temperature"
+msgstr "Wi-Fi 5G 温度"
+
+msgid "Wired"
+msgstr "有线"
+
+msgid "Conn"
+msgstr "连接"
+
+msgid "Filter menu..."
+msgstr "筛选菜单…"
+
+msgid "No matching items"
+msgstr "无匹配菜单"

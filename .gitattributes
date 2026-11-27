@@ -1,0 +1,47 @@
+# Enforce Unix LF line endings across all text files so Windows Git
+# (even with core.autocrlf=true) never corrupts OpenWrt Makefiles,
+# shell scripts, ucode templates, or static assets.
+* text=auto eol=lf
+
+# Explicit text rules for OpenWrt packaging & web assets
+Makefile text eol=lf
+*.mk text eol=lf
+*.sh text eol=lf
+*.ut text eol=lf
+*.js text eol=lf
+*.mjs text eol=lf
+*.css text eol=lf
+*.html text eol=lf
+*.json text eol=lf
+*.po text eol=lf
+*.pot text eol=lf
+*.svg text eol=lf
+*.md text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.txt text eol=lf
+.gitattributes text eol=lf
+.gitignore text eol=lf
+LICENSE text eol=lf
+luci-theme-aurora/root/etc/config/* text eol=lf
+luci-theme-aurora/root/etc/uci-defaults/* text eol=lf
+
+# Binary files
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.webp binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.otf binary
+*.gz binary
+*.ipk binary
+*.apk binary
+*.lmo binary
+*.zip binary
+*.tar binary
+*.xz binary
+*.pdf binary

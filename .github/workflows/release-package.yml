@@ -1,0 +1,265 @@
+name: Release Aurora Packages
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      sdk_25_12:
+        description: 'OpenWrt 25.12 SDK release version (builds .apk)'
+        required: false
+        default: '25.12.6'
+        type: string
+      sdk_24_10:
+        description: 'OpenWrt 24.10 SDK release version (builds .ipk)'
+        required: false
+        default: '24.10.8'
+        type: string
+      publish_release:
+        description: 'Publish GitHub Release (requires running on a v* tag ref)'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Run luci-theme-aurora static & contract verification suite
+        run: node luci-theme-aurora/tests/verify_aurora.mjs
+
+      - name: Verify Unix LF line endings across repository
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const path = require("node:path");
+            const skipDirs = new Set([".git", "node_modules", ".agent-work"]);
+            const binaryExts = new Set([".png", ".jpg", ".jpeg", ".gif", ".ico", ".webp", ".woff", ".woff2", ".ttf", ".otf", ".gz", ".ipk", ".apk", ".lmo", ".zip", ".tar", ".xz", ".pdf"]);
+            const bad = [];
+            function walk(dir) {
+              for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+                if (skipDirs.has(e.name)) continue;
+                const full = path.join(dir, e.name);
+                if (e.isDirectory()) walk(full);
+                else if (!binaryExts.has(path.extname(e.name).toLowerCase())) {
+                  if (fs.readFileSync(full).includes(0x0d)) bad.push(full);
+                }
+              }
+            }
+            walk(".");
+            if (bad.length) {
+              console.error("CRLF detected in:", bad.join(", "));
+              process.exit(1);
+            }
+            console.log("All tracked text files use Unix LF line endings.");
+          '
+
+  build:
+    needs: verify
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - series: '25.12'
+            pkg_ext: apk
+            sdk_version: ${{ inputs.sdk_25_12 || '25.12.6' }}
+          - series: '24.10'
+            pkg_ext: ipk
+            sdk_version: ${{ inputs.sdk_24_10 || '24.10.8' }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install OpenWrt SDK host dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential ca-certificates curl file gawk gettext libncurses-dev \
+            libssl-dev python3 rsync swig tar unzip xz-utils zlib1g-dev zstd
+
+      - name: Resolve official OpenWrt SDK metadata
+        id: sdk
+        run: |
+          set -euo pipefail
+          base_url="https://downloads.openwrt.org/releases/${{ matrix.sdk_version }}/targets/x86/64"
+          sums="$(curl -fsSL "${base_url}/sha256sums")"
+          line="$(printf '%s\n' "$sums" | grep -E 'openwrt-sdk-.*\.tar\.(zst|xz)$' | head -n1)"
+          if [ -z "$line" ]; then
+            echo "Failed to resolve SDK tarball from ${base_url}/sha256sums" >&2
+            exit 1
+          fi
+          sha256="${line%% *}"
+          tarball="${line##* }"
+          tarball="${tarball#\*}"
+          dir_name="${tarball%.tar.*}"
+          echo "url=${base_url}/${tarball}" >> "$GITHUB_OUTPUT"
+          echo "sha256=${sha256}" >> "$GITHUB_OUTPUT"
+          echo "tarball=${tarball}" >> "$GITHUB_OUTPUT"
+          echo "dir=${dir_name}" >> "$GITHUB_OUTPUT"
+          echo "Resolved SDK: ${tarball} (${sha256})"
+
+      - name: Cache OpenWrt SDK archive
+        id: cache-sdk
+        uses: actions/cache@v4
+        with:
+          path: /tmp/openwrt-sdk
+          key: openwrt-sdk-${{ matrix.series }}-${{ steps.sdk.outputs.sha256 }}
+
+      - name: Download & verify OpenWrt SDK
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/openwrt-sdk "$HOME/sdk-work"
+          archive="/tmp/openwrt-sdk/${{ steps.sdk.outputs.tarball }}"
+          if [ ! -f "$archive" ]; then
+            curl -fL --retry 3 -o "$archive" "${{ steps.sdk.outputs.url }}"
+          fi
+          echo "${{ steps.sdk.outputs.sha256 }}  ${archive}" | sha256sum -c -
+          case "$archive" in
+            *.tar.zst) tar --zstd -xf "$archive" -C "$HOME/sdk-work" ;;
+            *.tar.xz)  tar -xJf "$archive" -C "$HOME/sdk-work" ;;
+            *)         echo "Unsupported SDK archive format: $archive" >&2; exit 1 ;;
+          esac
+
+      - name: Configure feeds and build luci-theme-aurora (.${{ matrix.pkg_ext }})
+        run: |
+          set -euo pipefail
+          sdk_dir="$HOME/sdk-work/${{ steps.sdk.outputs.dir }}"
+          cd "$sdk_dir"
+          cp feeds.conf.default feeds.conf
+          echo "src-link aurora ${GITHUB_WORKSPACE}" >> feeds.conf
+          ./scripts/feeds update luci aurora
+          ./scripts/feeds install -p luci luci-base
+          ./scripts/feeds install -p aurora luci-theme-aurora
+          cat > .config << 'EOF'
+          CONFIG_ALL=n
+          CONFIG_ALL_KMODS=n
+          CONFIG_ALL_NONSHARED=n
+          CONFIG_SIGNED_PACKAGES=n
+          CONFIG_PACKAGE_luci-theme-aurora=m
+          CONFIG_PACKAGE_luci-i18n-aurora-zh-cn=m
+          EOF
+          make defconfig
+          make package/feeds/aurora/luci-theme-aurora/compile V=s
+
+      - name: Collect & inspect built packages
+        run: |
+          set -euo pipefail
+          sdk_dir="$HOME/sdk-work/${{ steps.sdk.outputs.dir }}"
+          out_dir="${GITHUB_WORKSPACE}/out-${{ matrix.pkg_ext }}"
+          mkdir -p "$out_dir"
+          mapfile -t pkgs < <(find "$sdk_dir/bin/packages" -type f \( -name "luci-theme-aurora*.${{ matrix.pkg_ext }}" -o -name "luci-i18n-aurora-zh-cn*.${{ matrix.pkg_ext }}" \) | sort)
+          if [ "${#pkgs[@]}" -lt 2 ]; then
+            echo "Expected both main theme and zh-cn i18n .${{ matrix.pkg_ext }} packages, found:" >&2
+            printf '  %s\n' "${pkgs[@]:-none}" >&2
+            exit 1
+          fi
+          for p in "${pkgs[@]}"; do
+            [ -s "$p" ] || { echo "Empty package: $p" >&2; exit 1; }
+            cp -f "$p" "$out_dir/"
+          done
+          ls -lh "$out_dir"
+          inspect_root="$(mktemp -d)"
+          trap 'rm -rf "$inspect_root"' EXIT
+          for p in "$out_dir"/*."${{ matrix.pkg_ext }}"; do
+            base="$(basename "$p")"
+            pkg_dir="$inspect_root/${base}.d"
+            mkdir -p "$pkg_dir"
+            if [ "${{ matrix.pkg_ext }}" = "apk" ]; then
+              apk_bin="$sdk_dir/staging_dir/host/bin/apk"
+              [ -x "$apk_bin" ] || { echo "Missing SDK host apk binary: $apk_bin" >&2; exit 1; }
+              "$apk_bin" verify --allow-untrusted "$p"
+              "$apk_bin" extract --allow-untrusted --destination "$pkg_dir" "$p"
+            else
+              outer_dir="$inspect_root/${base}.outer"
+              mkdir -p "$outer_dir"
+              tar -xzf "$p" -C "$outer_dir"
+              [ -f "$outer_dir/data.tar.gz" ] || { echo "Missing data.tar.gz inside $p" >&2; exit 1; }
+              tar -xzf "$outer_dir/data.tar.gz" -C "$pkg_dir"
+            fi
+            if [ -n "$(find "$pkg_dir" \( -path '*/tests/*' -o -name 'verify_aurora.mjs' \) -print -quit)" ]; then
+              echo "Unexpected tests/ file leaked inside package $p" >&2
+              exit 1
+            fi
+            case "$base" in
+              luci-i18n-aurora-zh-cn*)
+                [ -n "$(find "$pkg_dir" -type f -name 'aurora.zh-cn.lmo' -print -quit)" ] || {
+                  echo "Missing compiled aurora.zh-cn.lmo inside $p" >&2
+                  exit 1
+                }
+                ;;
+              luci-theme-aurora*)
+                for req in \
+                  etc/config/aurora \
+                  etc/uci-defaults/30_luci-theme-aurora \
+                  usr/share/ucode/luci/template/themes/aurora/header.ut \
+                  usr/share/ucode/luci/template/themes/aurora/sysauth.ut \
+                  www/luci-static/resources/aurora/ui-kit.js; do
+                  [ -f "$pkg_dir/$req" ] || {
+                    echo "Missing required payload file $req inside $p" >&2
+                    exit 1
+                  }
+                done
+                ;;
+            esac
+          done
+
+      - name: Upload .${{ matrix.pkg_ext }} artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: aurora-${{ matrix.pkg_ext }}
+          path: out-${{ matrix.pkg_ext }}/*.${{ matrix.pkg_ext }}
+          if-no-files-found: error
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download built .apk & .ipk artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist-raw
+
+      - name: Consolidate packages & generate SHA256SUMS
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          find dist-raw -type f \( -name '*.apk' -o -name '*.ipk' \) -exec cp -f {} dist/ \;
+          cd dist
+          ls -1 *.apk *.ipk >/dev/null
+          sha256sum *.apk *.ipk | tee SHA256SUMS
+          sha256sum -c SHA256SUMS
+
+      - name: Upload consolidated release bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: luci-theme-aurora-packages
+          path: dist/*
+          if-no-files-found: error
+
+      - name: Publish GitHub Release on Tag
+        if: startsWith(github.ref, 'refs/tags/v') && (github.event_name == 'push' || inputs.publish_release)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME}"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" dist/*.apk dist/*.ipk dist/SHA256SUMS --clobber
+          else
+            gh release create "$tag" dist/*.apk dist/*.ipk dist/SHA256SUMS \
+              --title "luci-theme-aurora ${tag}" \
+              --generate-notes
+          fi

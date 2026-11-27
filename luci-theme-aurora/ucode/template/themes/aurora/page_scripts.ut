@@ -1,0 +1,35 @@
+{#
+	Aurora — Modern minimal LuCI theme for OpenWrt
+	Copyright (C) 2026 SundayRX
+	SPDX-License-Identifier: Apache-2.0
+-#}
+<script>
+	var luciLocation = {{ ctx.path }};
+</script>
+{% if (!is_login): %}
+<script type="text/javascript">
+	L.require('menu-aurora');
+	var auPage = document.body.dataset.page || '';
+	if (auPage.indexOf('admin-statistics-') === 0)
+		L.require('aurora-graphs');
+	Promise.resolve(L.require('aurora-enhance')).then(function () {
+		var p = document.body.dataset.page || '';
+		if (p === '' || p === 'admin' || p === 'admin-status' || p === 'admin-status-overview')
+			L.require('aurora-overview');
+		else if (p === 'admin-status-realtime' || p.indexOf('admin-status-realtime-') === 0 || p === 'admin-status-channel_analysis')
+			L.require('aurora-graphs');
+		else if (p === 'admin-system-admin-sshkeys')
+			L.require('aurora-sshkeys');
+		else if (p === 'admin-system-aurora')
+			return;
+		else if (p === 'admin-network' || p.indexOf('admin-network-') === 0)
+			L.require('aurora-network');
+		else if (p.indexOf('admin-status-') === 0)
+			L.require('aurora-status');
+		else if (p === 'admin-system' || p.indexOf('admin-system-') === 0)
+			L.require('aurora-system');
+		else if (p === 'admin-services' || p.indexOf('admin-services-') === 0)
+			L.require('aurora-services');
+	});
+</script>
+{% endif %}

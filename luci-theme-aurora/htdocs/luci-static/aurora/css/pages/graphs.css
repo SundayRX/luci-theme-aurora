@@ -1,0 +1,995 @@
+/* Aurora LuCI Theme — Realtime Graphs, Channel Analysis & Statistics — Copyright (C) 2026 SundayRX — Apache-2.0 */
+:where(#modal_overlay) > .modal .au-stat-kv {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
+}
+:where(#modal_overlay) > .modal .au-stat-k {
+	font-size: 0.75rem;
+	font-weight: 600;
+	letter-spacing: .02em;
+	color: var(--au-text-3);
+	line-height: 1.25;
+}
+:where(#modal_overlay) > .modal .au-stat-v {
+	font-family: var(--au-mono);
+	font-size: 0.857rem;
+	font-weight: 620;
+	color: var(--au-text);
+	line-height: 1.35;
+	font-variant-numeric: tabular-nums;
+	overflow-wrap: anywhere;
+}
+:where(#modal_overlay) > .modal .au-stat-pkt {
+	font-size: 0.786rem;
+	font-weight: 450;
+	color: var(--au-text-3);
+}
+[data-page^="admin-status-realtime"] .cbi-section > div:has(> svg) {
+	background: var(--au-surface-2) !important;
+	border: 1px solid var(--au-border) !important;
+	border-radius: 0.714rem;
+	overflow: hidden;
+	direction: ltr;
+	unicode-bidi: isolate;
+}
+[data-page^="admin-status-realtime"] svg line,
+[data-page^="admin-status-realtime"] svg polyline,
+[data-page^="admin-status-realtime"] svg polygon,
+[data-page^="admin-status-realtime"] svg path {
+	vector-effect: non-scaling-stroke;
+}
+[data-page^="admin-status-realtime"] svg :is(#rx, #udp, #rssi) {
+	--au-series: var(--au-chart-1);
+}
+[data-page^="admin-status-realtime"] svg :is(#tx, #tcp, #rate) {
+	--au-series: var(--au-chart-2);
+}
+[data-page^="admin-status-realtime"] svg :is(#load01, #other, #noise) {
+	--au-series: var(--au-chart-3);
+}
+[data-page^="admin-status-realtime"] svg #load05 {
+	--au-series: var(--au-chart-4);
+}
+[data-page^="admin-status-realtime"] svg #load15 {
+	--au-series: var(--au-chart-5);
+}
+[data-page^="admin-status-realtime"] svg :is(#rx, #udp, #rssi, #tx, #tcp, #rate, #load01, #other, #noise, #load05, #load15) {
+	stroke: var(--au-series) !important;
+	fill: var(--au-series) !important;
+	fill-opacity: var(--au-chart-area) !important;
+	stroke-width: 1.8px !important;
+}
+[data-page^="admin-status-realtime"] strong:is([style*="solid blue"], [style*="solid #00f"], [style*="solid #00f"]) {
+	border-bottom-color: var(--au-chart-1) !important;
+}
+[data-page^="admin-status-realtime"] strong:is([style*="solid green"], [style*="solid #008000"]) {
+	border-bottom-color: var(--au-chart-2) !important;
+}
+[data-page^="admin-status-realtime"] strong:is([style*="solid red"], [style*="solid #f00"], [style*="solid #f00"]) {
+	border-bottom-color: var(--au-chart-3) !important;
+}
+[data-page^="admin-status-realtime"] strong:is([style*="solid #f60"], [style*="solid #f60"]) {
+	border-bottom-color: var(--au-chart-4) !important;
+}
+[data-page^="admin-status-realtime"] strong:is([style*="solid #fa0"], [style*="solid #fa0"]) {
+	border-bottom-color: var(--au-chart-5) !important;
+}
+[data-page^="admin-status-realtime"] #view svg text {
+	fill: var(--au-text-2) !important;
+	font-family: var(--au-font) !important;
+	font-variant-numeric: tabular-nums;
+	text-shadow: none !important;
+}
+[data-page^="admin-status-realtime"] #view svg line {
+	stroke: var(--au-border-strong) !important;
+	stroke-width: 1px !important;
+}
+[data-page="admin-status-realtime-connections"] #settings-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.571rem;
+	margin-bottom: 0.857rem;
+}
+[data-page^="admin-status-realtime"] .table.au-rt-stats {
+	table-layout: auto !important;
+	margin-top: 0.857rem;
+	border: 1px solid var(--au-border);
+	border-radius: 0.714rem;
+	background: var(--au-surface-2);
+	overflow: hidden;
+}
+[data-page^="admin-status-realtime"] .table.au-rt-stats .td {
+	padding: 0.643rem 0.857rem;
+	font-family: var(--au-mono);
+	font-size: 0.857rem;
+	color: var(--au-text-2);
+	font-variant-numeric: tabular-nums;
+	vertical-align: middle;
+}
+[data-page^="admin-status-realtime"] .table.au-rt-stats .td:nth-child(odd) {
+	width: 1%;
+	font-family: var(--au-font);
+	color: var(--au-text-3);
+	font-weight: 550;
+	text-align: right !important;
+	padding-right: 0.286rem;
+	white-space: nowrap;
+}
+[data-page^="admin-status-realtime"] .table.au-rt-stats .td:first-child {
+	text-align: left !important;
+	padding-left: 1.143rem;
+	padding-right: 0.571rem;
+	color: var(--au-text);
+	font-weight: 600;
+}
+[data-page^="admin-status-realtime"] .table.au-rt-stats .td:nth-child(even) {
+	text-align: left !important;
+	white-space: nowrap;
+}
+[data-page^="admin-status-realtime"] .table.au-rt-stats .td br {
+	display: none;
+}
+[data-page^="admin-status-realtime"] .table.au-rt-stats .td:first-child strong[style*="border-bottom"] {
+	display: inline-block;
+	padding-bottom: 2px;
+	border-bottom-width: 2.5px !important;
+}
+[data-page^="admin-status-realtime"] .table.au-rt-stats .td:nth-child(2) {
+	font-weight: 650;
+	color: var(--au-text);
+}
+[data-page="admin-status-realtime-connections"] #connections,
+[data-page="admin-status-realtime-connections"] .table:not(.au-rt-stats) {
+	border: 1px solid var(--au-border);
+	border-radius: 0.714rem;
+	overflow: hidden;
+}
+[data-page="admin-status-realtime-connections"] .table:not(.au-rt-stats) .td:nth-child(3),
+[data-page="admin-status-realtime-connections"] .table:not(.au-rt-stats) .td:nth-child(4),
+[data-page="admin-status-realtime-connections"] .table:not(.au-rt-stats) .td:nth-child(5) {
+	font-family: var(--au-mono);
+	font-size: 0.857rem;
+	font-variant-numeric: tabular-nums;
+}
+.au-proto-pill {
+	display: inline-flex;
+	align-items: center;
+	padding: 2px 0.5rem;
+	border-radius: 0.429rem;
+	font-family: var(--au-mono);
+	font-size: 0.786rem;
+	font-weight: 650;
+	letter-spacing: .02em;
+	background: var(--au-surface-2);
+	border: 1px solid var(--au-border-strong);
+	color: var(--au-text-2);
+}
+.au-proto-pill[data-au-proto="tcp"],
+.au-proto-pill[data-au-proto="udp"],
+.au-proto-pill[data-au-proto="ipv6"] {
+	background: color-mix(in srgb, currentColor var(--au-sem-a), transparent);
+	border-color: color-mix(in srgb, currentColor var(--au-sem-b), transparent);
+}
+.au-proto-pill[data-au-proto="tcp"] {
+	color: #4f6ef7;
+}
+.au-proto-pill[data-au-proto="udp"] {
+	color: #0d9488;
+}
+.au-proto-pill[data-au-proto="ipv6"] {
+	color: #0891b2;
+}
+.au-proto-pill[data-au-proto="icmp"] {
+	background: var(--au-warn-bg); border-color: var(--au-warn-bd); color: var(--au-warn);
+}
+:root.au-dark .au-proto-pill[data-au-proto="tcp"] {
+	color: #818cf8;
+}
+:root.au-dark .au-proto-pill[data-au-proto="udp"] {
+	color: #2dd4bf;
+}
+:root.au-dark .au-proto-pill[data-au-proto="ipv6"] {
+	color: #22d3ee;
+}
+[data-page="admin-status-channel_analysis"] #view > div > div:not(.cbi-section) > div:has(> ul.cbi-tabmenu),
+[data-page="admin-status-channel_analysis"] #view .sb-scene.active > div > div:not(.cbi-section):has(> ul.cbi-tabmenu) {
+	background: var(--au-surface);
+	border: 1px solid var(--au-border);
+	border-radius: var(--au-radius-lg);
+	box-shadow: var(--au-shadow-sm), var(--au-inner-hi);
+	padding: 1.286rem 1.429rem;
+}
+[data-page="admin-status-channel_analysis"] [data-tab] > br {
+	display: none;
+}
+[data-page="admin-status-channel_analysis"] [data-tab-title]:not([data-tab-active="true"]) {
+	display: block !important;
+	visibility: hidden;
+	height: 0 !important;
+	overflow: hidden !important;
+	padding: 0 !important;
+	margin: 0 !important;
+	border: 0 !important;
+}
+[data-page="admin-status-channel_analysis"] #channel_graph,
+[data-page="admin-status-channel_analysis"] .cbi-section div:has(> svg),
+[data-page="admin-status-channel_analysis"] [data-tab] > div:has(> svg) {
+	border-radius: 0.786rem;
+	background: #f8fafc !important;
+	border: 1px solid var(--au-border-strong) !important;
+	margin-bottom: 1rem;
+	overflow: hidden;
+}
+:root.au-dark [data-page="admin-status-channel_analysis"] #channel_graph,
+:root.au-dark [data-page="admin-status-channel_analysis"] .cbi-section div:has(> svg),
+:root.au-dark [data-page="admin-status-channel_analysis"] [data-tab] > div:has(> svg) {
+	background: #0c111b !important;
+}
+[data-page="admin-status-channel_analysis"] svg > text {
+	fill: var(--au-text-3) !important;
+	font-family: var(--au-mono) !important;
+	font-size: 0.786rem !important;
+	font-weight: 550;
+	font-variant-numeric: tabular-nums;
+	text-shadow: none !important;
+}
+[data-page="admin-status-channel_analysis"] svg g > text {
+	font-family: var(--au-font) !important;
+	font-size: 0.786rem !important;
+	font-weight: 650;
+	paint-order: stroke;
+	stroke: #f8fafc;
+	stroke-width: 2.6px;
+	stroke-linejoin: round;
+	text-shadow: none !important;
+}
+:root.au-dark [data-page="admin-status-channel_analysis"] svg g > text {
+	stroke: #0c111b;
+}
+[data-page="admin-status-channel_analysis"] svg > line {
+	stroke: var(--au-text-3) !important;
+	stroke-opacity: .36;
+}
+[data-page="admin-status-channel_analysis"] svg > line[style*="stroke-width:.1"] {
+	stroke-width: .0.5rem !important;
+	stroke-opacity: .22;
+}
+[data-page="admin-status-channel_analysis"] svg > line[style*="stroke-dasharray:3"] {
+	stroke-width: .6.071rem !important;
+	stroke-opacity: .34;
+}
+[data-page="admin-status-channel_analysis"] svg > line[style*="stroke-width:.5"] {
+	stroke: var(--au-text-2) !important;
+	stroke-width: 1.5px !important;
+	stroke-opacity: .85;
+}
+[data-page="admin-status-channel_analysis"] svg .stopinvis {
+	stop-color: transparent !important;
+	stop-opacity: 0 !important;
+}
+[data-page="admin-status-channel_analysis"] svg .stopblack {
+	stop-color: #4f6ef7 !important;
+	stop-opacity: .22 !important;
+}
+[data-page="admin-status-channel_analysis"] svg polyline.au-ch-wing {
+	fill-opacity: .12 !important;
+	stroke-width: 1.1px !important;
+	stroke-opacity: .72 !important;
+	vector-effect: non-scaling-stroke;
+}
+[data-page="admin-status-channel_analysis"] svg polyline.au-ch-single {
+	fill-opacity: .20 !important;
+	stroke-width: 1.25px !important;
+	stroke-opacity: .85 !important;
+	vector-effect: non-scaling-stroke;
+}
+:root.au-dark [data-page="admin-status-channel_analysis"] svg polyline.au-ch-wing {
+	fill-opacity: .16 !important;
+	stroke-opacity: .82 !important;
+}
+:root.au-dark [data-page="admin-status-channel_analysis"] svg polyline.au-ch-single {
+	fill-opacity: .24 !important;
+}
+[data-page="admin-status-channel_analysis"] svg line.au-ch-cap {
+	stroke-width: 2.8px !important;
+	stroke-linecap: round;
+	stroke-opacity: .96 !important;
+	vector-effect: non-scaling-stroke;
+}
+[data-page="admin-status-channel_analysis"] svg g > polyline:not([style*="GradientVerticalCenteredBlack"]):not([data-au-ch-main]) {
+	stroke-width: 1.15px !important;
+}
+[data-page="admin-status-channel_analysis"] .table {
+	border: 1px solid var(--au-border);
+	border-radius: 0.714rem;
+	overflow: hidden;
+}
+[data-page="admin-status-channel_analysis"] .table .td:last-child {
+	font-family: var(--au-mono);
+	font-size: 0.857rem;
+	color: var(--au-text-3);
+}
+[data-page="admin-status-channel_analysis"] .table .tr[data-au-ch-local="1"] {
+	background: color-mix(in srgb, var(--au-accent) 7%, var(--au-surface));
+	box-shadow: inset 3px 0 0 0 var(--au-accent);
+}
+[data-page="admin-status-channel_analysis"] svg g > text.au-ch-lbl-muted {
+	opacity: 0;
+	pointer-events: none;
+}
+[data-page="admin-status-channel_analysis"] svg g:hover > text.au-ch-lbl-muted {
+	opacity: 1;
+}
+[data-page="admin-status-channel_analysis"] .table .tr[data-au-ch-local="1"] .td:nth-child(2) {
+	font-weight: 700;
+	color: var(--au-accent);
+}
+.au-ch-dot {
+	display: inline-block;
+	width: 0.571rem;
+	height: 0.571rem;
+	border-radius: 50%;
+	corner-shape: round;
+	margin-right: 0.5rem;
+	vertical-align: middle;
+}
+.au-ch-pill {
+	display: inline-flex;
+	align-items: center;
+	padding: 2px 0.571rem;
+	border-radius: 0.429rem;
+	font-family: var(--au-mono);
+	font-size: 0.821rem;
+	font-weight: 620;
+	font-variant-numeric: tabular-nums;
+	background: var(--au-surface-2);
+	border: 1px solid var(--au-border-strong);
+	color: var(--au-text-2);
+}
+.au-ch-pill[data-au-bw="160"],
+.au-ch-pill[data-au-bw="80"] {
+	background: color-mix(in srgb, currentColor var(--au-sem-a), transparent);
+	border-color: color-mix(in srgb, currentColor var(--au-sem-b), transparent);
+}
+.au-ch-pill[data-au-bw="160"] {
+	color: #7c3aed;
+}
+.au-ch-pill[data-au-bw="80"] {
+	color: #0891b2;
+}
+.au-ch-pill[data-au-bw="40"] {
+	background: var(--au-warn-bg); border-color: var(--au-warn-bd); color: var(--au-warn);
+}
+:root.au-dark .au-ch-pill[data-au-bw="160"] {
+	color: #a78bfa;
+}
+:root.au-dark .au-ch-pill[data-au-bw="80"] {
+	color: #22d3ee;
+}
+[data-page^="admin-status-realtime"] ul.cbi-tabmenu > li > a[data-au-net-tone]::before,
+[data-page="admin-status-channel_analysis"] ul.cbi-tabmenu > li > a[data-au-net-tone]::before {
+	content: "";
+	width: 0.464rem;
+	height: 0.464rem;
+	border-radius: 50%;
+	background: var(--au-net-c);
+	flex-shrink: 0;
+}
+[data-page^="admin-statistics-graphs"] #view > p,
+[data-page^="admin-statistics-graphs"] #view p.controls,
+[data-page^="admin-statistics-graphs"] .cbi-section > p:has(> select) {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.714rem 1rem;
+	padding: 0.857rem 1.143rem;
+	margin: 0 0 1rem;
+	border-radius: var(--au-radius-lg);
+	background: var(--au-surface);
+	border: 1px solid var(--au-border);
+	box-shadow: var(--au-shadow-sm);
+}
+[data-page^="admin-statistics-graphs"] #view p.controls > .nowrap {
+	display: inline-flex;
+	align-items: stretch;
+	gap: 0;
+}
+[data-page^="admin-statistics-graphs"] #view p.controls > .nowrap > select {
+	border-top-right-radius: 0;
+	border-bottom-right-radius: 0;
+	min-height: 2.429rem;
+	height: 2.429rem;
+}
+[data-page^="admin-statistics-graphs"] #view p.controls > .nowrap > .cbi-button {
+	border-top-left-radius: 0;
+	border-bottom-left-radius: 0;
+	border-left-width: 0;
+	min-height: 2.429rem;
+	height: 2.429rem;
+}
+[data-page^="admin-statistics-graphs"] #view hr {
+	display: none;
+}
+[data-page^="admin-statistics-graphs"] #view select {
+	width: auto;
+	min-width: 8.571rem;
+}
+[data-page^="admin-statistics-graphs"] #view :is([data-plugin], [data-tab] .center) {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 1rem;
+	justify-items: stretch;
+}
+[data-page^="admin-statistics-graphs"] .au-stat-span-bar {
+	display: inline-flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 2px;
+	padding: 0.214rem;
+	border-radius: var(--au-radius);
+	background: var(--au-surface-2);
+	border: 1px solid var(--au-border);
+}
+[data-page^="admin-statistics-graphs"] .au-stat-span-btn,
+[data-page^="admin-statistics-graphs"] .au-stat-view-btn {
+	border: 0;
+	background: transparent;
+	color: var(--au-text-3);
+	font: inherit;
+	font-size: 0.821rem;
+	font-weight: 500;
+	padding: 0.321rem 0.679rem;
+	border-radius: calc(var(--au-radius) - 0.143rem);
+	cursor: pointer;
+	transition: background .15s, color .15s, box-shadow .15s;
+}
+[data-page^="admin-statistics-graphs"] .au-stat-span-btn:hover,
+[data-page^="admin-statistics-graphs"] .au-stat-view-btn:hover {
+	color: var(--au-text);
+}
+[data-page^="admin-statistics-graphs"] .au-stat-span-btn.active,
+[data-page^="admin-statistics-graphs"] .au-stat-view-btn.active {
+	background: var(--au-surface);
+	color: var(--au-accent);
+	font-weight: 600;
+	box-shadow: var(--au-shadow-sm);
+}
+[data-page^="admin-statistics-graphs"] .au-stat-view-sw {
+	margin-left: auto;
+	display: inline-flex;
+	align-items: center;
+	gap: 2px;
+	padding: 0.214rem;
+	border-radius: var(--au-radius);
+	background: var(--au-surface-2);
+	border: 1px solid var(--au-border);
+}
+@media (min-width: 1180px) {
+	[data-page^="admin-statistics-graphs"] #view[data-au-stat-cols="2"] :is([data-plugin], [data-tab] .center):has(> .au-stat-card:nth-of-type(2)),
+[data-page^="admin-statistics-graphs"] #view[data-au-stat-cols="2"] :is([data-plugin], [data-tab] .center):has(> img:nth-of-type(2)) {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		align-items: stretch;
+	}
+	[data-page^="admin-statistics-graphs"] #view[data-au-stat-cols="2"] .au-stat-card,
+[data-page^="admin-statistics-graphs"] #view[data-au-stat-cols="2"] :is([data-plugin], [data-tab] .center) > img {
+		max-width: 100%;
+	}
+}
+[data-page^="admin-statistics-graphs"] .au-stat-card {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	max-width: 100%;
+	text-align: left;
+	border-radius: var(--au-radius-lg);
+	border: 1px solid var(--au-border);
+	background: var(--au-surface);
+	overflow: hidden;
+	box-shadow: var(--au-shadow-sm);
+	transition: border-color .16s, box-shadow .16s;
+}
+[data-page^="admin-statistics-graphs"] .au-stat-card.is-legacy {
+	max-width: 78rem;
+}
+[data-page^="admin-statistics-graphs"] #view[data-au-stat-ready="1"] :is([data-plugin], [data-tab] .center, [data-name="graphs"]) > img {
+	display: none;
+}
+[data-page^="admin-statistics-graphs"] .au-stat-load-tag {
+	font-size: 0.786rem;
+	color: var(--au-text-3);
+	font-weight: 500;
+	white-space: nowrap;
+}
+[data-page^="admin-statistics-graphs"] .au-stat-skel {
+	height: 15rem;
+	margin: 0.25rem 0 0.5rem;
+	border-radius: var(--au-radius);
+	background: linear-gradient(105deg, var(--au-surface-2) 30%, var(--au-surface-hover) 48%, var(--au-surface-2) 66%);
+	background-size: 220% 100%;
+	animation: auShimmer 1.35s ease-in-out infinite;
+}
+[data-page^="admin-statistics-graphs"] .au-stat-skel-pill {
+	display: inline-block;
+	height: 1.5rem;
+	width: 7.5rem;
+	border-radius: var(--au-radius-sm);
+	background: linear-gradient(105deg, var(--au-surface) 30%, var(--au-surface-hover) 48%, var(--au-surface) 66%);
+	background-size: 220% 100%;
+	animation: auShimmer 1.35s ease-in-out infinite;
+}
+[data-page^="admin-statistics-graphs"] .au-stat-card.is-refreshing::after {
+	content: "";
+	position: absolute;
+	left: 0;
+	right: 0;
+	top: 0;
+	height: 2px;
+	pointer-events: none;
+	background: linear-gradient(90deg, transparent, var(--au-accent), transparent) 0 0 / 48% 100% no-repeat;
+	animation: auStatusIndet 1.15s ease-in-out infinite;
+}
+[data-page^="admin-statistics-graphs"] .au-stat-card.is-refreshing .au-stat-body {
+	opacity: .82;
+	transition: opacity .15s;
+}
+@keyframes auStatPulse { 50% { opacity: .35; } }
+[data-page^="admin-statistics-graphs"] .au-stat-empty-badge {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.357rem;
+	padding: 0.179rem 0.571rem;
+	border-radius: 999px;
+	font-size: 0.75rem;
+	font-weight: 600;
+	color: var(--au-accent);
+	background: var(--au-accent-soft);
+	white-space: nowrap;
+}
+[data-page^="admin-statistics-graphs"] .au-stat-card.is-empty.is-settled .au-stat-empty-badge {
+	color: var(--au-text-3);
+	background: var(--au-surface-2);
+	border: 1px solid var(--au-border);
+}
+[data-page^="admin-statistics-graphs"] .au-stat-empty-dot {
+	width: 0.429rem;
+	height: 0.429rem;
+	border-radius: 50%;
+	background: currentColor;
+	animation: auStatPulse 1.6s ease-in-out infinite;
+}
+[data-page^="admin-statistics-graphs"] .au-stat-card.is-empty.is-settled .au-stat-empty-dot {
+	animation: none;
+	opacity: .55;
+}
+@media (prefers-reduced-motion: reduce) {
+	[data-page^="admin-statistics-graphs"] .au-stat-empty-dot { animation: none; }
+}
+[data-page^="admin-statistics-graphs"] .au-stat-empty-body {
+	min-height: 14.5rem;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+[data-page^="admin-statistics-graphs"] .au-stat-empty-svg {
+	position: absolute;
+	inset: 0.714rem 1rem 0.5rem;
+	width: calc(100% - 2rem);
+	height: calc(100% - 1.214rem);
+	pointer-events: none;
+	opacity: .72;
+}
+[data-page^="admin-statistics-graphs"] .au-stat-empty-overlay {
+	position: relative;
+	z-index: 1;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	text-align: center;
+	gap: 0.357rem;
+	max-width: 24rem;
+	padding: 0.857rem 1.143rem;
+	border-radius: var(--au-radius);
+	background: color-mix(in srgb, var(--au-surface) 90%, transparent);
+	border: 1px solid var(--au-border);
+}
+[data-page^="admin-statistics-graphs"] .au-stat-empty-title { font-size: 0.893rem; font-weight: 620; color: var(--au-text); }
+[data-page^="admin-statistics-graphs"] .au-stat-empty-desc { font-size: 0.786rem; color: var(--au-text-3); line-height: 1.45; }
+[data-page^="admin-statistics-graphs"] .au-stat-empty-foot { justify-content: flex-end; }
+[data-page^="admin-statistics-graphs"] .au-stat-empty-retry { margin-left: auto; font-weight: 550; }
+[data-page^="admin-statistics-graphs"] .au-stat-empty-retry:hover {
+	border-color: var(--au-accent);
+	color: var(--au-accent);
+	background: var(--au-accent-soft);
+}
+[data-page^="admin-statistics-graphs"] .au-stat-card:hover {
+	border-color: var(--au-border-strong);
+	box-shadow: var(--au-shadow-md);
+}
+[data-page^="admin-statistics-graphs"] .au-stat-hd {
+	display: flex;
+	align-items: center;
+	gap: 0.643rem;
+	padding: 0.786rem 1.071rem;
+	border-bottom: 1px solid var(--au-border);
+	background: var(--au-surface);
+}
+[data-page^="admin-statistics-graphs"] .au-stat-ico {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 1.714rem;
+	height: 1.714rem;
+	border-radius: 0.5rem;
+	background: var(--au-accent-soft);
+	color: var(--au-accent);
+	flex-shrink: 0;
+}
+[data-page^="admin-statistics-graphs"] .au-stat-title-wrap {
+	min-width: 0;
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	gap: 1px;
+}
+[data-page^="admin-statistics-graphs"] .au-stat-title {
+	font-size: 0.964rem;
+	font-weight: 650;
+	color: var(--au-text);
+	line-height: 1.3;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+[data-page^="admin-statistics-graphs"] .au-stat-sub {
+	font-size: 0.786rem;
+	color: var(--au-text-3);
+	font-variant-numeric: tabular-nums;
+}
+[data-page^="admin-statistics-graphs"] .au-stat-acts {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.357rem;
+	flex-shrink: 0;
+}
+[data-page^="admin-statistics-graphs"] .au-stat-act-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 1.929rem;
+	height: 1.929rem;
+	padding: 0;
+	border-radius: var(--au-radius-sm);
+	border: 1px solid var(--au-border);
+	background: var(--au-surface-2);
+	color: var(--au-text-2);
+	cursor: pointer;
+	transition: border-color .15s, color .15s, background .15s;
+}
+[data-page^="admin-statistics-graphs"] .au-stat-act-btn:hover {
+	border-color: var(--au-accent);
+	color: var(--au-accent);
+	background: var(--au-accent-soft);
+}
+[data-page^="admin-statistics-graphs"] .au-stat-img-clip {
+	position: relative;
+	overflow: hidden;
+	background: #fff;
+	cursor: zoom-in;
+}
+[data-page^="admin-statistics-graphs"] #view .au-stat-img-clip > img {
+	display: block;
+	width: calc(100% + 4px);
+	max-width: none;
+	height: auto;
+	margin: -2px;
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	background: #fff;
+	box-shadow: none;
+	filter: brightness(1.03) contrast(1.08) saturate(1.06);
+}
+[data-page^="admin-statistics-graphs"] .au-stat-body {
+	position: relative;
+	padding: 0.714rem 1rem 0.286rem;
+	background: var(--au-surface);
+	user-select: none;
+}
+[data-page^="admin-statistics-graphs"] .au-stat-plot {
+	display: block;
+	width: 100%;
+	height: auto;
+	overflow: visible;
+	cursor: crosshair;
+}
+[data-page^="admin-statistics-graphs"] .au-stat-gridline {
+	stroke: var(--au-border);
+	stroke-dasharray: 3 4;
+	stroke-width: 1;
+}
+[data-page^="admin-statistics-graphs"] .au-stat-zeroline {
+	stroke: var(--au-border-strong);
+	stroke-dasharray: none;
+	stroke-width: 1.25;
+}
+[data-page^="admin-statistics-graphs"] .au-stat-axis-lbl {
+	fill: var(--au-text-3);
+	font-size: 11px;
+	font-family: var(--au-font);
+	font-variant-numeric: tabular-nums;
+}
+[data-page^="admin-statistics-graphs"] .au-stat-xhair {
+	stroke: var(--au-accent);
+	stroke-width: 1.25;
+	stroke-dasharray: 3 3;
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity .1s;
+}
+[data-page^="admin-statistics-graphs"] .au-stat-xhair.on {
+	opacity: .85;
+}
+[data-page^="admin-statistics-graphs"] .au-stat-tip {
+	position: absolute;
+	top: 0.5rem;
+	min-width: 13.5rem;
+	max-width: 19rem;
+	padding: 0.571rem 0.786rem;
+	border-radius: var(--au-radius);
+	border: 1px solid var(--au-border-strong);
+	background: var(--au-topbar-bg);
+	backdrop-filter: blur(10px);
+	-webkit-backdrop-filter: blur(10px);
+	box-shadow: var(--au-shadow-pop);
+	font-size: 0.821rem;
+	color: var(--au-text);
+	pointer-events: none;
+	z-index: 5;
+	opacity: 0;
+	transition: opacity .1s;
+}
+[data-page^="admin-statistics-graphs"] .au-stat-tip.on {
+	opacity: 1;
+}
+[data-page^="admin-statistics-graphs"] .au-stat-tip-time {
+	font-weight: 650;
+	font-size: 0.786rem;
+	color: var(--au-text-3);
+	margin-bottom: 0.357rem;
+	font-variant-numeric: tabular-nums;
+}
+[data-page^="admin-statistics-graphs"] .au-stat-tip-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.714rem;
+	line-height: 1.5;
+	font-variant-numeric: tabular-nums;
+}
+[data-page^="admin-statistics-graphs"] .au-stat-tip-k {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.357rem;
+	color: var(--au-text-2);
+}
+[data-page^="admin-statistics-graphs"] .au-stat-dot {
+	width: 0.5rem;
+	height: 0.5rem;
+	border-radius: 50%;
+	flex-shrink: 0;
+}
+[data-page^="admin-statistics-graphs"] .au-stat-legend {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.429rem 0.643rem;
+	padding: 0.571rem 1.071rem 0.857rem;
+	border-top: 1px solid var(--au-border);
+	background: var(--au-surface-2);
+}
+[data-page^="admin-statistics-graphs"] .au-stat-leg-item {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.429rem;
+	padding: 0.25rem 0.571rem;
+	border-radius: var(--au-radius-sm);
+	border: 1px solid var(--au-border);
+	background: var(--au-surface);
+	font: inherit;
+	font-size: 0.786rem;
+	color: var(--au-text-2);
+	cursor: pointer;
+	font-variant-numeric: tabular-nums;
+	transition: opacity .15s, border-color .15s;
+}
+[data-page^="admin-statistics-graphs"] .au-stat-leg-item:hover {
+	border-color: var(--au-border-strong);
+	color: var(--au-text);
+}
+[data-page^="admin-statistics-graphs"] .au-stat-leg-item.is-off {
+	opacity: .42;
+	text-decoration: line-through;
+}
+[data-page^="admin-statistics-graphs"] .au-stat-leg-name {
+	font-weight: 600;
+	color: var(--au-text);
+}
+[data-page^="admin-statistics-graphs"] .au-stat-leg-stat {
+	color: var(--au-text-3);
+}
+[data-page^="admin-statistics-graphs"] #view img:not(.au-stat-card img):not([hidden]) {
+	display: block;
+	width: 100%;
+	max-width: 78rem;
+	height: auto;
+	border-radius: var(--au-radius-lg);
+	border: 1px solid var(--au-border);
+	background: var(--au-surface);
+	padding: 0;
+	margin: 0;
+	box-shadow: var(--au-shadow-sm);
+	transition: border-color .16s, box-shadow .16s;
+}
+:root.au-dark [data-page^="admin-statistics-graphs"] .au-stat-card.is-legacy .au-stat-img-clip {
+	background: #141923;
+}
+:root.au-dark [data-page^="admin-statistics"] img[src*="rrd"],
+:root.au-dark [data-page^="admin-statistics-graphs"] #view .au-stat-img-clip > img,
+:root.au-dark #au-stat-lb .au-stat-lb-img {
+	filter: invert(.9) hue-rotate(180deg) contrast(1.04) brightness(1.02);
+	background: #fff;
+}
+#au-stat-lb {
+	position: fixed;
+	inset: 0;
+	z-index: 950;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 2rem;
+	background: rgba(11, 14, 20, .82);
+	backdrop-filter: blur(6px);
+	cursor: zoom-out;
+}
+#au-stat-lb[hidden] {
+	display: none;
+}
+#au-stat-lb .au-stat-lb-box {
+	width: min(94vw, 92rem);
+	max-height: 90vh;
+	border-radius: var(--au-radius-lg);
+	border: 1px solid var(--au-border-strong);
+	background: var(--au-surface);
+	box-shadow: var(--au-shadow-pop);
+	overflow: auto;
+	cursor: default;
+}
+#au-stat-lb .au-stat-lb-img {
+	display: block;
+	width: 100%;
+	height: auto;
+}
+#au-stat-lb .au-stat-card {
+	border: 0;
+	border-radius: 0;
+	box-shadow: none;
+	max-width: 100%;
+}
+[data-page="admin-status-channel_analysis"] .cbi-section > p:has(> button, > .btn) {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	gap: 0.714rem 1rem;
+	margin: 0 0 0.857rem;
+}
+[data-page="admin-status-channel_analysis"] .cbi-section > p:has(> button, > .btn) > span:first-child {
+	display: flex;
+	align-items: center;
+	flex: 1 1 12rem;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+[data-page="admin-status-channel_analysis"] .cbi-section > p:has(> button, > .btn) > :is(button, .btn) {
+	margin-inline-start: auto;
+	flex-shrink: 0;
+}
+[data-page^="admin-statistics-collectd"] .table {
+	border: 1px solid var(--au-border);
+	border-radius: 0.714rem;
+	overflow: hidden;
+}
+[data-page^="admin-statistics-graphs"] #view p.controls > .nowrap > .cbi-button-apply {
+	background: var(--au-surface);
+	border-color: var(--au-border-strong);
+	color: var(--au-text);
+}
+[data-page^="admin-statistics-graphs"] #view p.controls > .nowrap > .cbi-button-apply:hover {
+	background: var(--au-surface-hover);
+	border-color: var(--au-border-strong);
+	color: var(--au-text);
+}
+@media (max-width: 640px) {
+	[data-page^="admin-statistics-graphs"] #view p.controls {
+		padding: 0.857rem;
+		gap: 0.571rem;
+	}
+	[data-page^="admin-statistics-graphs"] #view p.controls > .nowrap {
+		width: 100%;
+	}
+	[data-page^="admin-statistics-graphs"] #view p.controls > .nowrap > select {
+		flex: 1 1 auto;
+		min-width: 0;
+	}
+	[data-page^="admin-statistics-graphs"] #view p.controls > .nowrap > .cbi-button {
+		flex-shrink: 0;
+	}
+	[data-page^="admin-status-realtime"] .table.au-rt-stats {
+		display: flex;
+		flex-direction: column;
+		gap: 0.571rem;
+		background: transparent;
+		border: 0;
+		border-radius: 0;
+		overflow: visible;
+	}
+	[data-page^="admin-status-realtime"] .table.au-rt-stats > tbody {
+		display: contents;
+	}
+	[data-page^="admin-status-realtime"] .table.au-rt-stats .tr {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr);
+		align-items: stretch;
+		gap: 0.286rem 0;
+		padding: 0.714rem 0.929rem;
+		border-radius: 0.714rem;
+		background: var(--au-surface-2);
+		border: 1px solid var(--au-border);
+	}
+	[data-page^="admin-status-realtime"] .table.au-rt-stats .td {
+		padding: 2px 0;
+		border: 0;
+		font-size: 0.857rem;
+	}
+	[data-page^="admin-status-realtime"] .table.au-rt-stats .td:nth-child(odd) {
+		width: auto;
+		text-align: left !important;
+		padding-left: 0;
+		padding-right: 0.714rem;
+	}
+	[data-page^="admin-status-realtime"] .table.au-rt-stats .td:nth-child(even) {
+		text-align: right !important;
+		white-space: normal;
+	}
+	[data-page^="admin-status-realtime"] .table.au-rt-stats .td:nth-child(1),
+[data-page^="admin-status-realtime"] .table.au-rt-stats .td:nth-child(2) {
+		padding-bottom: 0.429rem;
+		margin-bottom: 2px;
+		border-bottom: 1px solid var(--au-border);
+	}
+	[data-page="admin-status-channel_analysis"] [data-tab-title] > .table .tr:not(.table-titles):not(.placeholder) {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 0.429rem 0.714rem;
+	}
+	[data-page="admin-status-channel_analysis"] [data-tab-title] > .table .tr:not(.table-titles):not(.placeholder) > .td:nth-child(2) {
+		order: -1;
+		grid-column: 1 / -1;
+		min-width: 0;
+		overflow-wrap: anywhere;
+		padding-bottom: 0.429rem;
+		border-bottom: 1px solid var(--au-border);
+	}
+	[data-page="admin-status-channel_analysis"] [data-tab-title] > .table .tr:not(.table-titles):not(.placeholder) > .td:nth-child(6) {
+		grid-column: 1 / -1;
+	}
+	[data-page="admin-status-channel_analysis"] .table .td[data-au-rssi] {
+		border-radius: 0.5rem;
+		padding: 0.286rem 0.571rem !important;
+		border: 1px solid transparent;
+	}
+}
