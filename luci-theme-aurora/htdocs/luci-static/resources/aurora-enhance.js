@@ -1280,7 +1280,11 @@ function enhanceStatusModal(modal) {
 	}
 }
 function syncZones(scope) {
-	syncZones(scope);
+	var zones = scope.querySelectorAll('.zonebadge');
+	for (var z = 0; z < zones.length; z++) {
+		var zb = zones[z], zt = zoneLabelText(zb);
+		sa(zb, 'data-au-net-tone', isEmptyZone(zb, zt) ? 'muted' : resolveNetIdentity(zt.split(/[:\s]/)[0]).tone);
+	}
 }
 function enhanceQrModal(modal) {
 	if (!modal || modal.classList.contains('cbi-modal') || modal.classList.contains('alert-message') || modal.classList.contains('au-qr-modal'))
@@ -1704,8 +1708,11 @@ function enhanceGenericPageStatus(root) {
 			pSec.classList.add('au-svc-kv-sec');
 			var nx = pSec.nextElementSibling;
 			while (nx && nx.getAttribute('data-au-hidden-sec') === '1') nx = nx.nextElementSibling;
-			if (nx && nx.classList.contains('cbi-section') && !nx.querySelector('.table, ul.cbi-tabmenu, textarea, .cbi-dynlist') && nx.querySelectorAll('.cbi-section-node > .cbi-value:not(.hidden)').length >= 2 && nx.querySelectorAll('.cbi-section-node > .cbi-value:not(.hidden)').length <= 6)
-				nx.classList.add('au-svc-cfg-deck');
+			if (nx && nx.classList.contains('cbi-section') && !nx.querySelector('.table, ul.cbi-tabmenu, textarea, .cbi-dynlist')) {
+				var vals = nx.querySelectorAll('.cbi-section-node > .cbi-value:not(.hidden)');
+				if (vals.length >= 2 && vals.length <= 6)
+					nx.classList.add('au-svc-cfg-deck');
+			}
 		}
 	}
 	var mapPs = scope.querySelectorAll('.cbi-map > p');
@@ -1792,7 +1799,8 @@ return baseclass.extend({
 	setThemeMenuOpen: function (open) {
 		var menu = document.getElementById('au-theme-menu'), btn = document.getElementById('au-theme-toggle');
 		if (!menu || !btn) return;
-		menu.hidden = !(this._themeMenuOpen = !!open);
+		this._themeMenuOpen = !!open;
+		menu.hidden = !this._themeMenuOpen;
 		sa(btn, 'aria-expanded', this._themeMenuOpen ? 'true' : 'false');
 	},
 	bindThemePicker: function () {

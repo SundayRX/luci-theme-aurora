@@ -2511,12 +2511,16 @@
                     interfaces: { name: 'network', title: '接口' },
                     wireless: { name: 'wireless', title: '无线' },
                     dhcp: { name: 'dhcp', title: 'DHCP/DNS' },
-                    firewall: { name: 'firewall', title: '防火墙' }
+                    firewall: { name: 'firewall', title: '防火墙' },
+                    wan_iptv_wizard: { name: 'wan_iptv_wizard', title: 'Modem Pairing Wizard' },
+                    pon: { name: 'pon', title: 'PON Optical' }
                   }},
                   services: { name: 'services', title: '服务', children: {
                     uikit: { name: 'uikit_demo', title: 'UI-Kit 演示' },
                     ttyd: { name: 'ttyd', title: '终端' },
-                    nlbw: { name: 'nlbw', title: '带宽监控' }
+                    nlbw: { name: 'nlbw', title: '带宽监控' },
+                    rtp2httpd: { name: 'rtp2httpd', title: 'RTP2HTTPD' },
+                    udpxy: { name: 'udpxy', title: 'UDPXY' }
                   }},
                   statistics: { name: 'statistics', title: '统计', children: { graphs: { name: 'graph', title: '图表' } } },
                   logout: { name: 'logout', title: '退出登录' }
@@ -2920,6 +2924,7 @@
       document.getElementById('btn-toast-demo').addEventListener('click', function () {
         UIKit.showToast('配置已保存并应用', 'ok');
       });
+      window.__sandboxBootDone = true;
     })();
   </script>
 </body>

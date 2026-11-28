@@ -2,7 +2,7 @@
 
 **Aurora** 是一套面向 **OpenWrt 23.05 / 24.10 / 25.12+（`ucode` LuCI）** 的现代极简主题与共享插件 UI 组件库，融合 **Linear × Apple Settings** 视觉语言，追求极致通透、极简轻量、零外部依赖与完全通用解耦架构。
 
-> A modern, ultra-lightweight OpenWrt LuCI (`ucode`) theme and decoupled shared plugin UI component library (`aurora/ui-kit`) inspired by **Linear × Apple Settings** — zero external CDN, zero build chain, ~63.6 KiB per-page gzipped core load (~164.7 KiB theme-only / ~190.7 KiB full package incl. 24-API `aurora/ui-kit` v3; APK/firmware footprint measured separately).
+> A modern, lightweight OpenWrt LuCI (`ucode`) theme and decoupled shared plugin UI component library (`aurora/ui-kit`) inspired by **Linear × Apple Settings** — zero external CDN, zero build chain, on-demand route scripts, and full OpenWrt 23.05 / 24.10 / 25.12+ compatibility.
 
 ---
 
@@ -10,7 +10,7 @@
 
 ### 核心模块一：全站 LuCI 现代主题引擎（Theme Engine）
 
-- **极致轻量与路由器低开销**：单包一体化 `luci-theme-aurora`（`v1.7.0`），仅依赖 `+luci-base`，零外部 CDN、零图片背景（纯 CSS 0 KB 极光网格/纯色登录页）、零后台守护进程与额外 RPC 轮询；静态资源逐文件 gzip 汇总：单页核心资源 **~63.6 KiB**（最重单页路由 **~87.0 KiB**、纯主题全部资源 **~164.7 KiB**、含 24-API `aurora/ui-kit` v3 全包共 **~190.7 KiB**，APK 与固件占用另行测量），概览/图表/原生页增强/SSH 密钥脚本均按页面按需加载。
+- **极致轻量与路由器低开销**：单包一体化 `luci-theme-aurora`（`v1.7.0`），仅依赖 `+luci-base`，零外部 CDN、零图片背景（纯 CSS 0 KB 极光网格/纯色登录页）、零后台守护进程与额外 RPC 轮询，概览/图表/原生页增强/SSH 密钥脚本均按页面按需加载。
 - **零首屏闪烁（Zero-FOUC）明暗双色与 60fps 微动效**：
   - 浅色画布 `#f6f7f9` / 卡片 `#ffffff`；深邃石板暗色 `#0b0e14` / 侧栏 `#0e121a` / 卡片 `#131823` / 次级层 `#181f2e`。
   - 5 套精选强调色（`indigo` / `cyan` / `emerald` / `violet` / `graphite`）+ 自定义 6 位 HEX 强调色；数据指标统一 `tabular-nums`；基于浏览器端原生 `color-mix()` 实现零路由器 CPU 计算的色彩派生；全部微动效严格遵循 `prefers-reduced-motion`。
@@ -39,7 +39,7 @@
 - **完全通用与认证契约兼容**：
   - 严禁硬编码特定机型、网口名或私人业务插件；机型与主机名通过 `ubus.call('system', 'board')` 动态读取。
   - `sysauth.ut` 完整保留 OpenWrt 25.12 LuCI 认证契约（`auth_plugin`、`auth_message`、`auth_fields`、`auth_html`、`auth_assets`）。
-- **内置外观配置页与完整中文本地化**：提供「系统 → Aurora 外观」（`/etc/config/aurora`，`conffiles` 持久化保护）与 136/136（100%）简体中文翻译覆盖。
+- **内置外观配置页与完整中文本地化**：提供「系统 → Aurora 外观」（`/etc/config/aurora`，`conffiles` 持久化保护）与 100% 简体中文翻译覆盖。
 
 ### 核心模块二：内置共享插件组件库（`aurora/ui-kit` v3）
 

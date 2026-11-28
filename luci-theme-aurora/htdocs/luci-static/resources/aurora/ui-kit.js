@@ -1714,7 +1714,7 @@ return baseclass.extend({
 			appendContent(heading, opts.title);
 
 		var modalArgs = [ heading, [ state.shell ], 'au-ui-kit', 'au-qr-modal' ];
-		(Array.isArray(opts.className) ? opts.className : [ opts.className ]).join(' ').trim().split(/\s+/).forEach(function (cls) {
+		(Array.isArray(opts.className) ? opts.className : (opts.className ? [ opts.className ] : [])).join(' ').trim().split(/\s+/).forEach(function (cls) {
 			if (cls && modalArgs.indexOf(cls) < 0) modalArgs.push(cls);
 		});
 		state.dialog = ui.showModal.apply(ui, modalArgs);

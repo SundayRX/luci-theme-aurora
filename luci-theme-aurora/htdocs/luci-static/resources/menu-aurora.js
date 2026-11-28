@@ -37,6 +37,7 @@ var ICON_PATHS = {
 	proxy: '<path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z"/>',
 	media: '<rect x="3" y="4.5" width="18" height="12.5" rx="2"/><path d="M8 20h8M12 17v3M10.5 8.8l4 2-4 2z"/>',
 	media_sync: '<path d="M10 14.5H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4M5.5 18h4M7.5 14.5V18M9.3 7l3.8 2-3.8 2z"/><path d="M21 19.5a4.3 4.3 0 1 1 .2-4.6M21.8 11.8v3.4h-3.4"/>',
+	stream: '<rect x="3" y="4.5" width="18" height="12.5" rx="2"/><path d="M8 20h8M12 17v3M10.5 8.8l4 2-4 2z"/>',
 	bandwidth: '<path d="M7 20V4M3 8l4-4 4 4m6-4v16m-4-4 4 4 4-4"/>',
 	game: '<rect x="2" y="6" width="20" height="12" rx="4"/><path d="M6 12h4M8 10v4"/><circle cx="15.5" cy="11" r=".8"/><circle cx="17.5" cy="13" r=".8"/>',
 	timer: '<path d="M5 2h14M5 22h14M7 2v4a5 5 0 0 0 10 0V2M7 22v-4a5 5 0 0 1 10 0v4"/>',
@@ -77,8 +78,12 @@ function resolveIcon(name, fallbackKey, title, isSub) {
 	if (ICON_PATHS[k]) return ICON_PATHS[k];
 	if (ICON_ALIAS[k]) return ICON_PATHS[ICON_ALIAS[k]];
 	var s = k + ' ' + String(title || '').toLowerCase();
-	for (var i = 0; i < ICON_RULES.length; i++)
-		if (ICON_RULES[i][1].test(s)) return ICON_PATHS[ICON_RULES[i][0]];
+	for (var i = 0; i < ICON_RULES.length; i++) {
+		if (ICON_RULES[i][1].test(s)) {
+			var rk = ICON_RULES[i][0];
+			return ICON_PATHS[rk] || ICON_PATHS[ICON_ALIAS[rk]] || ICON_PATHS.item;
+		}
+	}
 	return isSub ? ICON_PATHS.item : (ICON_PATHS[ICON_ALIAS[fallbackKey] || fallbackKey] || ICON_PATHS.item);
 }
 var SEARCH_SVG = '<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>';
@@ -864,15 +869,45 @@ return baseclass.extend({
 			try { sessionStorage.setItem('aurora.mode', mode); } catch (e) {}
 		};
 		var quickActions = [
-			['Light', '<circle cx="12" cy="12" r="5"/><path d="M12 1v2m0 18v2M4.2 4.2l1.4 1.4m12.8 12.8 1.4 1.4M1 12h2m18 0h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"/>', 'light mode theme 浅色 亮色 日间 主题', 'light'],
-			['Dark', '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>', 'dark mode theme 暗色 深色 夜间 主题', 'dark'],
-			['Follow system', '<rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>', 'auto system theme 跟随系统 自动 主题', 'auto']
-		].map(function (t) {
-			return { title: _(t[0]), pathLabel: _('Aurora Appearance'), icon: t[1], search: t[2], action: function () { setThemeMode(t[3]); } };
-		}).concat([
-			{ title: _('Toggle compact sidebar'), pathLabel: _('Aurora Layout'), icon: '<rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/>', search: 'sidebar compact collapse 侧栏 折叠 紧凑', action: function () { var b = document.getElementById('au-sidebar-collapse'); if (b) b.click(); } },
-			{ title: _('Back to top'), pathLabel: _('Navigation'), icon: '<polyline points="18 15 12 9 6 15"/>', search: 'top scroll up 回到顶部 置顶', action: function () { window.scrollTo({ top: 0, behavior: 'smooth' }); } }
-		]);
+			{
+				title: _('Light'),
+				pathLabel: _('Aurora Appearance'),
+				icon: '<circle cx="12" cy="12" r="5"/><path d="M12 1v2m0 18v2M4.2 4.2l1.4 1.4m12.8 12.8 1.4 1.4M1 12h2m18 0h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"/>',
+				search: 'light mode theme 浅色 亮色 日间 主题',
+				action: function () { setThemeMode('light'); }
+			},
+			{
+				title: _('Dark'),
+				pathLabel: _('Aurora Appearance'),
+				icon: '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>',
+				search: 'dark mode theme 暗色 深色 夜间 主题',
+				action: function () { setThemeMode('dark'); }
+			},
+			{
+				title: _('Follow system'),
+				pathLabel: _('Aurora Appearance'),
+				icon: '<rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>',
+				search: 'auto system theme 跟随系统 自动 主题',
+				action: function () { setThemeMode('auto'); }
+			},
+			{
+				title: _('Toggle compact sidebar'),
+				pathLabel: _('Aurora Layout'),
+				icon: '<rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/>',
+				search: 'sidebar compact collapse 侧栏 折叠 紧凑',
+				action: function () {
+					var btn = document.getElementById('au-sidebar-collapse');
+					if (btn) btn.click();
+				}
+			},
+			{
+				title: _('Back to top'),
+				pathLabel: _('Navigation'),
+				icon: '<polyline points="18 15 12 9 6 15"/>',
+				search: 'top scroll up 回到顶部 置顶',
+				action: function () { window.scrollTo({ top: 0, behavior: 'smooth' }); }
+			}
+		];
 		var pool = this._cmdEntries.concat(quickActions);
 		this._cmdFiltered = pool.filter(function (entry) {
 			return !q || entry.search.indexOf(q) !== -1;
