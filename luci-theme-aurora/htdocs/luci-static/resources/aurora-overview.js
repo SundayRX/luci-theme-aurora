@@ -496,7 +496,7 @@ function updateHeroBento(view, sectionMap, clientStats) {
 	for (var c = 0; c < cards.length; c++)
 		grid.appendChild(cards[c]);
 }
-function extractPortNetworks(box) {
+function extractPortNetworks(box, portName) {
 	var out = [], seen = {};
 	if (!box) return out;
 	var tip = box.querySelector(':scope > .ifacebox-head.cbi-tooltip-container .cbi-tooltip');
@@ -508,7 +508,7 @@ function extractPortNetworks(box) {
 		for (var c = 0; c < ib.childNodes.length; c++) {
 			var nd = ib.childNodes[c];
 			if (nd.nodeType === 3) raw += nd.nodeValue || '';
-			else if (nd.nodeType === 1 && !nd.classList.contains('zonebadge') && !nd.classList.contains('au-dev-ico') && !nd.classList.contains('cbi-tooltip')) {
+			else if (nd.nodeType === 1 && !nd.classList.contains('zonebadge') && !nd.classList.contains('au-dev-ico') && !nd.classList.contains('au-port-tip-dev') && !nd.classList.contains('cbi-tooltip')) {
 				raw += nd.textContent || '';
 			}
 		}
@@ -522,8 +522,10 @@ function extractPortNetworks(box) {
 		var zMatch = zTitle.match(/[:：\s]+([a-z0-9_-]+)\s*$/i);
 		var zName = zMatch ? zMatch[1] : '';
 		var img = ib.querySelector('img');
+		var imgSrc = img ? (img.getAttribute('src') || '') : '';
 		var devTitle = img ? (img.getAttribute('title') || '').trim() : '';
-		var isVirtual = /_(?:4|6)$/i.test(name);
+		var devShort = extractDevShortName(devTitle);
+		var isVirtual = /_(?:4|6)$/i.test(name) || /(?:^|[^a-z])alias|别名|"@/i.test(devTitle) || /alias/i.test(imgSrc);
 		var isV6 = /wan[_-]?6|ipv6/i.test(name);
 		var tone = resolveOverviewNetTone(isV6, name, '', zName);
 		var icon = resolveLogicalIfaceIcon(name, isVirtual);
@@ -537,10 +539,242 @@ function extractPortNetworks(box) {
 			tone: tone,
 			icon: icon,
 			isVirtual: isVirtual,
-			tooltip: tipParts.join(' · ')
+			devTitle: devTitle,
+			devShort: devShort,
+			tooltip: tipParts.join(' · '),
+			el: ib,
+			idx: out.length
+		});
+	}
+	if (out.length > 1) {
+		out.sort(function (a, b) {
+			return (portNetRank(a, portName) - portNetRank(b, portName)) || (a.idx - b.idx);
 		});
 	}
 	return out;
+}
+function extractDevShortName(devTitle) {
+	var raw = String(devTitle || '').trim();
+	if (!raw) return '';
+	var qm = raw.match(/["“]([^"”]+)["”]/);
+	if (qm && qm[1]) return qm[1].trim();
+	var pm = raw.match(/\(([^()]+)\)\s*$/);
+	if (pm && pm[1]) return pm[1].trim();
+	var cm = raw.match(/[:：]\s*([^\s:：]+)\s*$/);
+	if (cm && cm[1]) return cm[1].trim();
+	return raw.length <= 24 ? raw : '';
+}
+function portNetRank(net, portName) {
+	var low = String(net && net.name || '').trim().toLowerCase();
+	var portLow = String(portName || '').trim().toLowerCase();
+	if (low === 'wan') return 0;
+	if (portLow && low === portLow && !/^(lo|loopback)$/i.test(low)) return 2;
+	if (/^(?:wan0|wan4)$/i.test(low)) return 4;
+	if (/^(?:wan[1-57-9]\d*|wan[_-]4|pppoe-wan|wwan)/i.test(low)) return 10;
+	if (/^wan[_-]?6$/i.test(low)) return 20;
+	if (/wan.*6|ipv6|_6$/i.test(low)) return 25;
+	if (/iptv|\btv\b|media/i.test(low)) return 30;
+	if (OV_OPT_RE.test(low)) return 35;
+	if (low === 'lan' || /^br-lan$/i.test(low)) return 40;
+	if (/^lan\d+$/i.test(low)) return 42;
+	if (/\blan\b/i.test(low)) return 45;
+	if (/vpn|wg|wireguard|tailscale|\btun\d*|\btap\d*/i.test(low)) return 50;
+	if (/guest|访客|iot|smart/i.test(low)) return 60;
+	if (MODEM_RE.test(low)) return 70;
+	if (/^(?:lo|loopback)$/i.test(low)) return 90;
+	return 65;
+}
+function enhancePortTooltip(box, nets) {
+	if (!box || !nets || !nets.length) return;
+	var tip = box.querySelector(':scope > .ifacebox-head.cbi-tooltip-container .cbi-tooltip');
+	if (!tip) return;
+	tip.classList.add('au-port-net-tip');
+	var curBadges = tip.querySelectorAll(':scope > .ifacebadge');
+	var orderMismatch = curBadges.length !== nets.length;
+	if (!orderMismatch) {
+		for (var bi = 0; bi < nets.length; bi++) {
+			if (curBadges[bi] !== nets[bi].el) {
+				orderMismatch = true;
+				break;
+			}
+		}
+	}
+	if (orderMismatch) {
+		for (var ri = 0; ri < nets.length; ri++) {
+			if (nets[ri].el && nets[ri].el.parentNode === tip) {
+				tip.appendChild(nets[ri].el);
+			}
+		}
+	}
+	for (var i = 0; i < nets.length; i++) {
+		var n = nets[i];
+		var badge = n.el;
+		if (!badge) continue;
+		sa(badge, 'data-au-net-tone', n.tone);
+		var devTag = badge.querySelector(':scope > .au-port-tip-dev');
+		if (n.devShort) {
+			for (var c = 0; c < badge.childNodes.length; c++) {
+				var nd = badge.childNodes[c];
+				if (nd.nodeType === 3 && /[:：]\s*$/.test(nd.nodeValue || '')) {
+					var trimmed = nd.nodeValue.replace(/[:：]\s*$/, '');
+					if (nd.nodeValue !== trimmed) nd.nodeValue = trimmed;
+				}
+			}
+			if (!devTag) {
+				devTag = mk('span', 'au-port-tip-dev');
+				badge.appendChild(devTag);
+			}
+			if (devTag.textContent !== n.devShort) devTag.textContent = n.devShort;
+			var devTip = n.devTitle || n.devShort;
+			if (devTag.getAttribute('title') !== devTip) devTag.setAttribute('title', devTip);
+		} else if (devTag) {
+			devTag.remove();
+		}
+	}
+}
+var PORT_NET_MAX_LINES = 2;
+var PORT_NET_FALLBACK_MAX = 4;
+var portResizeObserver = null;
+var observedPortWraps = typeof WeakSet === 'function' ? new WeakSet() : null;
+var portFitQueue = [];
+var portFitRaf = 0;
+var portFitGuard = null;
+function countVisualLines(wrap) {
+	if (!wrap || !wrap.children) return 0;
+	var tops = [];
+	for (var i = 0; i < wrap.children.length; i++) {
+		var el = wrap.children[i];
+		if (el.hidden || (el.style && el.style.display === 'none')) continue;
+		var r = typeof el.getBoundingClientRect === 'function' ? el.getBoundingClientRect() : null;
+		if (!r || (r.width === 0 && r.height === 0)) continue;
+		var matched = false;
+		for (var t = 0; t < tops.length; t++) {
+			if (Math.abs(r.top - tops[t]) <= 4) {
+				matched = true;
+				break;
+			}
+		}
+		if (!matched) tops.push(r.top);
+	}
+	return tops.length;
+}
+function fitPortNetPills(wrap, maxLines) {
+	if (!wrap) return { shown: 0, hidden: 0, lines: 0, fallback: true };
+	var limit = maxLines > 0 ? maxLines : PORT_NET_MAX_LINES;
+	var pills = [], more = null;
+	for (var i = 0; i < wrap.children.length; i++) {
+		var ch = wrap.children[i];
+		if (ch.classList && ch.classList.contains('au-port-net-more')) more = ch;
+		else if (ch.classList && ch.classList.contains('au-port-net-pill')) pills.push(ch);
+	}
+	for (var p = 0; p < pills.length; p++) {
+		pills[p].hidden = false;
+		if (pills[p].style) pills[p].style.display = '';
+	}
+	if (more) {
+		more.hidden = true;
+		if (more.style) more.style.display = 'none';
+	}
+	var rect = typeof wrap.getBoundingClientRect === 'function' ? wrap.getBoundingClientRect() : null;
+	var availW = rect ? rect.width : 0;
+	var hasLayout = !!(wrap.clientWidth > 0 && availW > 0);
+	if (!hasLayout) {
+		wrap.__auFitW = 0;
+		if (pills.length > PORT_NET_FALLBACK_MAX) {
+			for (var f = PORT_NET_FALLBACK_MAX; f < pills.length; f++) {
+				pills[f].hidden = true;
+				if (pills[f].style) pills[f].style.display = 'none';
+			}
+			if (!more) {
+				more = mk('span', 'au-port-net-pill au-port-net-more');
+				sa(more, 'data-au-net-tone', 'muted');
+				wrap.appendChild(more);
+			}
+			more.hidden = false;
+			if (more.style) more.style.display = '';
+			var fbHidden = pills.length - PORT_NET_FALLBACK_MAX;
+			if (more.textContent !== '+' + fbHidden) more.textContent = '+' + fbHidden;
+			if (wrap.__auAllTitle) more.setAttribute('title', wrap.__auAllTitle);
+			return { shown: PORT_NET_FALLBACK_MAX, hidden: fbHidden, lines: 0, fallback: true };
+		}
+		if (more) more.remove();
+		return { shown: pills.length, hidden: 0, lines: 0, fallback: true };
+	}
+	wrap.__auFitW = Math.round(availW);
+	var initialLines = countVisualLines(wrap);
+	if (pills.length <= 1 || initialLines <= limit) {
+		if (more) more.remove();
+		return { shown: pills.length, hidden: 0, lines: initialLines, availW: wrap.__auFitW };
+	}
+	if (!more) {
+		more = mk('span', 'au-port-net-pill au-port-net-more');
+		sa(more, 'data-au-net-tone', 'muted');
+		wrap.appendChild(more);
+	} else if (more !== wrap.lastElementChild) {
+		wrap.appendChild(more);
+	}
+	more.hidden = false;
+	if (more.style) more.style.display = '';
+	if (wrap.__auAllTitle) more.setAttribute('title', wrap.__auAllTitle);
+	for (var idx = pills.length - 1; idx >= 1; idx--) {
+		pills[idx].hidden = true;
+		if (pills[idx].style) pills[idx].style.display = 'none';
+		var hiddenCount = pills.length - idx;
+		more.textContent = '+' + hiddenCount;
+		var curLines = countVisualLines(wrap);
+		if (curLines <= limit) {
+			return { shown: idx, hidden: hiddenCount, lines: curLines, availW: wrap.__auFitW };
+		}
+	}
+	return { shown: 1, hidden: pills.length - 1, lines: countVisualLines(wrap), availW: wrap.__auFitW };
+}
+function flushPortFitQueue() {
+	portFitRaf = 0;
+	var batch = portFitQueue.splice(0, portFitQueue.length);
+	if (!batch.length) return;
+	var applyBatch = function () {
+		for (var i = 0; i < batch.length; i++) {
+			var el = batch[i];
+			if (!el || el.isConnected === false) continue;
+			fitPortNetPills(el, PORT_NET_MAX_LINES);
+		}
+	};
+	if (typeof portFitGuard === 'function') portFitGuard(applyBatch);
+	else applyBatch();
+}
+function ensurePortResizeObserver() {
+	if (portResizeObserver || typeof ResizeObserver !== 'function') return portResizeObserver;
+	portResizeObserver = new ResizeObserver(function (entries) {
+		var queued = false;
+		for (var i = 0; i < entries.length; i++) {
+			var el = entries[i].target;
+			if (!el || el.isConnected === false) continue;
+			var rw = entries[i].contentRect ? Math.round(entries[i].contentRect.width) : 0;
+			var w = rw > 0 ? rw : (el.clientWidth > 0 && typeof el.getBoundingClientRect === 'function' ? Math.round(el.getBoundingClientRect().width) : 0);
+			if (w > 0 && el.__auFitW !== w) {
+				if (portFitQueue.indexOf(el) === -1) portFitQueue.push(el);
+				queued = true;
+			}
+		}
+		if (queued && !portFitRaf) {
+			var raf = typeof requestAnimationFrame === 'function' ? requestAnimationFrame : function (fn) { return setTimeout(fn, 16); };
+			portFitRaf = raf(flushPortFitQueue);
+		}
+	});
+	return portResizeObserver;
+}
+function observePortNetWrap(wrap) {
+	if (!wrap) return;
+	var ro = ensurePortResizeObserver();
+	if (!ro) return;
+	if (observedPortWraps) {
+		if (observedPortWraps.has(wrap)) return;
+		observedPortWraps.add(wrap);
+	} else {
+		if (wrap.__auRoBound) return;
+		wrap.__auRoBound = true;
+	}
+	ro.observe(wrap);
 }
 function syncPortNetPills(box, head, nets, isUp) {
 	if (!box) return;
@@ -551,17 +785,23 @@ function syncPortNetPills(box, head, nets, isUp) {
 	}
 	var icons = (window.__auroraNet && window.__auroraNet.icons) || {};
 	var sig = nets.map(function (n) {
-		return n.label + ':' + n.tone + ':' + n.icon + ':' + (icons[n.icon] ? '1' : '0');
+		return n.label + ':' + n.tone + ':' + n.icon + ':' + (n.isVirtual ? 'v' : 'p') + ':' + (n.devShort || '') + ':' + (icons[n.icon] ? '1' : '0');
 	}).join('|') + (isUp ? '|1' : '|0');
 	if (!wrap) {
 		wrap = mk('div', 'au-port-nets');
 		box.insertBefore(wrap, head ? head.nextSibling : box.firstChild);
 	}
-	if (wrap.getAttribute('data-au-sig') === sig) return;
+	wrap.classList.toggle('is-multi', nets.length >= 3);
+	wrap.__auAllTitle = nets.map(function (n) { return n.devShort ? (n.label + ' (' + n.devShort + ')') : n.label; }).join(', ');
+	if (wrap.getAttribute('data-au-sig') === sig) {
+		var curW = wrap.clientWidth > 0 && typeof wrap.getBoundingClientRect === 'function' ? Math.round(wrap.getBoundingClientRect().width) : 0;
+		if (curW > 0 && wrap.__auFitW !== curW) fitPortNetPills(wrap, PORT_NET_MAX_LINES);
+		observePortNetWrap(wrap);
+		return;
+	}
 	sa(wrap, 'data-au-sig', sig);
 	wrap.textContent = '';
-	var maxShow = 2, limit = Math.min(nets.length, maxShow);
-	for (var i = 0; i < limit; i++) {
+	for (var i = 0; i < nets.length; i++) {
 		var n = nets[i];
 		var pill = mk('span', 'au-port-net-pill' + (n.isVirtual ? ' is-virtual' : ''));
 		sa(pill, 'data-au-net-tone', isUp ? n.tone : 'muted');
@@ -571,12 +811,9 @@ function syncPortNetPills(box, head, nets, isUp) {
 		pill.appendChild(mk('span', '', n.label));
 		wrap.appendChild(pill);
 	}
-	if (nets.length > maxShow) {
-		var more = mk('span', 'au-port-net-pill au-port-net-more', '+' + (nets.length - maxShow));
-		sa(more, 'data-au-net-tone', 'muted');
-		more.setAttribute('title', nets.map(function (n) { return n.label; }).join(', '));
-		wrap.appendChild(more);
-	}
+	wrap.__auFitW = -1;
+	fitPortNetPills(wrap, PORT_NET_MAX_LINES);
+	observePortNetWrap(wrap);
 }
 function enhancePorts(view) {
 	var icons = view.querySelectorAll('.ifacebox > .ifacebox-body > img[src*="/icons/port_"]');
@@ -595,8 +832,11 @@ function enhancePorts(view) {
 		box.classList.toggle('au-port-down', !isUp);
 		var head = box.querySelector(':scope > .ifacebox-head:not(.cbi-tooltip-container)');
 		var portName = head ? (head.textContent || '').trim() : '';
-		var nets = extractPortNetworks(box);
-		var portTone = !isUp ? 'muted' : (nets.length ? nets[0].tone : resolveOverviewNetTone(false, portName, portName, ''));
+		var nets = extractPortNetworks(box, portName);
+		enhancePortTooltip(box, nets);
+		var isWanPort = /^(?:wan\d*|wan[_-].*|wwan\d*)$/i.test(portName);
+		var hasWanIface = nets.some(function (n) { return /^(?:wan\d*|wan[_-]?4|pppoe-wan)$/i.test(n.name); });
+		var portTone = !isUp ? 'muted' : ((isWanPort && hasWanIface) ? 'blue' : (nets.length ? nets[0].tone : resolveOverviewNetTone(false, portName, portName, '')));
 		sa(box, 'data-au-net-tone', portTone);
 		syncPortNetPills(box, head, nets, isUp);
 		var pr = (netApi && netApi.netRank) ? netApi.netRank(portName, portName, false) : 700;
@@ -758,10 +998,12 @@ function matchUpstreamMeta(isIPv6, devName, ipVal, idxInStack, usedMap) {
 	return pickPool(pool, usedMap, function () { return true; });
 }
 var OV_OPT_RE = /(?:^|[^a-z0-9])(?:x?g?s?-?pon|epon|bosa|q?sfp|fiber|optical)\d*\b|光口|光纤|光模块/i;
+var MODEM_RE = /(?:^|[^a-z0-9])(?:modem|ont|mgmt)\d*(?:$|[^a-z0-9])|光猫/i;
 function resolveOverviewNetTone(isIPv6, ifaceName, devName, zoneName) {
 	var ifn = String(ifaceName || '').trim();
 	if (ifn) {
 		if (/iptv/i.test(ifn)) return 'teal';
+		if (MODEM_RE.test(ifn)) return 'amber';
 		if (/vpn|wg|wireguard|tailscale|\btun\d*|\btap\d*/i.test(ifn)) return 'cyan';
 		if (/guest|访客/i.test(ifn)) return 'orange';
 		if (/iot|smart/i.test(ifn)) return 'violet';
@@ -788,6 +1030,7 @@ function resolveLogicalIfaceIcon(ifaceName, isVirtual) {
 	if (isVirtual) return 'virtual';
 	var s = String(ifaceName || '');
 	if (/iptv|media|tv/i.test(s)) return 'media';
+	if (MODEM_RE.test(s)) return 'modem';
 	if (/guest|访客/i.test(s)) return 'guest';
 	if (/iot|smart/i.test(s)) return 'iot';
 	if (/^(lo|loopback)$/i.test(s)) return 'loopback';
@@ -1266,17 +1509,21 @@ return baseclass.extend({
 		var obsOpts = { childList: true, subtree: true, characterData: true };
 		var observer = null;
 		var pending = false;
-		var run = function () {
-			pending = false;
+		var runGuarded = function (fn) {
 			if (observer) observer.disconnect();
 			try {
-				polishOverview();
+				fn();
 			} finally {
 				if (observer) {
 					observer.takeRecords();
 					if (target) observer.observe(target, obsOpts);
 				}
 			}
+		};
+		portFitGuard = runGuarded;
+		var run = function () {
+			pending = false;
+			runGuarded(polishOverview);
 		};
 		var schedule = function () {
 			if (!pending) {

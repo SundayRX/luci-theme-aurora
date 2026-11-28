@@ -1346,8 +1346,11 @@ assert(
 	'cascade.css contains shared cross-route pill, modal stat KV, tooltip portal, and active help-pop rules'
 );
 assert(
-	pageCssMap.overview.includes('minmax(4.5rem, 1fr)') && pageCssMap.overview.includes('minmax(0, auto)'),
-	'overview.css protects port name/speed column width and wraps multi-pill port badges cleanly on tablets'
+	pageCssMap.overview.includes('2.571rem auto minmax(0, 1fr)') &&
+	!pageCssMap.overview.includes('max-width: 9.5rem') &&
+	pageCssMap.overview.includes('.au-port-nets.is-multi') &&
+	pageCssMap.overview.includes('.au-port-tip-dev'),
+	'overview.css unlocks port right-column width, multi-service density, and tooltip sub-device badges'
 );
 {
 	function makePortalDom(triggerBottom) {
@@ -1939,6 +1942,302 @@ assert(
 	}
 }
 
+// 8j. Adaptive Overview port pills, modem tone/icon, semantic ordering, and tooltip sub-device VM tests
+{
+	const enhJs = fs.readFileSync(path.join(ROOT, 'htdocs/luci-static/resources/aurora-enhance.js'), 'utf8');
+	const ovJs = fs.readFileSync(path.join(ROOT, 'htdocs/luci-static/resources/aurora-overview.js'), 'utf8');
+	const enhOptSrc = enhJs.slice(0, enhJs.indexOf('function iconKindFromSrc'));
+	const modCtx = vm.createContext({
+		document: { documentElement: { getAttribute: () => 'zh-cn' }, body: { textContent: '' } },
+		window: {}
+	});
+	vm.runInContext(enhOptSrc + '; this.__resolve = resolveNetIdentity; this.__icons = MODAL_ICONS;', modCtx);
+	assert(
+		['modem', 'wan_modem', 'ont', 'mgmt', '光猫'].every(k => {
+			const r = modCtx.__resolve(k);
+			return r.tone === 'amber' && r.icon === 'modem';
+		}) &&
+		['control', 'monitor', 'mount', 'front', 'font', 'contact'].every(k => modCtx.__resolve(k).icon !== 'modem') &&
+		/<(?:path|rect|circle)\b/.test(modCtx.__icons.modem || ''),
+		'aurora-enhance.js assigns amber tone & modem icon to modem/ont/mgmt without false-matching control/monitor/mount/front'
+	);
+
+	function mkPortDomNode(tag, attrs = {}, text = '') {
+		const attrMap = Object.assign({}, attrs);
+		const clsSet = new Set(String(attrMap.class || '').split(/\s+/).filter(Boolean));
+		let txt = text == null ? '' : String(text);
+		const el = {
+			tagName: tag.toUpperCase(),
+			nodeType: tag === '#text' ? 3 : 1,
+			children: [],
+			childNodes: [],
+			parentNode: null,
+			hidden: false,
+			clientWidth: 0,
+			style: {},
+			classList: {
+				add: (...xs) => xs.forEach(x => { if (x) clsSet.add(x); }),
+				remove: (...xs) => xs.forEach(x => clsSet.delete(x)),
+				contains: x => clsSet.has(x),
+				toggle: (x, f) => {
+					const next = f == null ? !clsSet.has(x) : !!f;
+					if (next) clsSet.add(x); else clsSet.delete(x);
+					return next;
+				}
+			},
+			appendChild(c) {
+				if (!c) return c;
+				if (c.parentNode) c.parentNode.removeChild(c);
+				c.parentNode = el;
+				el.childNodes.push(c);
+				if (c.nodeType === 1) el.children.push(c);
+				return c;
+			},
+			insertBefore(c, ref) {
+				if (!c) return c;
+				if (c.parentNode) c.parentNode.removeChild(c);
+				const ci = ref ? el.childNodes.indexOf(ref) : -1;
+				if (ci >= 0) el.childNodes.splice(ci, 0, c); else el.childNodes.push(c);
+				if (c.nodeType === 1) {
+					const ei = ref && ref.nodeType === 1 ? el.children.indexOf(ref) : -1;
+					if (ei >= 0) el.children.splice(ei, 0, c); else el.children.push(c);
+				}
+				c.parentNode = el;
+				return c;
+			},
+			removeChild(c) {
+				const ci = el.childNodes.indexOf(c); if (ci >= 0) el.childNodes.splice(ci, 1);
+				const ei = el.children.indexOf(c); if (ei >= 0) el.children.splice(ei, 1);
+				c.parentNode = null;
+				return c;
+			},
+			remove() { if (el.parentNode) el.parentNode.removeChild(el); },
+			setAttribute(k, v) { attrMap[k] = String(v); },
+			getAttribute(k) { return k === 'class' ? Array.from(clsSet).join(' ') : (Object.prototype.hasOwnProperty.call(attrMap, k) ? attrMap[k] : null); },
+			hasAttribute(k) { return Object.prototype.hasOwnProperty.call(attrMap, k); },
+			removeAttribute(k) { delete attrMap[k]; },
+			getBoundingClientRect: () => ({ width: el.clientWidth, height: 20, top: 0, left: 0 }),
+			matches(sel) {
+				return sel.split(',').some(branch => {
+					let p = branch.trim().replace(/^:scope\s*>\s*/, '');
+					if (!p) return false;
+					const notRe = /:not\(([^()]+)\)/g;
+					let okNot = true;
+					p = p.replace(notRe, (_, inner) => {
+						if (inner.split(',').some(s => el.matches(s.trim()))) okNot = false;
+						return '';
+					});
+					if (!okNot) return false;
+					const attrRe = /\[([a-zA-Z0-9_-]+)(?:([*^$|~]?=)"([^"]*)")?\]/g;
+					let am;
+					while ((am = attrRe.exec(p)) !== null) {
+						const v = el.getAttribute(am[1]);
+						if (!am[2] && v === null) return false;
+						if (am[2] === '*=' && (!v || !v.includes(am[3]))) return false;
+					}
+					p = p.replace(attrRe, '');
+					const toks = p.match(/(?:\.[a-zA-Z0-9_-]+|^[a-zA-Z0-9_-]+)/g) || [];
+					return toks.every(t => t.startsWith('.') ? el.classList.contains(t.slice(1)) : el.tagName === t.toUpperCase());
+				});
+			},
+			querySelectorAll(sel) {
+				const out = [];
+				const matchChain = (ch, b) => {
+					const parts = b.split(/\s+/);
+					if (!ch.matches(parts[parts.length - 1])) return false;
+					let cur = ch.parentNode;
+					for (let pi = parts.length - 2; pi >= 0; pi--) {
+						if (parts[pi] === '>') continue;
+						if (parts[pi] === ':scope') return cur === el;
+						while (cur && !cur.matches(parts[pi])) cur = cur.parentNode;
+						if (!cur) return false;
+						cur = cur.parentNode;
+					}
+					return true;
+				};
+				const walkAll = cur => {
+					for (const ch of cur.children) {
+						const ok = sel.split(',').some(branch => {
+							const b = branch.trim();
+							if (b.startsWith(':scope >')) {
+								const rest = b.slice(8).trim();
+								const firstSpace = rest.indexOf(' ');
+								if (firstSpace === -1) return ch.parentNode === el && ch.matches(rest);
+								const directPart = rest.slice(0, firstSpace).trim();
+								const tailPart = rest.slice(firstSpace + 1).trim();
+								const tailOk = matchChain(ch, tailPart);
+								if (!tailOk) return false;
+								let p = ch.parentNode;
+								while (p && p !== el) {
+									if (p.parentNode === el && p.matches(directPart)) return true;
+									p = p.parentNode;
+								}
+								return false;
+							}
+							const parts = b.split(/\s*>\s*/);
+							if (parts.length === 1) return ch.matches(parts[0]);
+							let curP = ch;
+							for (let pi = parts.length - 1; pi >= 0; pi--) {
+								if (!curP || !curP.matches(parts[pi])) return false;
+								curP = curP.parentNode;
+							}
+							return true;
+						});
+						if (ok) out.push(ch);
+						walkAll(ch);
+					}
+				};
+				walkAll(el);
+				return out;
+			},
+			querySelector: sel => el.querySelectorAll(sel)[0] || null
+		};
+		Object.defineProperties(el, {
+			className: { get: () => Array.from(clsSet).join(' '), set: v => { clsSet.clear(); String(v || '').split(/\s+/).filter(Boolean).forEach(x => clsSet.add(x)); } },
+			firstChild: { get: () => el.childNodes[0] || null },
+			lastElementChild: { get: () => el.children[el.children.length - 1] || null },
+			nextSibling: { get: () => (el.parentNode ? el.parentNode.childNodes[el.parentNode.childNodes.indexOf(el) + 1] || null : null) },
+			nodeValue: { get: () => txt, set: v => { txt = String(v ?? ''); } },
+			textContent: {
+				get: () => (el.nodeType === 3 ? txt : (el.childNodes.length ? el.childNodes.map(c => c.textContent).join('') : txt)),
+				set: v => { txt = String(v ?? ''); el.childNodes = []; el.children = []; }
+			},
+			innerHTML: {
+				get: () => '',
+				set: v => { el._html = String(v ?? ''); el.childNodes = []; el.children = []; }
+			}
+		});
+		return el;
+	}
+	const portSrc =
+		ovJs.slice(ovJs.indexOf('function resolveNetIdentity'), ovJs.indexOf('function extractKV')) + '\n' +
+		ovJs.slice(ovJs.indexOf('function mk('), ovJs.indexOf('function makeKpiCard(')) + '\n' +
+		ovJs.slice(ovJs.indexOf('function extractPortNetworks'), ovJs.indexOf('function enhanceSectionHeadings')) + '\n' +
+		ovJs.slice(ovJs.indexOf('function ovSvg'), ovJs.indexOf('function pickPool')) + '\n' +
+		ovJs.slice(ovJs.indexOf('var OV_OPT_RE'), ovJs.indexOf('function resolveHardwareDevIcon'));
+	const portCtx = vm.createContext({
+		document: { createElement: t => mkPortDomNode(t), createTextNode: t => mkPortDomNode('#text', {}, t) },
+		window: {
+			__auroraNet: {
+				resolve: modCtx.__resolve,
+				icons: { wan: '<circle/>', virtual: '<circle/>', media: '<rect/>', modem: '<rect/>', lan: '<path/>', optical: '<rect/>' },
+				cleanUnits: s => s
+			}
+		},
+		_: t => t,
+		Math, Array, String, RegExp
+	});
+	vm.runInContext(
+		portSrc + '; this.__short = extractDevShortName; this.__extract = extractPortNetworks; this.__fit = fitPortNetPills; this.__enhance = enhancePorts;',
+		portCtx
+	);
+
+	assert(
+		portCtx.__short('802.1Q VLAN: "wan.4090"') === 'wan.4090' &&
+		portCtx.__short('别名接口: "@wan"') === '@wan' &&
+		portCtx.__short('隧道接口: "pppoe-wan"') === 'pppoe-wan' &&
+		portCtx.__short('网桥: "br-lan"') === 'br-lan' &&
+		portCtx.__short('Ethernet Switch (lan1)') === 'lan1',
+		'extractDevShortName extracts clean sub-device badges across VLAN/alias/tunnel/bridge/switch titles'
+	);
+
+	const portView = mkPortDomNode('div');
+	const portGrid = mkPortDomNode('div');
+	const wanBox = mkPortDomNode('div', { class: 'ifacebox' });
+	const wanHead = mkPortDomNode('div', { class: 'ifacebox-head' }, 'wan');
+	const tipWrap = mkPortDomNode('div', { class: 'ifacebox-head cbi-tooltip-container' });
+	const tipEl = mkPortDomNode('div', { class: 'cbi-tooltip' });
+	tipEl.appendChild(mkPortDomNode('#text', {}, '属于以下网络:'));
+	for (const [ifName, zone, iconSrc, devTitle] of [
+		['modem', 'wan', '/icons/vlan.svg', '802.1Q VLAN: "wan.4090"'],
+		['iptv', 'lan', '/icons/vlan.svg', '802.1Q VLAN: "wan.99"'],
+		['wan6', 'wan', '/icons/alias.svg', '别名接口: "@wan"'],
+		['wan', 'wan', '/icons/vlan.svg', '802.1Q VLAN: "wan.1007"']
+	]) {
+		const ib = mkPortDomNode('span', { class: 'ifacebadge' });
+		ib.appendChild(mkPortDomNode('span', { class: 'zonebadge', title: '属于区域: ' + zone }));
+		ib.appendChild(mkPortDomNode('#text', {}, ' ' + ifName + ': '));
+		ib.appendChild(mkPortDomNode('img', { src: iconSrc, title: devTitle }));
+		tipEl.appendChild(ib);
+	}
+	tipWrap.appendChild(tipEl);
+	const wanBody = mkPortDomNode('div', { class: 'ifacebox-body' });
+	wanBody.appendChild(mkPortDomNode('img', { src: '/icons/port_up.svg' }));
+	wanBody.appendChild(mkPortDomNode('#text', {}, '2.5GbE'));
+	wanBox.appendChild(wanHead);
+	wanBox.appendChild(tipWrap);
+	wanBox.appendChild(wanBody);
+	portGrid.appendChild(wanBox);
+	portView.appendChild(portGrid);
+
+	portCtx.__enhance(portView);
+	portCtx.__enhance(portView);
+	const sortedPills = wanBox.querySelectorAll('.au-port-net-pill:not(.au-port-net-more)');
+	const tipDevs = tipEl.querySelectorAll('.au-port-tip-dev');
+	assert(
+		wanBox.getAttribute('data-au-net-tone') === 'blue' &&
+		sortedPills.map(p => p.textContent).join(',') === 'WAN,WAN6,IPTV,MODEM' &&
+		sortedPills[1].classList.contains('is-virtual') &&
+		sortedPills[3].getAttribute('data-au-net-tone') === 'amber' &&
+		sortedPills[3].getAttribute('data-au-ico-key') === 'modem' &&
+		tipEl.classList.contains('au-port-net-tip') &&
+		tipDevs.map(d => d.textContent).join(',') === 'wan.1007,@wan,wan.99,wan.4090',
+		'enhancePorts locks wan primary tone to blue, sorts disordered services, assigns modem amber/icon, and appends idempotent tooltip device badges'
+	);
+
+	// No-layout fallback check (3, 4, 5 pills)
+	const mkFitWrap = count => {
+		const w = mkPortDomNode('div', { class: 'au-port-nets' });
+		w.__auAllTitle = 'ALL';
+		for (let i = 0; i < count; i++) {
+			const p = mkPortDomNode('span', { class: 'au-port-net-pill' }, 'N' + i);
+			w.appendChild(p);
+		}
+		return w;
+	};
+	const fb3 = portCtx.__fit(mkFitWrap(3), 2);
+	const fb4 = portCtx.__fit(mkFitWrap(4), 2);
+	const fb5Wrap = mkFitWrap(5);
+	const fb5 = portCtx.__fit(fb5Wrap, 2);
+	assert(
+		fb3.shown === 3 && fb3.hidden === 0 &&
+		fb4.shown === 4 && fb4.hidden === 0 &&
+		fb5.shown === 4 && fb5.hidden === 1 && fb5Wrap.querySelector('.au-port-net-more')?.textContent === '+1',
+		'fitPortNetPills safely caps non-layout environments at 4 items without truncation errors'
+	);
+
+	// Simulated geometry check: >2 lines triggers +X trim until <= 2 lines
+	const simWrap = mkFitWrap(6);
+	simWrap.clientWidth = 180;
+	simWrap.getBoundingClientRect = () => ({ width: 180, height: 48, top: 0, left: 0 });
+	const assignSimRects = () => {
+		const visible = simWrap.children.filter(c => !c.hidden && c.style.display !== 'none');
+		visible.forEach((c, idx) => {
+			const row = Math.floor(idx / 2);
+			c.getBoundingClientRect = () => ({ width: 70, height: 20, top: 10 + row * 22, left: (idx % 2) * 80 });
+		});
+	};
+	assignSimRects();
+	for (const ch of simWrap.children) {
+		const origHide = ch;
+		Object.defineProperty(origHide, 'hidden', {
+			get() { return origHide._h || false; },
+			set(v) { origHide._h = !!v; assignSimRects(); }
+		});
+	}
+	const origAppend = simWrap.appendChild.bind(simWrap);
+	simWrap.appendChild = c => {
+		const r = origAppend(c);
+		assignSimRects();
+		return r;
+	};
+	const simRes = portCtx.__fit(simWrap, 2);
+	assert(
+		simRes.lines <= 2 && simRes.shown === 3 && simRes.hidden === 3 && simWrap.querySelector('.au-port-net-more')?.textContent === '+3',
+		'fitPortNetPills trims trailing pills into +X until real bounding-box row count is <= 2'
+	);
+}
+
 // 9. Translation catalog completeness check (zh_Hans covers every msgid in aurora.pot)
 const potIds = [...fs.readFileSync(path.join(ROOT, 'po/templates/aurora.pot'), 'utf8').matchAll(/^msgid "(.+)"$/gm)].map(m => m[1]);
 const poText = fs.readFileSync(path.join(ROOT, 'po/zh_Hans/aurora.po'), 'utf8');
@@ -2169,6 +2468,106 @@ async function runBrowserE2E() {
 			await new Promise(r => setTimeout(r, 50));
 		}
 		assert(booted && pageErrors.length === 0, `Headless browser boots sandbox.html without runtime exceptions (booted=${booted}, pageErrors=${pageErrors.join(' | ')})`);
+
+		// Multi-viewport adaptive port grid E2E (1440px, 1280px, 240px narrow, 820px tablet, 390px mobile) + tooltip portal
+		const portViewports = [
+			{ label: 'desktop-1440-compact', width: 1440, height: 900, mobile: false, compactSidebar: true, expectFull4: true },
+			{ label: 'desktop-1440', width: 1440, height: 900, mobile: false, compactSidebar: false },
+			{ label: 'desktop-1280', width: 1280, height: 800, mobile: false, compactSidebar: false },
+			{ label: 'narrow-240', width: 1280, height: 800, mobile: false, compactSidebar: false, gridWidthPx: 240 },
+			{ label: 'tablet-820', width: 820, height: 1024, mobile: false, compactSidebar: false },
+			{ label: 'mobile-390', width: 390, height: 844, mobile: true, compactSidebar: false, expectFull4: true }
+		];
+		for (const vp of portViewports) {
+			await cdp.call('Emulation.setDeviceMetricsOverride', {
+				width: vp.width,
+				height: vp.height,
+				deviceScaleFactor: 1,
+				mobile: vp.mobile
+			});
+			await cdp.evalJs(`(() => {
+				document.documentElement.classList.toggle('au-sidebar-compact', ${vp.compactSidebar ? 'true' : 'false'});
+				const grid = document.querySelector('#scene-overview .au-port-grid');
+				if (grid) grid.style.width = ${vp.gridWidthPx ? JSON.stringify(vp.gridWidthPx + 'px') : '""'};
+			})()`);
+			await new Promise(r => setTimeout(r, 120));
+			const vpRes = await cdp.evalJs(`(async () => {
+				await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+				const countLines = wrap => {
+					const vis = Array.from(wrap.children).filter(el => !el.hidden && getComputedStyle(el).display !== 'none');
+					const tops = [];
+					for (const el of vis) {
+						const top = el.getBoundingClientRect().top;
+						if (!tops.some(t => Math.abs(t - top) <= 4)) tops.push(top);
+					}
+					return tops.length;
+				};
+				const cards = Array.from(document.querySelectorAll('#scene-overview .au-port-grid > .ifacebox'));
+				const details = cards.map(card => {
+					const nameEl = card.querySelector(':scope > .ifacebox-head:not(.cbi-tooltip-container)');
+					const speedEl = card.querySelector(':scope > .au-port-body > .au-port-speed');
+					const netsEl = card.querySelector(':scope > .au-port-nets');
+					const visPills = netsEl ? Array.from(netsEl.querySelectorAll('.au-port-net-pill:not(.au-port-net-more)')).filter(p => !p.hidden && getComputedStyle(p).display !== 'none') : [];
+					const moreEl = netsEl ? netsEl.querySelector('.au-port-net-more') : null;
+					const moreVis = !!(moreEl && !moreEl.hidden && getComputedStyle(moreEl).display !== 'none');
+					return {
+						port: nameEl ? nameEl.textContent.trim() : '',
+						tone: card.getAttribute('data-au-net-tone'),
+						lines: netsEl ? countLines(netsEl) : 0,
+						visLabels: visPills.map(p => p.textContent.trim()),
+						moreText: moreVis ? moreEl.textContent.trim() : '',
+						nameTrunc: nameEl ? nameEl.scrollWidth > nameEl.clientWidth + 1 : false,
+						speedTrunc: speedEl ? speedEl.scrollWidth > speedEl.clientWidth + 1 : false
+					};
+				});
+				return { details };
+			})()`);
+			const wanCard = vpRes.details.find(d => d.port === 'wan');
+			const wan2Card = vpRes.details.find(d => d.port === 'wan2');
+			const sfpCard = vpRes.details.find(d => d.port === 'sfp0');
+			const allTwoLines = vpRes.details.every(d => d.lines <= 2 && !d.nameTrunc && !d.speedTrunc);
+			const fullCheck = !vp.expectFull4 || (
+				wanCard && wanCard.visLabels.join(',') === 'WAN,WAN6,MODEM' && !wanCard.moreText &&
+				wan2Card && wan2Card.visLabels.join(',') === 'WAN,WAN6,IPTV,MODEM' && !wan2Card.moreText
+			);
+			assert(
+				allTwoLines &&
+				wanCard && wanCard.tone === 'blue' && wanCard.visLabels[0] === 'WAN' &&
+				wan2Card && wan2Card.tone === 'blue' && wan2Card.visLabels[0] === 'WAN' &&
+				sfpCard && /^\+\d+$/.test(sfpCard.moreText) &&
+				fullCheck,
+				`Viewport ${vp.label} keeps <=2 port pill lines, zero port/speed truncation, wan blue lock, and adaptive +X (wan=${wanCard?.visLabels.join('+')}${wanCard?.moreText}, wan2=${wan2Card?.visLabels.join('+')}${wan2Card?.moreText}, sfp0=${sfpCard?.visLabels.join('+')}${sfpCard?.moreText})`
+			);
+		}
+		await cdp.call('Emulation.clearDeviceMetricsOverride');
+		await cdp.evalJs(`(() => {
+			document.documentElement.classList.remove('au-sidebar-compact');
+			const grid = document.querySelector('#scene-overview .au-port-grid');
+			if (grid) grid.style.width = '';
+		})()`);
+		await new Promise(r => setTimeout(r, 80));
+
+		const tipPortalRes = await cdp.evalJs(`(async () => {
+			const wan2 = Array.from(document.querySelectorAll('#scene-overview .au-port-grid > .ifacebox')).find(b => b.querySelector(':scope > .ifacebox-head:not(.cbi-tooltip-container)')?.textContent.trim() === 'wan2');
+			const trig = wan2 ? wan2.querySelector(':scope > .ifacebox-head.cbi-tooltip-container') : null;
+			if (!trig) return { ok: false };
+			trig.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+			await new Promise(r => setTimeout(r, 20));
+			const portal = document.getElementById('au-tip-portal');
+			const devs = portal ? Array.from(portal.querySelectorAll('.au-port-tip-dev')).map(el => el.textContent.trim()) : [];
+			const hasTipClass = !!(portal && portal.classList.contains('au-port-net-tip') && !portal.hasAttribute('hidden'));
+			trig.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget: document.body }));
+			return { ok: hasTipClass && devs.join(',') === 'wan.1007,@wan,wan.99,wan.4090', devs, hasTipClass };
+		})()`);
+		assert(
+			tipPortalRes && tipPortalRes.ok,
+			`Headless browser renders enhanced port network tooltip portal with ordered sub-device badges (${tipPortalRes?.devs?.join(', ') || 'none'})`
+		);
+
+		// Dark mode overview sanity pass
+		await cdp.evalJs(`document.documentElement.classList.add('au-dark')`);
+		await new Promise(r => setTimeout(r, 30));
+		await cdp.evalJs(`document.documentElement.classList.remove('au-dark')`);
 
 		const e2eRes = await cdp.evalJs(`(async () => {
 			const wait = ms => new Promise(r => setTimeout(r, ms));

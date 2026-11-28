@@ -181,6 +181,7 @@ function showTipPortal(wrap, pinned) {
 	activeTipWrap = wrap;
 	tipPinned = !!pinned;
 	tipPortalEl.classList.toggle('error', src.classList.contains('error'));
+	tipPortalEl.classList.toggle('au-port-net-tip', src.classList.contains('au-port-net-tip'));
 	var h = src.innerHTML;
 	if (/<br\s*\/?>/i.test(h) && /<strong/i.test(h) && !/<(?:span|div|table|ul|ol|p)/i.test(h)) {
 		h = h.split(/<br\s*\/?>/i).map(function (ln) {
@@ -317,6 +318,7 @@ function upgradeDescriptions(root) {
 }
 var NET_HASH_TONES = [ 'teal', 'violet', 'amber', 'cyan', 'indigo', 'emerald', 'blue', 'orange' ];
 var OPTICAL_RE = /(?:^|[^a-z0-9])(?:x?g?s?-?pon|epon|bosa|q?sfp|fiber|optical)\d*\b|光口|光纤|光模块/i;
+var MODEM_RE = /(?:^|[^a-z0-9])(?:modem|ont|mgmt)\d*(?:$|[^a-z0-9])|光猫/i;
 function resolveNetIdentity(rawText) {
 	var s = String(rawText || '').trim();
 	var low = s.replace(/^\(([^()]+)\)$/, '$1').trim().toLowerCase().replace(/([a-z][a-z0-9_-]*)\.\d+\b/g, '$1');
@@ -334,6 +336,7 @@ function resolveNetIdentity(rawText) {
 	if (OPTICAL_RE.test(low)) return { tone: 'cyan', tag: /^q?sfp/i.test(low) ? 'SFP' : 'PON', icon: 'optical' };
 	if (/^eth\d+$/.test(low)) return { tone: 'muted', tag: low.toUpperCase(), icon: 'lan' };
 	if (/iptv/i.test(low)) return { tone: 'teal', tag: 'IPTV', icon: 'other' };
+	if (MODEM_RE.test(low)) return { tone: 'amber', tag: /^mgmt\d*$/i.test(low) ? 'MGMT' : (/^ont\d*$/i.test(low) ? 'ONT' : 'MODEM'), icon: 'modem' };
 	if (/guest|访客/i.test(low)) return { tone: 'orange', tag: 'Guest', icon: 'other' };
 	if (/iot|smart/i.test(low)) return { tone: 'violet', tag: 'IoT', icon: 'other' };
 	if (/vpn|wg|wireguard|tailscale|\btun\d*|\btap\d*/i.test(low)) return { tone: 'cyan', tag: 'VPN', icon: 'tunnel' };
@@ -445,6 +448,7 @@ var MODAL_ICONS = {
 	loopback: '<path d="M17 2l4 4-4 4M3 11V9a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v2a4 4 0 0 1-4 4H3"/>',
 	virtual: '<circle cx="12" cy="12" r="8.5" stroke-dasharray="3.4 2.6"/><circle cx="12" cy="12" r="3"/>',
 	optical: '<rect x="4" y="6" width="16" height="14" rx="2"/><path d="M9.5 6V4h5v2"/><circle cx="12" cy="13" r="4"/><path d="M12 13h.01"/>',
+	modem: '<rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 13V8a5 5 0 0 1 10 0v5M7.5 16.5h.01M11 16.5h.01M16.5 16.5h2"/>',
 	other: '<path d="M12 2 2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>'
 };
 function ownText(el) {

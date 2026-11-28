@@ -351,8 +351,8 @@
 	background: var(--au-surface-2);
 	border: 1px solid var(--au-border);
 	display: grid;
-	grid-template-columns: 2.571rem minmax(4.5rem, 1fr) minmax(0, auto);
-	grid-template-rows: auto auto auto auto;
+	grid-template-columns: 2.571rem auto minmax(0, 1fr);
+	grid-template-rows: auto auto auto 1fr;
 	column-gap: 0.571rem;
 	row-gap: 2px;
 	align-items: center;
@@ -379,13 +379,13 @@
 	grid-row: 1 / span 2;
 	align-self: center;
 	justify-self: end;
+	width: 100%;
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
 	justify-content: flex-end;
 	gap: 3px 0.286rem;
 	min-width: 0;
-	max-width: 9.5rem;
 }
 .au-port-net-pill {
 	display: inline-flex;
@@ -412,6 +412,26 @@
 .au-port-net-pill > span {
 	overflow: hidden;
 	text-overflow: ellipsis;
+}
+.au-port-nets.is-multi {
+	gap: 3px 0.286rem;
+}
+.au-port-nets.is-multi > .au-port-net-pill {
+	gap: 0.25rem;
+	padding: 1.5px 0.429rem;
+	border-radius: 0.464rem;
+	font-size: 0.786rem;
+	line-height: 1.28;
+}
+.au-port-nets.is-multi > .au-port-net-pill > svg {
+	width: 0.786rem;
+	height: 0.786rem;
+}
+.au-port-net-pill.au-port-net-more {
+	font-weight: 700;
+}
+.au-port-net-pill[hidden] {
+	display: none !important;
 }
 [data-page^="admin-status"] .au-port-grid > .ifacebox.au-port-down .au-port-net-pill {
 	background: var(--au-surface);
@@ -484,9 +504,61 @@
 [data-page^="admin-status"] .au-port-grid > .ifacebox > .au-port-stats {
 	grid-column: 1 / -1;
 	grid-row: 4;
+	align-self: end;
 	margin-top: 0.429rem;
 	padding: 0.5rem 0 0;
 	border-top: 1px solid var(--au-border);
+}
+#au-tip-portal.au-port-net-tip,
+html:not(.au-tip-ready) .cbi-tooltip.au-port-net-tip {
+	display: flex;
+	flex-direction: column;
+	gap: 0.286rem;
+	min-width: 14.5rem;
+	padding: 0.643rem 0.714rem;
+}
+.cbi-tooltip.au-port-net-tip > br {
+	display: none;
+}
+.cbi-tooltip.au-port-net-tip .ifacebadge {
+	display: flex;
+	align-items: center;
+	justify-content: flex-start;
+	gap: 0.429rem;
+	width: 100%;
+	padding: 0.286rem 0.5rem;
+	border-radius: 0.429rem;
+	background: var(--au-surface-2) !important;
+	border: 1px solid var(--au-border) !important;
+	color: var(--au-text) !important;
+	font-size: 0.821rem;
+	font-weight: 600;
+	--au-tip-c: var(--au-net-c);
+	--au-tip-bg: var(--au-net-bg);
+	--au-tip-bd: var(--au-net-bd);
+}
+.cbi-tooltip.au-port-net-tip .ifacebadge > .zonebadge {
+	width: 0.429rem;
+	height: 0.429rem;
+	min-width: 0.429rem;
+	border-radius: 50%;
+	background: var(--au-tip-c, var(--au-net-c)) !important;
+}
+.cbi-tooltip.au-port-net-tip .ifacebadge:has(> .au-port-tip-dev) > .au-dev-ico {
+	display: none;
+}
+.au-port-tip-dev {
+	margin-left: auto;
+	padding: 1px 0.357rem;
+	border-radius: 0.286rem;
+	background: var(--au-tip-bg, var(--au-net-bg, var(--au-surface)));
+	border: 1px solid var(--au-tip-bd, var(--au-net-bd, var(--au-border-strong)));
+	color: var(--au-tip-c, var(--au-net-c, var(--au-text-2)));
+	font-family: var(--au-mono);
+	font-size: 0.75rem;
+	font-weight: 600;
+	line-height: 1.35;
+	white-space: nowrap;
 }
 [data-page^="admin-status"] .au-port-grid > .ifacebox.au-port-up {
 	border-color: var(--au-net-bd, var(--au-ok-bd));
