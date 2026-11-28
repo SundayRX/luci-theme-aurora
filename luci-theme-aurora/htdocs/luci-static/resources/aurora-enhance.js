@@ -316,7 +316,7 @@ function upgradeDescriptions(root) {
 	}
 }
 var NET_HASH_TONES = [ 'teal', 'violet', 'amber', 'cyan', 'indigo', 'emerald', 'blue', 'orange' ];
-var OPTICAL_RE = /(?:^|[^a-z0-9])(?:x?g?s?-?pon|epon|sfp|fiber|optical)\d*\b|光口|光纤|光模块/i;
+var OPTICAL_RE = /(?:^|[^a-z0-9])(?:x?g?s?-?pon|epon|bosa|q?sfp|fiber|optical)\d*\b|光口|光纤|光模块/i;
 function resolveNetIdentity(rawText) {
 	var s = String(rawText || '').trim();
 	var low = s.replace(/^\(([^()]+)\)$/, '$1').trim().toLowerCase().replace(/([a-z][a-z0-9_-]*)\.\d+\b/g, '$1');
@@ -331,7 +331,7 @@ function resolveNetIdentity(rawText) {
 	if (/wan[_-]?6|ipv6/i.test(low)) return { tone: 'coral', tag: 'WAN6', icon: 'wan' };
 	if (/\bwan\d*\b|pppoe|ipv4/i.test(low)) return { tone: 'coral', tag: 'WAN', icon: 'wan' };
 	if (/\blan\d*\b|br-lan/i.test(low)) return { tone: 'emerald', tag: 'LAN', icon: 'lan' };
-	if (OPTICAL_RE.test(low)) return { tone: 'cyan', tag: /^sfp/i.test(low) ? 'SFP' : 'PON', icon: 'optical' };
+	if (OPTICAL_RE.test(low)) return { tone: 'cyan', tag: /^q?sfp/i.test(low) ? 'SFP' : 'PON', icon: 'optical' };
 	if (/^eth\d+$/.test(low)) return { tone: 'muted', tag: low.toUpperCase(), icon: 'lan' };
 	if (/iptv/i.test(low)) return { tone: 'teal', tag: 'IPTV', icon: 'other' };
 	if (/guest|访客/i.test(low)) return { tone: 'orange', tag: 'Guest', icon: 'other' };
@@ -444,7 +444,7 @@ var MODAL_ICONS = {
 	iot: '<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4m6-4v4M9 18v4m6-4v4M2 9h4m-4 6h4M18 9h4m-4 6h4"/>',
 	loopback: '<path d="M17 2l4 4-4 4M3 11V9a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v2a4 4 0 0 1-4 4H3"/>',
 	virtual: '<circle cx="12" cy="12" r="8.5" stroke-dasharray="3.4 2.6"/><circle cx="12" cy="12" r="3"/>',
-	optical: '<rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M9 6V4h6v2"/><circle cx="8.5" cy="12" r="2.2"/><circle cx="15.5" cy="12" r="2.2"/>',
+	optical: '<rect x="4" y="6" width="16" height="14" rx="2"/><path d="M9.5 6V4h5v2"/><circle cx="12" cy="13" r="4"/><path d="M12 13h.01"/>',
 	other: '<path d="M12 2 2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>'
 };
 function ownText(el) {
@@ -782,9 +782,9 @@ function netOrderRank(name, devName, isIPv6) {
 		if (/^pppoe-wan/.test(w)) return isIPv6 ? 121 : 120;
 		return isIPv6 ? 131 : 130;
 	}
-	var optTarget = /^(?:x?g?s?-?pon|epon|sfp)(?:\d|\b|\.)/.test(dv) ? dv : (/^(?:x?g?s?-?pon|epon|sfp)(?:\d|\b|\.)/.test(nm) ? nm : '');
+	var optTarget = /^(?:x?g?s?-?pon|epon|bosa|q?sfp)(?:\d|\b|\.)/.test(dv) ? dv : (/^(?:x?g?s?-?pon|epon|bosa|q?sfp)(?:\d|\b|\.)/.test(nm) ? nm : '');
 	if (optTarget) {
-		var on = pfxNum(optTarget, /^(?:x?g?s?-?pon|epon|sfp)(\d+)/);
+		var on = pfxNum(optTarget, /^(?:x?g?s?-?pon|epon|bosa|q?sfp)(\d+)/);
 		return 150 + (on >= 0 ? Math.min(on, 49) : 0);
 	}
 	var isBrDev = /^br-/.test(dv), isBrName = /^br-/.test(nm);

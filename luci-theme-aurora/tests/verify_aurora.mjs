@@ -847,14 +847,14 @@ for (const cf of cssFiles) {
 		});
 		vm.runInContext(enhOptSrc + '; this.__resolve = resolveNetIdentity; this.__rank = netOrderRank; this.__fmt = formatDeviceHtml;', optCtx);
 		assert(
-			['pon0', 'pon0.41', 'gpon0', 'xgs-pon', 'epon0', '光口', '光纤', '光模块'].every(k => {
+			['pon0', 'pon0.41', 'gpon0', 'xgs-pon', 'epon0', 'bosa0', '光口', '光纤', '光模块'].every(k => {
 				const r = optCtx.__resolve(k);
 				return r.tone === 'cyan' && r.tag === 'PON' && r.icon === 'optical';
-			}) && ['sfp0', 'sfp1.100'].every(k => {
+			}) && ['sfp0', 'sfp1.100', 'qsfp0'].every(k => {
 				const r = optCtx.__resolve(k);
 				return r.tone === 'cyan' && r.tag === 'SFP' && r.icon === 'optical';
 			}),
-			'resolveNetIdentity classifies generic optical/PON/SFP/光口/光纤/光模块 interfaces and VLAN children cleanly'
+			'resolveNetIdentity classifies generic optical/PON/BOSA/SFP/光口/光纤/光模块 interfaces and VLAN children cleanly'
 		);
 		const rWan = optCtx.__rank('wan', 'pppoe-wan', false);
 		const rPon = optCtx.__rank('', 'pon0.41', false);
@@ -868,8 +868,8 @@ for (const cf of cssFiles) {
 		const secCtx = vm.createContext({});
 		vm.runInContext(secSrc + '; this.__match = matchSectionMeta;', secCtx);
 		assert(
-			['PON', 'GPON', 'EPON', 'XGS-PON', 'Optical', 'SFP', '光口', '光纤', '光模块'].every(t => secCtx.__match(t).key === 'optical'),
-			'Overview SECTION_ICONS matches generic optical/PON headings'
+			['PON', 'GPON', 'EPON', 'XGS-PON', 'BOSA', 'Optical', 'SFP', '光口', '光纤', '光模块'].every(t => secCtx.__match(t).key === 'optical'),
+			'Overview SECTION_ICONS matches generic optical/PON/BOSA headings'
 		);
 
 		const wiredDoc = {
@@ -1551,26 +1551,27 @@ assert(
 	);
 }
 
-// 8h. SFP optical icons, menu wizard/optical mapping, and footer/sysauth ~commit7 formatting
+// 8h. Single-port SC optical icons, menu wizard/optical mapping, and footer/sysauth ~commit7 formatting
 {
 	const enhText = fs.readFileSync(path.join(ROOT, 'htdocs/luci-static/resources/aurora-enhance.js'), 'utf8');
 	const ovText = fs.readFileSync(path.join(ROOT, 'htdocs/luci-static/resources/aurora-overview.js'), 'utf8');
 	const menuText = fs.readFileSync(path.join(ROOT, 'htdocs/luci-static/resources/menu-aurora.js'), 'utf8');
 	const footerText = fs.readFileSync(path.join(ROOT, 'ucode/template/themes/aurora/footer.ut'), 'utf8');
 
-	const sfpRect = '<rect x="2.5" y="6" width="19" height="12" rx="2"/>';
-	const sfpBores = '<circle cx="8.5" cy="12" r="2.2"/><circle cx="15.5" cy="12" r="2.2"/>';
+	const scCage = '<rect x="4" y="6" width="16" height="14" rx="2"/>';
+	const scFerrule = '<circle cx="12" cy="13" r="4"/><path d="M12 13h.01"/>';
+	const retiredDualBore = 'cx="8.5" cy="12" r="2.2"';
 	assert(
-		enhText.includes(sfpRect) && enhText.includes(sfpBores) && !enhText.includes('M4.9 4.9l2.8 2.8'),
-		'aurora-enhance.js MODAL_ICONS.optical uses SFP dual-bore vector icon'
+		enhText.includes(scCage) && enhText.includes(scFerrule) && !enhText.includes('M4.9 4.9l2.8 2.8') && !enhText.includes(retiredDualBore),
+		'aurora-enhance.js MODAL_ICONS.optical uses single-port SC BiDi vector icon'
 	);
 	assert(
-		ovText.includes("key: 'optical', ni: 'optical'") && !ovText.includes('M4.9 4.9l2.8 2.8'),
-		'aurora-overview.js SECTION_ICONS optical delegates to SFP dual-bore MODAL_ICONS.optical'
+		ovText.includes("key: 'optical', ni: 'optical'") && !ovText.includes('M4.9 4.9l2.8 2.8') && !ovText.includes(retiredDualBore),
+		'aurora-overview.js SECTION_ICONS optical delegates to single-port SC MODAL_ICONS.optical'
 	);
 	assert(
-		menuText.includes(sfpRect) && menuText.includes(sfpBores),
-		'menu-aurora.js ICON_PATHS.optical uses SFP dual-bore vector icon'
+		menuText.includes(scCage) && menuText.includes(scFerrule) && !menuText.includes(retiredDualBore),
+		'menu-aurora.js ICON_PATHS.optical uses single-port SC BiDi vector icon'
 	);
 
 	const iconSrc = menuText.slice(menuText.indexOf('var ICON_PATHS ='), menuText.indexOf('var SEARCH_SVG ='));
@@ -1581,6 +1582,7 @@ assert(
 	assert(iconCtx.resolve('quickstart', 'system', 'Quick Setup Guide', true) === iconCtx.PATHS.wizard, 'resolveIcon maps quickstart to wizard icon');
 	assert(iconCtx.resolve('pon', 'default', 'PON', false) === iconCtx.PATHS.optical, 'resolveIcon maps pon group to optical icon');
 	assert(iconCtx.resolve('pon-status', 'status', 'GPON Status', true) === iconCtx.PATHS.optical, 'resolveIcon maps pon-status to optical icon');
+	assert(iconCtx.resolve('bosa', 'network', 'BOSA Optical', true) === iconCtx.PATHS.optical, 'resolveIcon maps bosa to single-port SC optical icon');
 	assert(iconCtx.resolve('sfp', 'network', '光模块 SFP', true) === iconCtx.PATHS.optical, 'resolveIcon maps sfp/光模块 to optical icon');
 	assert(iconCtx.resolve('iptv-sync', 'services', 'IPTV 同步', true) === iconCtx.PATHS.media_sync, 'resolveIcon preserves media_sync for iptv-sync');
 	assert(iconCtx.resolve('iptv', 'services', 'IPTV', true) === iconCtx.PATHS.media, 'resolveIcon preserves media for iptv');

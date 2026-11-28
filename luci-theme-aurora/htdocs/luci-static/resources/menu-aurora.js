@@ -48,7 +48,7 @@ var ICON_PATHS = {
 	qos: '<path d="M13 2 3 14h9l-1 8 10-12h-9z"/>',
 	control: '<path d="M4 21v-7m0-4V3m8 18v-9m0-4V3m8 18v-5m0-4V3M2 14h4m4-6h4m4 8h4"/>',
 	logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4m7 12 5-5-5-5m5 5H9"/>',
-	optical: '<rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M9 6V4h6v2"/><circle cx="8.5" cy="12" r="2.2"/><circle cx="15.5" cy="12" r="2.2"/>',
+	optical: '<rect x="4" y="6" width="16" height="14" rx="2"/><path d="M9.5 6V4h5v2"/><circle cx="12" cy="13" r="4"/><path d="M12 13h.01"/>',
 	wizard: '<path d="M4 20 13.8 10.2"/><path d="m17.5 3 1 2.5 2.5 1-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1z"/><path d="M7 4v4M5 6h4M18 14v4m-2-2h4"/>'
 };
 ICON_PATHS.item = ICON_PATHS.services;
@@ -61,7 +61,7 @@ var ICON_RULES = [
 	['clash', /clash|mihomo|nikki/],
 	['proxy', /passwall|ssr|v2ray|sing.?box|vpn|wireguard|tailscale|zerotier|proxy/],
 	['firewall', /fire|nft|iptab|fw/], ['ttyd', /term|tty|ssh/], ['package-manager', /pkg|opkg|apk|software/],
-	['optical', /(?:^|[^a-z0-9])(?:x?g?s?-?pon|epon|sfp|fiber|optical)\b|光口|光纤|光模块/i],
+	['optical', /(?:^|[^a-z0-9])(?:x?g?s?-?pon|epon|bosa|q?sfp|fiber|optical)\b|光口|光纤|光模块/i],
 	['bandwidth', /nlbw|bandwidth|vnstat|traffic/], ['statistics', /stat|graph/], ['control', /collectd|setup/],
 	['game', /game|boost/], ['gauge', /eqos|qos|sqm|speed/], ['qos', /turbo|accel|offload/],
 	['files', /transfer|file|folder|upload|samba|smb|webdav/], ['mounts', /mount|disk|storage|nas/],
