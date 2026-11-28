@@ -393,6 +393,9 @@ msgstr ""
 msgid "CPU Temperature"
 msgstr ""
 
+msgid "Optical Module Temperature"
+msgstr ""
+
 msgid "Wi-Fi 2.4G Temperature"
 msgstr ""
 

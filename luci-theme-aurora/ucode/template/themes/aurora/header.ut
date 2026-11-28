@@ -61,7 +61,7 @@
 	if (commit_id) push(meta_parts, commit_id);
 	const brand_sub = join(' · ', meta_parts);
 
-	/* Hardware-agnostic thermal telemetry (CPU + active Wi-Fi 2.4G / 5G only) */
+	/* Hardware-agnostic thermal telemetry (CPU + Optical/PON + active Wi-Fi 2.4G / 5G) */
 	function parse_temp_raw(raw) {
 		if (!raw) return null;
 		const m = match(trim(raw), /^(-?[0-9]+(\.[0-9]+)?)/);
@@ -69,6 +69,14 @@
 		let n = +m[1];
 		if (n > 200 || n < -200) n = n / 1000.0;
 		return (n > 0 && n < 150) ? n : null;
+	}
+	function parse_opt_temp(raw, is_mc) {
+		if (!raw) return null;
+		const m = match(trim(raw), /^(-?[0-9]+(\.[0-9]+)?)/);
+		if (!m) return null;
+		let n = +m[1];
+		if ((is_mc && !m[2]) || n >= 150 || n <= -150) n = n / 1000.0;
+		return (n >= -40 && n < 150) ? n : null;
 	}
 	function read_first_temp(paths) {
 		for (let i = 0; i < length(paths); i++) {
@@ -80,8 +88,11 @@
 	function temp_level(t) {
 		return t >= 75 ? 'hot' : (t >= 60 ? 'warm' : (t < 45 ? 'cold' : 'ok'));
 	}
+	function opt_temp_level(t) {
+		return t >= 70 ? 'hot' : ((t < 0 || t >= 60) ? 'warm' : (t < 35 ? 'cold' : 'ok'));
+	}
 	function fmt_temp(t) {
-		return sprintf('%d°', int(t + 0.5));
+		return sprintf('%d°', int(t >= 0 ? t + 0.5 : t - 0.5));
 	}
 	function fmt_temp_full(t) {
 		return replace(sprintf('%.1f', t), /\.0$/, '') + '°C';
@@ -89,6 +100,7 @@
 
 	let cpu_temp = null;
 	let fallback_cpu = null;
+	const opt_re = /pon|xpon|gpon|epon|bosa|sfp|qsfp|optic|transceiver|laser/;
 	for (let z in (glob('/sys/class/thermal/thermal_zone*') ?? [])) {
 		const t = parse_temp_raw(readfile(z + '/temp'));
 		if (t == null) continue;
@@ -97,7 +109,8 @@
 			cpu_temp = t;
 			break;
 		}
-		if (fallback_cpu == null) fallback_cpu = t;
+		if (fallback_cpu == null && !match(ztype, /wifi|wlan|wireless/) && !match(ztype, opt_re))
+			fallback_cpu = t;
 	}
 	if (cpu_temp == null) cpu_temp = fallback_cpu;
 	if (cpu_temp == null) {
@@ -106,6 +119,46 @@
 			if (!match(hname, /coretemp|k10temp|cpu|soc|zenpower/)) continue;
 			const t = parse_temp_raw(readfile(h + '/temp1_input'));
 			if (t != null) { cpu_temp = t; break; }
+		}
+	}
+
+	let opt_temp = null;
+	let opt_key = 'PON';
+	for (let h in (glob('/sys/class/hwmon/hwmon*') ?? [])) {
+		const hname = lc(trim(readfile(h + '/name') ?? ''));
+		const huev = lc(trim(readfile(h + '/device/uevent') ?? ''));
+		const hopt = match(hname, opt_re) || match(huev, opt_re);
+		for (let tf in (glob(h + '/temp*_input') ?? [])) {
+			const lbl = lc(trim(readfile(replace(tf, /_input$/, '_label')) ?? ''));
+			const lopt = match(lbl, opt_re);
+			if (!lopt && (!hopt || match(lbl, /cpu|soc|vrm|board|ambient|wifi|wlan/)))
+				continue;
+			const t = parse_opt_temp(readfile(tf), false);
+			if (t != null) {
+				opt_temp = t;
+				opt_key = match(lbl + ' ' + hname + ' ' + huev, /pon|xpon|gpon|epon|bosa/) ? 'PON' : 'SFP';
+				break;
+			}
+		}
+		if (opt_temp != null) break;
+	}
+	if (opt_temp == null) {
+		for (let z in (glob('/sys/class/thermal/thermal_zone*') ?? [])) {
+			const ztype = lc(trim(readfile(z + '/type') ?? ''));
+			if (!match(ztype, opt_re)) continue;
+			const t = parse_opt_temp(readfile(z + '/temp'), false);
+			if (t != null) {
+				opt_temp = t;
+				opt_key = match(ztype, /pon|xpon|gpon|epon|bosa/) ? 'PON' : 'SFP';
+				break;
+			}
+		}
+	}
+	if (opt_temp == null) {
+		const bt = parse_opt_temp(readfile('/tmp/pon_bosa_temp_mc'), true);
+		if (bt != null) {
+			opt_temp = bt;
+			opt_key = 'PON';
 		}
 	}
 
@@ -255,6 +308,7 @@
 						<span class="au-sys-status"><span class="au-sys-dot" aria-hidden="true"></span><span class="au-sys-dist">{{ _('Running') }}</span></span>
 						<div class="au-sys-temps" id="au-sys-temps">
 							{% if (cpu_temp != null): %}<span class="au-sys-temp" data-au-sensor="cpu" data-au-temp-level="{{ temp_level(cpu_temp) }}" title="{{ entityencode(_('CPU Temperature') + ': ' + fmt_temp_full(cpu_temp), true) }}"><span class="au-sys-temp-k">CPU</span>{{ fmt_temp(cpu_temp) }}</span>{% endif %}
+							{% if (opt_temp != null): %}<span class="au-sys-temp" data-au-sensor="pon" data-au-temp-level="{{ opt_temp_level(opt_temp) }}" title="{{ entityencode(_('Optical Module Temperature') + ': ' + fmt_temp_full(opt_temp), true) }}"><span class="au-sys-temp-k">{{ opt_key }}</span>{{ fmt_temp(opt_temp) }}</span>{% endif %}
 							{% if (wifi2g_temp != null): %}<span class="au-sys-temp" data-au-sensor="2g" data-au-temp-level="{{ temp_level(wifi2g_temp) }}" title="{{ entityencode(_('Wi-Fi 2.4G Temperature') + ': ' + fmt_temp_full(wifi2g_temp), true) }}"><span class="au-sys-temp-k">2.4G</span>{{ fmt_temp(wifi2g_temp) }}</span>{% endif %}
 							{% if (wifi5g_temp != null): %}<span class="au-sys-temp" data-au-sensor="5g" data-au-temp-level="{{ temp_level(wifi5g_temp) }}" title="{{ entityencode(_('Wi-Fi 5G Temperature') + ': ' + fmt_temp_full(wifi5g_temp), true) }}"><span class="au-sys-temp-k">5G</span>{{ fmt_temp(wifi5g_temp) }}</span>{% endif %}
 						</div>

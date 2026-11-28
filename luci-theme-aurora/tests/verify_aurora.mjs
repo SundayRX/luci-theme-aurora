@@ -426,6 +426,7 @@ for (const cf of cssFiles) {
 	assert(cascadeText.includes('clamp(14px, min(0.9722vw, 1.7073vh), 19.6px)') && cascadeText.includes('--au-text-2: #1e293b;') && cascadeText.includes('max-width: 82rem;') && cascadeText.includes('max-width: 96rem;') && allThemeCssText.includes('min-aspect-ratio: 175/100') && cascadeText.includes('.au-nav-filter-wrap'), 'Split CSS implements aspect-safe rem scaling, 2-tier Safe-Zone, widescreen aspect preset, high contrast tokens, and quick-filter');
 	assert(cascadeText.includes('not([data-tab-active="false"] *)') && pageCssMap.network.includes('#cbi-network-interface .table:has(.tr.cbi-section-table-row ~ .tr.cbi-section-table-row ~ .tr.cbi-section-table-row)') && pageCssMap.system.includes('.au-mnt-grid:has(> .cbi-value ~ .cbi-value ~ .cbi-value)'), 'Split CSS scopes Safe-Zone expansion to visible tables and upgrades Interfaces/Mounts/NTP/eQoS to widescreen 3-column presets');
 	assert(headerUt.includes('au-nav-filter') && headerUt.includes('activeIdx') && menuJs.includes('bindNavFilter') && menuJs.includes('activeGrpIdx'), 'header.ut and menu-aurora.js implement synchronized accordion sidebar & live quick-filter');
+	assert(['opt_temp_level', '/sys/class/hwmon', '/tmp/pon_bosa_temp_mc', 'data-au-sensor="pon"'].every(t => headerUt.includes(t)), 'header.ut supports hardware-agnostic optical/PON module SSR telemetry & 0~70C thresholds');
 	assert(ovJs.includes('polishSystemCard') && ovJs.includes('buildFirmwareTiers') && ovJs.includes('data-au-sys-last'), 'aurora-overview.js implements column-first system row ordering and 3-tier firmware fitting');
 	assert(pageCssMap.overview.includes('grid-auto-flow: column;') && pageCssMap.overview.includes('--au-sys-rows') && pageCssMap.overview.includes('[data-au-sys-row="firmware"]'), 'pages/overview.css implements column-first system card grid and single-line firmware cell');
 	const graphsJs = fs.readFileSync(path.join(ROOT, 'htdocs/luci-static/resources/aurora-graphs.js'), 'utf8');
@@ -1444,6 +1445,110 @@ assert(
 	assert(sel.getAttribute('data-au-flip') === 'up', 'UIKit createSearchSelect flips upward near bottom of viewport');
 	sel.close();
 	assert(sel.getAttribute('data-au-flip') === null, 'UIKit createSearchSelect clears data-au-flip on close');
+}
+
+// 8g. Optical/PON module temperature telemetry contract checks (0~70C thresholds, no phantom CPU, partial-SSR merge)
+{
+	const ovText = fs.readFileSync(path.join(ROOT, 'htdocs/luci-static/resources/aurora-overview.js'), 'utf8');
+	const menuText = fs.readFileSync(path.join(ROOT, 'htdocs/luci-static/resources/menu-aurora.js'), 'utf8');
+	const enhText = fs.readFileSync(path.join(ROOT, 'htdocs/luci-static/resources/aurora-enhance.js'), 'utf8');
+	assert(enhText.includes('data-au-sensor') && enhText.includes('t >= 70'), 'aurora-enhance.js enhanceThermalChips preserves optical 0~70C thresholds');
+
+	function mkChipDom(initialBox) {
+		const store = new Map();
+		const sessionStorage = {
+			getItem: k => (store.has(k) ? store.get(k) : null),
+			setItem: (k, v) => store.set(k, String(v)),
+			removeItem: k => store.delete(k)
+		};
+		function mkNode(tag, attrs = {}) {
+			const attrMap = { ...attrs };
+			const node = {
+				tag, tagName: tag.toUpperCase(), children: [], parentNode: null, title: '', _text: '',
+				get className() { return attrMap.class || ''; },
+				set className(v) { attrMap.class = String(v || ''); },
+				classList: { contains: () => false, add() {}, remove() {}, toggle() {} },
+				style: {},
+				set innerHTML(v) { node.children = []; if (String(v).includes('au-sys-temp-k')) node.appendChild(mkNode('span', { class: 'au-sys-temp-k' })); },
+				get firstChild() { return node.children[0] || null; },
+				get textContent() { return node.tag === '#text' ? node._text : node.children.map(c => c.textContent).join(''); },
+				set textContent(v) { if (node.tag === '#text') node._text = String(v); else node.children = v === '' ? [] : [Object.assign(mkNode('#text'), { _text: String(v) })]; },
+				appendChild(c) { if (c.parentNode) c.parentNode.removeChild(c); c.parentNode = node; node.children.push(c); return c; },
+				removeChild(c) { const i = node.children.indexOf(c); if (i >= 0) node.children.splice(i, 1); c.parentNode = null; return c; },
+				remove() { if (node.parentNode) node.parentNode.removeChild(node); },
+				setAttribute(k, v) { attrMap[k] = String(v); },
+				getAttribute: k => (Object.prototype.hasOwnProperty.call(attrMap, k) ? attrMap[k] : null),
+				hasAttribute: k => Object.prototype.hasOwnProperty.call(attrMap, k),
+				closest(sel) { let p = node.parentNode; while (p) { if (sel === '.au-sys-chip' && (p.className || '').includes('au-sys-chip')) return p; p = p.parentNode; } return null; },
+				querySelector(sel) {
+					const m = sel.match(/^\[data-au-sensor="([^"]+)"\]$/);
+					return m ? (node.children.find(c => c.getAttribute('data-au-sensor') === m[1]) || null) : null;
+				},
+				querySelectorAll: () => [],
+				addEventListener() {}
+			};
+			return node;
+		}
+		const chip = mkNode('div', { class: 'au-sys-chip' });
+		const box = mkNode('div', { id: 'au-sys-temps', class: 'au-sys-temps' });
+		chip.appendChild(box);
+		if (typeof initialBox === 'function') initialBox(box, mkNode, sessionStorage);
+		const doc = {
+			documentElement: mkNode('html'), body: mkNode('body'),
+			createElement: tag => mkNode(tag),
+			createTextNode: t => Object.assign(mkNode('#text'), { _text: String(t) }),
+			getElementById: id => (id === 'au-sys-temps' ? box : null),
+			querySelector: () => null, querySelectorAll: () => [], addEventListener() {}
+		};
+		const win = { addEventListener() {}, document: doc, location: { href: '' }, sessionStorage };
+		const ctx = vm.createContext({
+			baseclass: { extend: proto => function () { Object.assign(this, proto); this.__init__.call(this); } },
+			ui: { menu: { load: () => ({ then() {} }) } }, L: { bind: fn => fn }, E: (t, a, c) => mkNode(t, a), _: t => t,
+			window: win, document: doc, sessionStorage, Object, Array, String, Number, JSON, Math, RegExp, parseFloat, parseInt, isNaN, console
+		});
+		const MenuCls = vm.runInContext('(function(){\n' + menuText + '\n})()', ctx);
+		new MenuCls();
+		const tempSrc = ovText.slice(ovText.indexOf('function classifyTemp('), ovText.indexOf('var wifiSyncSeq ='))
+			+ '\n' + ovText.slice(ovText.indexOf('function commitSysTemps('), ovText.indexOf('function resolveNetIdentity('));
+		vm.runInContext(tempSrc, ctx);
+		return { ctx, box, chip, sessionStorage };
+	}
+
+	const { ctx: c1, box: b1, sessionStorage: s1 } = mkChipDom();
+	for (const [val, want] of [[-5, 'warm'], [0, 'cold'], [25, 'cold'], [35, 'ok'], [47.2, 'ok'], [60, 'warm'], [69.9, 'warm'], [70, 'hot']]) {
+		assert(vm.runInContext(`classifyOptTemp(${val})`, c1) === want, `classifyOptTemp(${val}) -> ${want}`);
+	}
+	c1.commitSysTemps(b1, 'PON: 47.2°C', '');
+	const savedOnt = JSON.parse(s1.getItem('aurora.sys.temps') || '[]');
+	assert(
+		savedOnt.length === 1 && savedOnt[0].s === 'pon' && savedOnt[0].k === 'PON' && savedOnt[0].v === '47°' && savedOnt[0].l === 'ok',
+		'commitSysTemps extracts pure ONT PON temperature without creating phantom CPU sensor'
+	);
+
+	c1.commitSysTemps(b1, 'CPU: 52.0°C, SFP: 63.6°C, 2.4G: 44.0°C', '2g');
+	const savedMix = JSON.parse(s1.getItem('aurora.sys.temps') || '[]');
+	assert(
+		savedMix.map(x => `${x.s}:${x.k}:${x.v}:${x.l}`).join('|') === 'cpu:CPU:52°:ok|pon:SFP:64°:warm|2g:2.4G:44°:cold',
+		'commitSysTemps persists cpu -> pon -> 2g ordering and SFP warm level'
+	);
+
+	const { box: b2 } = mkChipDom((box, mkNode, ss) => {
+		ss.setItem('aurora.sys.temps', JSON.stringify([
+			{ s: 'cpu', k: 'CPU', v: '42°', l: 'cold', t: 'CPU Temperature: 42°C' },
+			{ s: 'pon', k: 'PON', v: '47°', l: 'ok', t: 'Optical Module Temperature: 47.2°C' }
+		]));
+		const cpuEl = mkNode('span', { class: 'au-sys-temp', 'data-au-sensor': 'cpu', 'data-au-temp-level': 'ok' });
+		cpuEl.innerHTML = '<span class="au-sys-temp-k"></span>';
+		cpuEl.firstChild.textContent = 'CPU';
+		cpuEl.appendChild(Object.assign(mkNode('#text'), { _text: '48°' }));
+		box.appendChild(cpuEl);
+	});
+	assert(
+		b2.children.length === 2 &&
+		b2.children[0].getAttribute('data-au-sensor') === 'cpu' && b2.children[0].textContent === 'CPU48°' &&
+		b2.children[1].getAttribute('data-au-sensor') === 'pon' && b2.children[1].textContent === 'PON47°',
+		'menu-aurora.js restoreSystemChip merges cached PON pill alongside fresh SSR CPU pill'
+	);
 }
 
 // 9. Translation catalog completeness check (zh_Hans covers every msgid in aurora.pot)
