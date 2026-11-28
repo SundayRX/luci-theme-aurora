@@ -24,6 +24,11 @@
 		),
 		p => (p > 0 && p <= 65535)
 	));
+	const _dn = version.distname ?? '';
+	const _dv = replace ? replace(version.distversion ?? '', /-SNAPSHOT$/i, '') : (version.distversion ?? '');
+	const _dr = version.distrevision ?? '';
+	const _rm = match ? match(_dr, /^r0-([0-9a-f]{7})[0-9a-f]*$/i) : null;
+	const dist_label = _dn + (_dv ? ' ' + _dv : '') + (_rm ? '~' + _rm[1] : (_dr ? ' ' + _dr : ''));
 -%}
 <div class="au-login-stage">
 	<div class="au-login-toolbar">
@@ -108,9 +113,9 @@
 			<a href="https://github.com/SundayRX/luci-theme-aurora" target="_blank" rel="noopener noreferrer">Aurora Theme</a>
 			<span class="au-login-sep" aria-hidden="true">·</span>
 			{% if (version.disturl): %}
-			<a href="{{ version.disturl }}" target="_blank" rel="noopener noreferrer">{{ version.distname }} {{ version.distversion }} {{ version.distrevision }}</a>
+			<a href="{{ version.disturl }}" target="_blank" rel="noopener noreferrer">{{ dist_label }}</a>
 			{% else %}
-			<span>{{ version.distname }} {{ version.distversion }} {{ version.distrevision }}</span>
+			<span>{{ dist_label }}</span>
 			{% endif %}
 		</span>
 	</footer>

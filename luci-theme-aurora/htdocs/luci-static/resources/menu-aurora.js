@@ -47,17 +47,21 @@ var ICON_PATHS = {
 	gauge: '<path d="M12 14l4-4M3.3 19a10 10 0 1 1 17.4 0"/>',
 	qos: '<path d="M13 2 3 14h9l-1 8 10-12h-9z"/>',
 	control: '<path d="M4 21v-7m0-4V3m8 18v-9m0-4V3m8 18v-5m0-4V3M2 14h4m4-6h4m4 8h4"/>',
-	logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4m7 12 5-5-5-5m5 5H9"/>'
+	logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4m7 12 5-5-5-5m5 5H9"/>',
+	optical: '<rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M9 6V4h6v2"/><circle cx="8.5" cy="12" r="2.2"/><circle cx="15.5" cy="12" r="2.2"/>',
+	wizard: '<path d="M4 20 13.8 10.2"/><path d="m17.5 3 1 2.5 2.5 1-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1z"/><path d="M7 4v4M5 6h4M18 14v4m-2-2h4"/>'
 };
 ICON_PATHS.item = ICON_PATHS.services;
 var ICON_ALIAS = { overview: 'status', routesj: 'routes', nftables: 'firewall', opkg: 'package-manager', graphs: 'statistics', theme: 'aurora', stream: 'media' };
 var ICON_RULES = [
+	['wizard', /wizard|向导|quickstart|setup.?guide/],
 	['autoreboot', /autoreboot|sched.*reboot/], ['reboot', /reboot/], ['ntp', /ntp|time.?sync/],
 	['crontab', /cron|sched.*task/], ['timer', /\bmia\b|access.?sched|parent|time.?control/],
 	['logs', /log|syslog|dmesg/], ['wireless', /wifi|wireless|radio/],
 	['clash', /clash|mihomo|nikki/],
 	['proxy', /passwall|ssr|v2ray|sing.?box|vpn|wireguard|tailscale|zerotier|proxy/],
 	['firewall', /fire|nft|iptab|fw/], ['ttyd', /term|tty|ssh/], ['package-manager', /pkg|opkg|apk|software/],
+	['optical', /(?:^|[^a-z0-9])(?:x?g?s?-?pon|epon|sfp|fiber|optical)\b|光口|光纤|光模块/i],
 	['bandwidth', /nlbw|bandwidth|vnstat|traffic/], ['statistics', /stat|graph/], ['control', /collectd|setup/],
 	['game', /game|boost/], ['gauge', /eqos|qos|sqm|speed/], ['qos', /turbo|accel|offload/],
 	['files', /transfer|file|folder|upload|samba|smb|webdav/], ['mounts', /mount|disk|storage|nas/],
@@ -114,6 +118,10 @@ function clearNavSessionCache() {
 		sessionStorage.removeItem(NAV_CACHE_KEY);
 		sessionStorage.removeItem(NAV_SCROLL_KEY);
 	} catch (e) {}
+}
+function setGrpOpen(g, b, open) {
+	g.classList.toggle('open', !!open);
+	if (b) b.setAttribute('aria-expanded', open ? 'true' : 'false');
 }
 return baseclass.extend({
 	__init__: function () {
@@ -420,7 +428,7 @@ return baseclass.extend({
 			}
 			var isOpen = (i === activeGrpIdx);
 			var firstSubHref = L.url(grpUrl, subItems[0].name);
-			var grpIcon = resolveIcon(grp.name, 'default');
+			var grpIcon = resolveIcon(grp.name, 'default', grpTitle + ' ' + (grp.title || ''));
 			var headBtn = E('button', {
 				'type': 'button',
 				'class': 'au-nav-group-head' + (isGrpActive ? ' is-active' : ''),
@@ -439,7 +447,7 @@ return baseclass.extend({
 				var sub = subItems[j];
 				var isSubActive = isGrpActive && (L.env.dispatchpath[2] === sub.name);
 				var subTitle = _(sub.title);
-				var subIcon = resolveIcon(sub.name, grp.name, sub.title, true);
+				var subIcon = resolveIcon(sub.name, grp.name, subTitle + ' ' + (sub.title || ''), true);
 				var subHref = L.url(grpUrl, sub.name);
 				cacheSubs.push({
 					k: sub.name,
@@ -485,14 +493,11 @@ return baseclass.extend({
 						var openSecs = navList.querySelectorAll('.au-nav-group.open');
 						for (var k = 0; k < openSecs.length; k++) {
 							if (openSecs[k] !== secEl) {
-								openSecs[k].classList.remove('open');
-								var ob = openSecs[k].querySelector(':scope > .au-nav-group-head');
-								if (ob) ob.setAttribute('aria-expanded', 'false');
+								setGrpOpen(openSecs[k], openSecs[k].querySelector(':scope > .au-nav-group-head'), false);
 							}
 						}
 					}
-					secEl.classList.toggle('open', nextOpen);
-					btnEl.setAttribute('aria-expanded', nextOpen ? 'true' : 'false');
+					setGrpOpen(secEl, btnEl, nextOpen);
 					saveGroupState(nextOpen ? { _active: gName } : {});
 				});
 			})(section, headBtn, grp.name, firstSubHref);
@@ -504,7 +509,7 @@ return baseclass.extend({
 				var stItem = standaloneItems[s];
 				var stTitle = _(stItem.title);
 				var stActive = (L.env.dispatchpath[1] === stItem.name);
-				var stIcon = resolveIcon(stItem.name, 'default');
+				var stIcon = resolveIcon(stItem.name, 'default', stTitle + ' ' + (stItem.title || ''));
 				var stHref = L.url(url, stItem.name);
 				cacheStandalone.push({
 					k: stItem.name,
@@ -613,10 +618,7 @@ return baseclass.extend({
 					for (var j = 0; j < items.length; j++)
 						items[j].hidden = false;
 					if (self._preFilterOpen && Object.prototype.hasOwnProperty.call(self._preFilterOpen, key)) {
-						var wasOpen = !!self._preFilterOpen[key];
-						g.classList.toggle('open', wasOpen);
-						if (btn)
-							btn.setAttribute('aria-expanded', wasOpen ? 'true' : 'false');
+						setGrpOpen(g, btn, !!self._preFilterOpen[key]);
 					}
 				}
 				self._preFilterOpen = null;
@@ -656,8 +658,7 @@ return baseclass.extend({
 				grp.hidden = grpHits === 0;
 				if (grpHits > 0) {
 					visibleCount += grpHits;
-					grp.classList.add('open');
-					if (head) head.setAttribute('aria-expanded', 'true');
+					setGrpOpen(grp, head, true);
 				}
 			}
 			if (tail) {
@@ -779,7 +780,7 @@ return baseclass.extend({
 					this._cmdEntries.push({
 						title: title,
 						pathLabel: nextTrail.slice(0, -1).join(' / ') || _('Router'),
-						icon: resolveIcon(child.name, nextRoot, child.title, !!rootKey),
+						icon: resolveIcon(child.name, nextRoot, title + ' ' + (child.title || ''), !!rootKey),
 						search: (title + ' ' + nextTrail.join(' ') + ' ' + path).toLowerCase(),
 						href: L.url(path)
 					});

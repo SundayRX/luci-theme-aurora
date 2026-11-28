@@ -6,7 +6,7 @@ var SECTION_ICONS = [
 	{ re: /memory|内存/i, key: 'memory', svg: '<path d="M3.5 4.5h17a1 1 0 0 1 1 1v6.3h-1.8V15h1.8v3.5a1 1 0 0 1-1 1h-2.3V17H5.8v2.5H3.5a1 1 0 0 1-1-1V15h1.8v-3.2H2.5V5.5a1 1 0 0 1 1-1zM6.6 7.8v3.2m3.6-3.2v3.2m3.6-3.2v3.2m3.6-3.2v3.2M8.4 17v2.5m3.6-2.5v2.5m3.6-2.5v2.5"/>' },
 	{ re: /storage|disk|mount|存储|磁盘|挂载/i, key: 'storage', svg: '<rect x="2" y="12.5" width="20" height="8" rx="2"/><path d="M5.4 4.6 2 12.5h20l-3.4-7.9A2 2 0 0 0 16.8 3.5H7.2a2 2 0 0 0-1.8 1.1zM6 16.5h.01M10 16.5h.01"/>' },
 	{ re: /upnp|pcp|nat|port\s*forward|端口映射|转发/i, key: 'upnp', svg: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4m0-11-6.8 4"/>' },
-	{ re: /(?:^|[^a-z0-9])(?:x?g?s?-?pon|epon|optical|sfp|fiber)\b|光口|光纤|光模块/i, key: 'optical', ni: 'optical', svg: '<circle cx="12" cy="12" r="3"/><path d="M12 2v4m0 12v4M4.9 4.9l2.8 2.8m8.6 8.6 2.8 2.8M2 12h4m12 0h4M4.9 19.1l2.8-2.8m8.6-8.6 2.8-2.8"/>' },
+	{ re: /(?:^|[^a-z0-9])(?:x?g?s?-?pon|epon|optical|sfp|fiber)\b|光口|光纤|光模块/i, key: 'optical', ni: 'optical' },
 	{ re: /port|switch|端口|网口|交换机/i, key: 'ports', ni: 'lan' },
 	{ re: /wireless|wifi|wi-fi|station|无线|关联/i, key: 'wireless', ni: 'wifi' },
 	{ re: /dhcp|lease|client|host|租约|客户端|终端/i, key: 'dhcp', svg: '<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8m-4-4v4"/>' },

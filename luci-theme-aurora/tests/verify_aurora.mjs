@@ -1551,6 +1551,55 @@ assert(
 	);
 }
 
+// 8h. SFP optical icons, menu wizard/optical mapping, and footer/sysauth ~commit7 formatting
+{
+	const enhText = fs.readFileSync(path.join(ROOT, 'htdocs/luci-static/resources/aurora-enhance.js'), 'utf8');
+	const ovText = fs.readFileSync(path.join(ROOT, 'htdocs/luci-static/resources/aurora-overview.js'), 'utf8');
+	const menuText = fs.readFileSync(path.join(ROOT, 'htdocs/luci-static/resources/menu-aurora.js'), 'utf8');
+	const footerText = fs.readFileSync(path.join(ROOT, 'ucode/template/themes/aurora/footer.ut'), 'utf8');
+
+	const sfpRect = '<rect x="2.5" y="6" width="19" height="12" rx="2"/>';
+	const sfpBores = '<circle cx="8.5" cy="12" r="2.2"/><circle cx="15.5" cy="12" r="2.2"/>';
+	assert(
+		enhText.includes(sfpRect) && enhText.includes(sfpBores) && !enhText.includes('M4.9 4.9l2.8 2.8'),
+		'aurora-enhance.js MODAL_ICONS.optical uses SFP dual-bore vector icon'
+	);
+	assert(
+		ovText.includes("key: 'optical', ni: 'optical'") && !ovText.includes('M4.9 4.9l2.8 2.8'),
+		'aurora-overview.js SECTION_ICONS optical delegates to SFP dual-bore MODAL_ICONS.optical'
+	);
+	assert(
+		menuText.includes(sfpRect) && menuText.includes(sfpBores),
+		'menu-aurora.js ICON_PATHS.optical uses SFP dual-bore vector icon'
+	);
+
+	const iconSrc = menuText.slice(menuText.indexOf('var ICON_PATHS ='), menuText.indexOf('var SEARCH_SVG ='));
+	const iconCtx = vm.createContext({ String, RegExp });
+	vm.runInContext(iconSrc + '; this.PATHS = ICON_PATHS; this.resolve = resolveIcon;', iconCtx);
+	assert(iconCtx.resolve('pon-wizard', 'network', 'PON Wizard', true) === iconCtx.PATHS.wizard, 'resolveIcon maps pon-wizard to wizard icon');
+	assert(iconCtx.resolve('wan_iptv_wizard', 'network', '光猫配对向导 Modem Pairing Wizard', true) === iconCtx.PATHS.wizard, 'resolveIcon maps wan_iptv_wizard to wizard icon');
+	assert(iconCtx.resolve('quickstart', 'system', 'Quick Setup Guide', true) === iconCtx.PATHS.wizard, 'resolveIcon maps quickstart to wizard icon');
+	assert(iconCtx.resolve('pon', 'default', 'PON', false) === iconCtx.PATHS.optical, 'resolveIcon maps pon group to optical icon');
+	assert(iconCtx.resolve('pon-status', 'status', 'GPON Status', true) === iconCtx.PATHS.optical, 'resolveIcon maps pon-status to optical icon');
+	assert(iconCtx.resolve('sfp', 'network', '光模块 SFP', true) === iconCtx.PATHS.optical, 'resolveIcon maps sfp/光模块 to optical icon');
+	assert(iconCtx.resolve('iptv-sync', 'services', 'IPTV 同步', true) === iconCtx.PATHS.media_sync, 'resolveIcon preserves media_sync for iptv-sync');
+	assert(iconCtx.resolve('iptv', 'services', 'IPTV', true) === iconCtx.PATHS.media, 'resolveIcon preserves media for iptv');
+	assert(iconCtx.resolve('fw-netfence', 'services', '网络围栏', true) === iconCtx.PATHS.firewall, 'resolveIcon preserves firewall for fw-netfence');
+
+	for (const [name, ut] of [['footer.ut', footerText], ['sysauth.ut', sysauthText]]) {
+		assert(
+			ut.includes('const dist_label =') &&
+			ut.includes('/-SNAPSHOT$/i') &&
+			ut.includes('/^r0-([0-9a-f]{7})[0-9a-f]*$/i') &&
+			ut.includes('replace ?') &&
+			ut.includes('match ?') &&
+			ut.includes('{{ dist_label }}') &&
+			!ut.includes('{{ version.distversion }} {{ version.distrevision }}'),
+			`${name} normalizes distro version as <dist> <ver>~<commit7> with bare-scope ucode guards`
+		);
+	}
+}
+
 // 9. Translation catalog completeness check (zh_Hans covers every msgid in aurora.pot)
 const potIds = [...fs.readFileSync(path.join(ROOT, 'po/templates/aurora.pot'), 'utf8').matchAll(/^msgid "(.+)"$/gm)].map(m => m[1]);
 const poText = fs.readFileSync(path.join(ROOT, 'po/zh_Hans/aurora.po'), 'utf8');

@@ -3,6 +3,13 @@
 	Copyright (C) 2026 SundayRX
 	SPDX-License-Identifier: Apache-2.0
 -#}
+{%
+	const _dn = version.distname ?? '';
+	const _dv = replace ? replace(version.distversion ?? '', /-SNAPSHOT$/i, '') : (version.distversion ?? '');
+	const _dr = version.distrevision ?? '';
+	const _rm = match ? match(_dr, /^r0-([0-9a-f]{7})[0-9a-f]*$/i) : null;
+	const dist_label = _dn + (_dv ? ' ' + _dv : '') + (_rm ? '~' + _rm[1] : (_dr ? ' ' + _dr : ''));
+-%}
 				</div>
 				<footer class="au-footer">
 					<div class="au-footer-inner">
@@ -11,7 +18,7 @@
 							<span class="au-sep" aria-hidden="true">·</span>
 							<span class="au-footer-item"><a href="https://github.com/SundayRX/luci-theme-aurora" target="_blank" rel="noopener noreferrer">Aurora Theme</a></span>
 							<span class="au-sep" aria-hidden="true">·</span>
-							<span class="au-footer-item">{% if (version.disturl): %}<a href="{{ version.disturl }}" target="_blank" rel="noopener noreferrer">{{ version.distname }} {{ version.distversion }} {{ version.distrevision }}</a>{% else %}{{ version.distname }} {{ version.distversion }} {{ version.distrevision }}{% endif %}</span>
+							<span class="au-footer-item">{% if (version.disturl): %}<a href="{{ version.disturl }}" target="_blank" rel="noopener noreferrer">{{ dist_label }}</a>{% else %}{{ dist_label }}{% endif %}</span>
 						</div>
 						<ul class="au-modemenu breadcrumb" id="modemenu" style="display:none"></ul>
 					</div>
