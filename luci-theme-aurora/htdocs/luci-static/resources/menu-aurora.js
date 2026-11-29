@@ -784,7 +784,7 @@ return baseclass.extend({
 				if (prefix) {
 					this._cmdEntries.push({
 						title: title,
-						pathLabel: nextTrail.slice(0, -1).join(' / ') || _('Router'),
+						pathLabel: nextTrail.slice(0, -1).join(' / ') || _('Navigation'),
 						icon: resolveIcon(child.name, nextRoot, title + ' ' + (child.title || ''), !!rootKey),
 						search: (title + ' ' + nextTrail.join(' ') + ' ' + path).toLowerCase(),
 						href: L.url(path)

@@ -570,9 +570,9 @@ function portNetRank(net, portName) {
 	if (low === 'wan') return 0;
 	if (portLow && low === portLow && !/^(lo|loopback)$/i.test(low)) return 2;
 	if (/^(?:wan0|wan4)$/i.test(low)) return 4;
-	if (/^(?:wan[1-57-9]\d*|wan[_-]4|pppoe-wan|wwan)/i.test(low)) return 10;
 	if (/^wan[_-]?6$/i.test(low)) return 20;
 	if (/wan.*6|ipv6|_6$/i.test(low)) return 25;
+	if (/^(?:wan[1-57-9]\d*|wan[_-]|pppoe-wan|wwan)/i.test(low) && !MODEM_RE.test(low)) return 10;
 	if (/iptv|\btv\b|media/i.test(low)) return 30;
 	if (OV_OPT_RE.test(low)) return 35;
 	if (low === 'lan' || /^br-lan$/i.test(low)) return 40;
@@ -1004,6 +1004,7 @@ function resolveOverviewNetTone(isIPv6, ifaceName, devName, zoneName) {
 	if (ifn) {
 		if (/iptv/i.test(ifn)) return 'teal';
 		if (MODEM_RE.test(ifn)) return 'amber';
+		if (OV_OPT_RE.test(ifn)) return 'cyan';
 		if (/vpn|wg|wireguard|tailscale|\btun\d*|\btap\d*/i.test(ifn)) return 'cyan';
 		if (/guest|访客/i.test(ifn)) return 'orange';
 		if (/iot|smart/i.test(ifn)) return 'violet';
@@ -1011,7 +1012,7 @@ function resolveOverviewNetTone(isIPv6, ifaceName, devName, zoneName) {
 		if (/\blan\d*\b|br-lan/i.test(ifn)) return 'emerald';
 		if (isIPv6 || /wan[_-]?6|ipv6/i.test(ifn)) return 'violet';
 		if (/\bwan[2-9]\d*\b/i.test(ifn)) return 'cyan';
-		if (/\bwan\d*\b|pppoe/i.test(ifn)) return 'blue';
+		if (/\bwan\d*\b|^wan[_-]|pppoe/i.test(ifn)) return 'blue';
 		if (zoneName) {
 			if (/^wan/i.test(zoneName)) return isIPv6 ? 'violet' : 'blue';
 			if (/^lan/i.test(zoneName)) return 'emerald';

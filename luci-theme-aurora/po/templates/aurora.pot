@@ -132,9 +132,6 @@ msgstr ""
 msgid "Show or hide password"
 msgstr ""
 
-msgid "Router"
-msgstr ""
-
 msgid "Workflow"
 msgstr ""
 

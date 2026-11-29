@@ -86,7 +86,7 @@ msgid "Login Page Backdrop"
 msgstr "登录页背景风格"
 
 msgid "Pure CSS zero-image background rendered on the authentication screen."
-msgstr "登录页采用零图片纯 CSS 渲染，路由器毫秒级秒开。"
+msgstr "登录页采用零图片纯 CSS 渲染，页面毫秒级秒开。"
 
 msgid "Aurora Mesh & Fine Grid (Recommended)"
 msgstr "极光微光 + 细网格（推荐）"
@@ -132,9 +132,6 @@ msgstr "查看说明"
 
 msgid "Show or hide password"
 msgstr "显示或隐藏密码"
-
-msgid "Router"
-msgstr "路由器"
 
 msgid "Workflow"
 msgstr "工作流追踪"

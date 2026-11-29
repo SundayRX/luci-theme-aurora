@@ -2185,6 +2185,64 @@ assert(
 		'enhancePorts locks wan primary tone to blue, sorts disordered services, assigns modem amber/icon, and appends idempotent tooltip device badges'
 	);
 
+	// N-20261129-02: wan + wan6 + iptv + pon (pon in wan zone keeps cyan + optical) and wan_br / iptv_br ordering
+	const mkMultiPortBox = (portName, specs) => {
+		const view = mkPortDomNode('div');
+		const grid = mkPortDomNode('div');
+		const box = mkPortDomNode('div', { class: 'ifacebox' });
+		const head = mkPortDomNode('div', { class: 'ifacebox-head' }, portName);
+		const tWrap = mkPortDomNode('div', { class: 'ifacebox-head cbi-tooltip-container' });
+		const tip = mkPortDomNode('div', { class: 'cbi-tooltip' });
+		tip.appendChild(mkPortDomNode('#text', {}, '属于以下网络:'));
+		for (const [ifName, zone, iconSrc, devTitle] of specs) {
+			const ib = mkPortDomNode('span', { class: 'ifacebadge' });
+			ib.appendChild(mkPortDomNode('span', { class: 'zonebadge', title: '属于区域: ' + zone }));
+			ib.appendChild(mkPortDomNode('#text', {}, ' ' + ifName + ': '));
+			ib.appendChild(mkPortDomNode('img', { src: iconSrc, title: devTitle }));
+			tip.appendChild(ib);
+		}
+		tWrap.appendChild(tip);
+		const body = mkPortDomNode('div', { class: 'ifacebox-body' });
+		body.appendChild(mkPortDomNode('img', { src: '/icons/port_up.svg' }));
+		body.appendChild(mkPortDomNode('#text', {}, '1GbE'));
+		box.appendChild(head);
+		box.appendChild(tWrap);
+		box.appendChild(body);
+		grid.appendChild(box);
+		view.appendChild(grid);
+		portCtx.__enhance(view);
+		return {
+			box,
+			tip,
+			pills: box.querySelectorAll('.au-port-net-pill:not(.au-port-net-more)'),
+			devs: tip.querySelectorAll('.au-port-tip-dev')
+		};
+	};
+	const ponRes = mkMultiPortBox('wan', [
+		['pon', 'wan', '/icons/vlan.svg', '802.1Q VLAN: "wan.4090"'],
+		['iptv', 'lan', '/icons/vlan.svg', '802.1Q VLAN: "wan.99"'],
+		['wan6', 'wan', '/icons/alias.svg', '别名接口: "@wan"'],
+		['wan', 'wan', '/icons/vlan.svg', '802.1Q VLAN: "wan.1007"']
+	]);
+	assert(
+		ponRes.box.getAttribute('data-au-net-tone') === 'blue' &&
+		ponRes.pills.map(p => p.textContent).join(',') === 'WAN,WAN6,IPTV,PON' &&
+		ponRes.pills[3].getAttribute('data-au-net-tone') === 'cyan' &&
+		ponRes.pills[3].getAttribute('data-au-ico-key') === 'optical' &&
+		ponRes.devs.map(d => d.textContent).join(',') === 'wan.1007,@wan,wan.99,wan.4090',
+		'enhancePorts handles wan+wan6+iptv+pon with blue wan lock, cyan/optical pon badge regardless of wan zone, and ordered tooltip devices'
+	);
+	const brRes = mkMultiPortBox('eth0', [
+		['iptv_br', 'lan', '/icons/bridge.svg', '网桥: "br-iptv"'],
+		['wan_br', 'wan', '/icons/bridge.svg', '网桥: "br-wan"']
+	]);
+	assert(
+		brRes.pills.map(p => p.textContent).join(',') === 'WAN_BR,IPTV_BR' &&
+		brRes.pills[0].getAttribute('data-au-net-tone') === 'blue' &&
+		brRes.pills[1].getAttribute('data-au-net-tone') === 'teal',
+		'enhancePorts orders wan_br (blue) ahead of iptv_br (teal)'
+	);
+
 	// No-layout fallback check (3, 4, 5 pills)
 	const mkFitWrap = count => {
 		const w = mkPortDomNode('div', { class: 'au-port-nets' });
@@ -2238,12 +2296,20 @@ assert(
 	);
 }
 
-// 9. Translation catalog completeness check (zh_Hans covers every msgid in aurora.pot)
-const potIds = [...fs.readFileSync(path.join(ROOT, 'po/templates/aurora.pot'), 'utf8').matchAll(/^msgid "(.+)"$/gm)].map(m => m[1]);
+// 9. Translation catalog completeness & device-neutrality check (zh_Hans covers every msgid in aurora.pot)
+const potText = fs.readFileSync(path.join(ROOT, 'po/templates/aurora.pot'), 'utf8');
+const potIds = [...potText.matchAll(/^msgid "(.+)"$/gm)].map(m => m[1]);
 const poText = fs.readFileSync(path.join(ROOT, 'po/zh_Hans/aurora.po'), 'utf8');
 const poEntries = new Map([...poText.matchAll(/^msgid "(.+)"\nmsgstr "(.*)"$/gm)].map(m => [m[1], m[2]]));
 const missingZh = potIds.filter(id => !poEntries.get(id));
 assert(potIds.length >= 40 && missingZh.length === 0, `zh_Hans translation covers 100% of ${potIds.length} msgids (missing=${missingZh.length})`);
+{
+	const menuRaw = fs.readFileSync(path.join(ROOT, 'htdocs/luci-static/resources/menu-aurora.js'), 'utf8');
+	const headerUtRaw = fs.readFileSync(path.join(ROOT, 'ucode/template/themes/aurora/header.ut'), 'utf8');
+	assert(menuRaw.includes("_('Navigation')") && !menuRaw.includes("_('Router')"), 'menu-aurora.js uses device-neutral Navigation fallback instead of Router');
+	assert(!/^msgid "Router"$/m.test(potText) && !/^msgid "Router"$/m.test(poText) && !poText.includes('路由器'), 'aurora.pot & zh_Hans/aurora.po contain zero router-specific wording');
+	assert(headerUtRaw.includes('There is no password set on this router. Please configure a root password to protect the web interface.'), 'header.ut preserves upstream luci-base empty-password translation key');
+}
 
 // 10. Real Headless Browser CDP E2E (sandbox-login.html & sandbox.html all scenes + modals + Ctrl+K)
 function findBrowserExecutable() {
