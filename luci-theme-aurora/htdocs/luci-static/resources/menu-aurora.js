@@ -122,6 +122,8 @@ function clearNavSessionCache() {
 	try {
 		sessionStorage.removeItem(NAV_CACHE_KEY);
 		sessionStorage.removeItem(NAV_SCROLL_KEY);
+		sessionStorage.removeItem('aurora.topbar.shortcuts.v1');
+		sessionStorage.removeItem('aurora.topbar.pollpages.v1');
 	} catch (e) {}
 }
 function setGrpOpen(g, b, open) {

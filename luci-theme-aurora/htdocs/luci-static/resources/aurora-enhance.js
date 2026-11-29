@@ -15,6 +15,71 @@ var UNIT_RE = /(^|[^A-Za-z0-9_-])(\d+(?:\.\d+)?(?:\s|\u00a0)?)([KMGTPE])i(B(?:\/
 var UNIT_ITEM_RE = /^(?:[▲▼↑↓~≈<>≤≥±+-]\s*)?\d+(?:\.\d+)?(?:\s|\u00a0)*(?:[KMGTPE]?i?(?:B|bit|b)(?:\/s)?|[KMGTPE]?bps|[KMGTPE]?P|%|dBm|[kMG]?Hz|Pkts?\.?|packets?|个数据包|数据包|报文|包)?$/i;
 var UNIT_METRIC_KEY_RE = /^(?:rx|tx|in|out|inbound|outbound|recv|send|receive|transmit|received|transmitted|download|upload|bytes?|(?:installed\s+)?size|mem(?:ory)?|vsz|rss|ram|swap|disk|storage|space|used|avail(?:able)?|total\s+avail(?:able)?|free|cached?|buffered?|total|traffic|bandwidth|rate|speed|current|average|peak|rx\s*rate|tx\s*rate|disk\s*space|temp\s*space|接收|发送|入站|出站|下载|上传|下载量|上传量|字节|大小|已安装大小|文件大小|内存|内存占用|存储|磁盘|磁盘空间|临时空间|可用空间|空间|已使用|已用|可用|全部可用|总可用|空闲|已缓存|缓存|已缓冲|缓冲|总计|流量|带宽|速率|当前|平均|峰值|接收速率|发送速率)$/i;
 function pageId() { return document.body ? (document.body.getAttribute('data-page') || '') : ''; }
+var TOPBAR_POLL_PAGES_KEY = 'aurora.topbar.pollpages.v1';
+var TOPBAR_SHORTCUTS_KEY = 'aurora.topbar.shortcuts.v1';
+function readPollPagesMap() {
+	try {
+		if (typeof sessionStorage === 'undefined') return {};
+		var raw = sessionStorage.getItem(TOPBAR_POLL_PAGES_KEY);
+		var map = raw ? JSON.parse(raw) : null;
+		return (map && typeof map === 'object' && !Array.isArray(map)) ? map : {};
+	} catch (e) { return {}; }
+}
+function writePollPageState(page, active) {
+	if (typeof page !== 'string') return;
+	try {
+		if (typeof sessionStorage === 'undefined') return;
+		var map = readPollPagesMap();
+		map[page] = !!active;
+		var keys = Object.keys(map);
+		while (keys.length > 64) {
+			var drop = keys.shift();
+			if (drop !== page) delete map[drop];
+		}
+		sessionStorage.setItem(TOPBAR_POLL_PAGES_KEY, JSON.stringify(map));
+	} catch (e) {}
+}
+function removePollGhosts() {
+	var ghosts = document.querySelectorAll('[data-au-poll-ghost]');
+	var removed = 0;
+	for (var i = 0; i < ghosts.length; i++) {
+		var g = ghosts[i];
+		if (g && g.parentNode) {
+			g.parentNode.removeChild(g);
+			removed++;
+		}
+	}
+	return removed;
+}
+function hasRealPollIndicator() {
+	var ind = document.getElementById('indicators');
+	return ind ? ind.querySelector('span[data-indicator="poll-status"]') : document.querySelector('span[data-indicator="poll-status"]');
+}
+function pruneStalePrehydratedShortcuts() {
+	var stale = document.querySelectorAll('.au-topbar-shortcut[data-au-prehydrated="1"]');
+	if (!stale.length) return 0;
+	var dropped = {};
+	var count = 0;
+	for (var i = 0; i < stale.length; i++) {
+		var el = stale[i];
+		if (el.id) dropped[el.id] = 1;
+		if (el.parentNode) {
+			el.parentNode.removeChild(el);
+			count++;
+		}
+	}
+	try {
+		if (typeof sessionStorage !== 'undefined') {
+			var raw = sessionStorage.getItem(TOPBAR_SHORTCUTS_KEY);
+			var arr = raw ? JSON.parse(raw) : null;
+			if (Array.isArray(arr)) {
+				var next = arr.filter(function (it) { return it && it.id && !dropped[it.id]; });
+				sessionStorage.setItem(TOPBAR_SHORTCUTS_KEY, JSON.stringify(next));
+			}
+		}
+	} catch (e) {}
+	return count;
+}
 function isPureUnitText(s) {
 	var t = String(s == null ? '' : s).trim();
 	if (!t || t.length > 160 || !/\d/.test(t)) return false;
@@ -1775,9 +1840,59 @@ return baseclass.extend({
 		this._themeMenuOpen = false;
 		this.bindThemePicker();
 		this.bindSystemSchemeSync();
+		this.bindTopbarPrehydrationLifecycle();
 		this.bindGlobalHelpDismiss();
 		this.bindBackToTop();
 		this.observeAutoHelp();
+	},
+	bindTopbarPrehydrationLifecycle: function () {
+		if (this._auTopbarLifeBound)
+			return;
+		this._auTopbarLifeBound = true;
+		var self = this;
+		var fallbackTimer = 0;
+		var shortcutTimer = 0;
+		var clearFallback = function () {
+			if (fallbackTimer) {
+				clearTimeout(fallbackTimer);
+				fallbackTimer = 0;
+			}
+		};
+		var realNow = hasRealPollIndicator();
+		if (realNow) {
+			removePollGhosts();
+			if (realNow.getAttribute('data-style') !== 'inactive')
+				writePollPageState(pageId(), true);
+		}
+		document.addEventListener('poll-start', function () {
+			clearFallback();
+			removePollGhosts();
+			writePollPageState(pageId(), true);
+		});
+		document.addEventListener('poll-stop', function () {
+			clearFallback();
+			removePollGhosts();
+		});
+		var scheduleHeal = function () {
+			if (!hasRealPollIndicator() && document.querySelector('[data-au-poll-ghost]') && !fallbackTimer) {
+				fallbackTimer = setTimeout(function () {
+					fallbackTimer = 0;
+					if (!hasRealPollIndicator() && removePollGhosts() > 0)
+						writePollPageState(pageId(), false);
+				}, 1200);
+			}
+			if (document.querySelector('.au-topbar-shortcut[data-au-prehydrated="1"]') && !shortcutTimer) {
+				shortcutTimer = setTimeout(function () {
+					shortcutTimer = 0;
+					pruneStalePrehydratedShortcuts();
+				}, 2500);
+			}
+		};
+		this._auSchedulePrehydrationHeal = scheduleHeal;
+		if (typeof L !== 'undefined' && L && L.loaded)
+			scheduleHeal();
+		else
+			document.addEventListener('luci-loaded', scheduleHeal, { once: true });
 	},
 	applyThemeMode: function (mode, persist) {
 		if (!isValidMode(mode)) return;

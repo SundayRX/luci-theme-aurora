@@ -1096,6 +1096,12 @@
 .au-action-bar.align-between {
 	justify-content: space-between;
 }
+:where(#modal_overlay) > .modal > .au-action-bar:last-child,
+:where(#modal_overlay) > .modal .au-action-bar:last-child {
+	margin-top: 1.143rem;
+	padding-top: 0.857rem;
+	border-top: 1px solid var(--au-border, var(--uk-border, rgba(128, 138, 160, 0.22)));
+}
 .au-card:has(.au-sselect.is-open, .cbi-dropdown[open]) {
 	position: relative;
 	z-index: 38;

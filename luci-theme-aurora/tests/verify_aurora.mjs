@@ -300,7 +300,13 @@ for (const [label, needle] of [
 	['Split ComboButton uses flex-start without WebKit max-content overflow', 'justify-content: flex-start;'],
 	['Split ComboButton clears ul min-width for WebKit box-sizing compatibility', 'min-width: auto;'],
 	['Save Dock normalizes wrapped ComboButton containers generically', ':has(> .cbi-dropdown)'],
-	['Mobile Save Dock gives split ComboButton natural share without squishing', 'flex: 1.4 0 auto;']
+	['Mobile Save Dock gives split ComboButton natural share without squishing', 'flex: 1.4 0 auto;'],
+	['Shared topbar shortcut button classes', '.au-topbar-shortcut'],
+	['Shared topbar shortcut active current state', '.au-topbar-shortcut.is-current'],
+	['Shared topbar shortcut mobile collapse breakpoint', '@media (max-width: 900px)'],
+	['Topbar polling ghost pill matches active poll-status', '.au-indicators > span[data-au-poll-ghost]'],
+	['Topbar polling ghost pill pulsing dot', '.au-indicators > span[data-au-poll-ghost]::before'],
+	['Modal bottom UIKit action-bar spacing and separator fallback', ':where(#modal_overlay) > .modal > .au-action-bar:last-child']
 ]) {
 	assert(cascadeText.includes(needle), `cascade.css core contract: ${label}`);
 }
@@ -1161,7 +1167,8 @@ for (const [label, needle] of [
 	['UI-Kit v3 inline actions contract', '.au-inline-acts'],
 	['UI-Kit v3 searchable select contract', '.au-sselect'],
 	['UI-Kit v3 status bar & tag list contract', '.au-sbar'],
-	['UI-Kit v3 responsive data table & form contract', '.au-data-table']
+	['UI-Kit v3 responsive data table & form contract', '.au-data-table'],
+	['UI-Kit v3 modal bottom action-bar separator fallback', ':where(#modal_overlay) > .modal .au-action-bar:last-child']
 ]) {
 	assert(uikitText.includes(needle) || uikitCssText.includes(needle), `aurora/ui-kit contract: ${label}`);
 }
@@ -2296,6 +2303,377 @@ assert(
 	);
 }
 
+// 8k. 0ms header.ut dual prehydration (shortcuts XSS/ordering/visibility + poll-ghost) & aurora-enhance/menu lifecycle VM tests
+{
+	const headerUtRaw = fs.readFileSync(path.join(ROOT, 'ucode/template/themes/aurora/header.ut'), 'utf8');
+	assert(
+		headerUtRaw.includes("data-au-poll-label=\"{{ entityencode(_('Refreshing'), true) }}\"") &&
+		headerUtRaw.includes('aurora.topbar.shortcuts.v1') &&
+		headerUtRaw.includes('aurora.topbar.pollpages.v1') &&
+		headerUtRaw.includes('data-au-poll-ghost') &&
+		headerUtRaw.includes('createElementNS'),
+		'header.ut declares translated poll label, dual prehydration storage keys, and safe SVG DOM construction'
+	);
+
+	const headerAfterTop = headerUtRaw.slice(headerUtRaw.indexOf('</header>'));
+	const scriptStart = headerAfterTop.indexOf('<script>') + 8;
+	const scriptEnd = headerAfterTop.indexOf('</script>');
+	const prehydrateJs = headerAfterTop.slice(scriptStart, scriptEnd);
+	let prehydrateSyntaxOk = true;
+	try {
+		new Function(prehydrateJs);
+	} catch (err) {
+		prehydrateSyntaxOk = false;
+		console.error('  [ERR] header.ut inline prehydrate JS syntax:', err.message);
+	}
+	assert(prehydrateSyntaxOk, 'header.ut inline prehydration script compiles as valid JS without ucode leakage');
+
+	function runHeaderPrehydrateVm(opts = {}) {
+		const storageMap = new Map(Object.entries(opts.storage || {}));
+		const idMap = new Map();
+		const docListeners = {};
+		const matchSel = (el, sel) => {
+			if (!el || el.nodeType !== 1) return false;
+			return sel.split(',').some(p => {
+				p = p.trim();
+				if (p === '.au-topbar-right') return el.classList.contains('au-topbar-right');
+				if (p === '.au-nav-link.active') return el.classList.contains('au-nav-link') && el.classList.contains('active');
+				if (p === '.au-crumb-parent') return el.classList.contains('au-crumb-parent');
+				if (p === '.au-crumb-current') return el.classList.contains('au-crumb-current');
+				return false;
+			});
+		};
+		const mkPreEl = (tag, attrs = {}, ns = null) => {
+			const attrMap = Object.assign({}, attrs);
+			const clsSet = new Set(String(attrMap.class || '').split(/\s+/).filter(Boolean));
+			let txt = '';
+			const el = {
+				tagName: ns ? tag : tag.toUpperCase(),
+				namespaceURI: ns || null,
+				nodeType: 1,
+				children: [],
+				childNodes: [],
+				parentNode: null,
+				style: {},
+				scrollTop: 0,
+				classList: {
+					add: (...xs) => xs.forEach(x => x && clsSet.add(x)),
+					remove: (...xs) => xs.forEach(x => clsSet.delete(x)),
+					contains: x => clsSet.has(x),
+					toggle: (x, f) => (f == null ? (clsSet.has(x) ? clsSet.delete(x) : clsSet.add(x)) : (f ? clsSet.add(x) : clsSet.delete(x)))
+				},
+				appendChild(c) {
+					if (!c) return c;
+					if (c.parentNode) c.parentNode.removeChild(c);
+					c.parentNode = el;
+					el.childNodes.push(c);
+					if (c.nodeType === 1) el.children.push(c);
+					return c;
+				},
+				insertBefore(c, ref) {
+					if (!c) return c;
+					if (c.parentNode) c.parentNode.removeChild(c);
+					const ci = ref ? el.childNodes.indexOf(ref) : -1;
+					if (ci >= 0) el.childNodes.splice(ci, 0, c); else el.childNodes.push(c);
+					if (c.nodeType === 1) {
+						const ei = ref && ref.nodeType === 1 ? el.children.indexOf(ref) : -1;
+						if (ei >= 0) el.children.splice(ei, 0, c); else el.children.push(c);
+					}
+					c.parentNode = el;
+					return c;
+				},
+				removeChild(c) {
+					const ci = el.childNodes.indexOf(c); if (ci >= 0) el.childNodes.splice(ci, 1);
+					const ei = el.children.indexOf(c); if (ei >= 0) el.children.splice(ei, 1);
+					c.parentNode = null;
+					return c;
+				},
+				setAttribute(k, v) { attrMap[k] = String(v); if (k === 'id') idMap.set(String(v), el); },
+				getAttribute(k) { return k === 'class' ? Array.from(clsSet).join(' ') : (Object.prototype.hasOwnProperty.call(attrMap, k) ? attrMap[k] : null); },
+				hasAttribute(k) { return Object.prototype.hasOwnProperty.call(attrMap, k); },
+				removeAttribute(k) { delete attrMap[k]; },
+				addEventListener() {},
+				getBoundingClientRect: () => ({ top: 0, bottom: 0, height: 0 }),
+				querySelectorAll(sel) {
+					const out = [];
+					const walkAll = cur => { for (const ch of cur.children) { if (matchSel(ch, sel)) out.push(ch); walkAll(ch); } };
+					walkAll(el);
+					return out;
+				},
+				querySelector: sel => el.querySelectorAll(sel)[0] || null
+			};
+			if (attrMap.id) idMap.set(attrMap.id, el);
+			Object.defineProperties(el, {
+				id: { get: () => attrMap.id || '', set: v => { attrMap.id = String(v); idMap.set(String(v), el); } },
+				className: { get: () => Array.from(clsSet).join(' '), set: v => { clsSet.clear(); String(v || '').split(/\s+/).filter(Boolean).forEach(x => clsSet.add(x)); } },
+				firstChild: { get: () => el.childNodes[0] || null },
+				textContent: { get: () => (el.children.length ? el.children.map(c => c.textContent).join('') : txt), set: v => { txt = String(v ?? ''); el.children = []; el.childNodes = []; } },
+				innerHTML: {
+					get: () => el._rawHtml || '',
+					set: v => { el._rawHtml = String(v ?? ''); el.children = []; el.childNodes = []; }
+				}
+			});
+			return el;
+		};
+		const docEl = mkPreEl('html', { lang: opts.lang || 'zh-cn' });
+		const body = mkPreEl('body', { class: opts.loggedIn === false ? '' : 'logged-in', 'data-page': opts.dataPage || '' });
+		const tbRight = mkPreEl('div', { class: 'au-topbar-right' });
+		const cmdBtn = mkPreEl('button', { id: 'au-cmd-trigger', type: 'button' });
+		const indicators = mkPreEl('div', { id: 'indicators', 'data-au-poll-label': opts.pollLabel || '刷新' });
+		const picker = mkPreEl('div', { id: 'au-theme-picker' });
+		tbRight.appendChild(cmdBtn);
+		tbRight.appendChild(indicators);
+		tbRight.appendChild(picker);
+		body.appendChild(tbRight);
+		docEl.appendChild(body);
+		const doc = {
+			documentElement: docEl,
+			body,
+			createElement: t => mkPreEl(t),
+			createElementNS: (ns, t) => mkPreEl(t, {}, ns),
+			getElementById: id => idMap.get(id) || null,
+			querySelector: sel => docEl.querySelector(sel),
+			addEventListener: (ev, fn) => { (docListeners[ev] = docListeners[ev] || []).push(fn); },
+			dispatchEvent: ev => { (docListeners[ev.type] || []).forEach(fn => fn(ev)); }
+		};
+		docEl.lang = opts.lang || 'zh-cn';
+		const sessionStorage = {
+			getItem: k => (storageMap.has(k) ? storageMap.get(k) : null),
+			setItem: (k, v) => storageMap.set(k, String(v))
+		};
+		const ctx = vm.createContext({
+			document: doc,
+			sessionStorage,
+			requestAnimationFrame: null,
+			Event: function (t) { this.type = t; },
+			CustomEvent: function (t) { this.type = t; },
+			JSON, Array, Object, String, Number, Math, RegExp, isNaN, isFinite
+		});
+		vm.runInContext(prehydrateJs, ctx);
+		return { doc, tbRight, indicators, cmdBtn, storageMap };
+	}
+
+	const validNavCache = JSON.stringify({
+		l: 'zh-cn',
+		g: [{ k: 'network', t: '网络', i: '<path d="M4 5h16"/>', d: 'admin-network', s: [{ k: 'wizard_b', t: '向导B', h: '/cgi-bin/luci/admin/network/wizard_b', i: '<path d="M4 5h16"/>', d: 'admin-network-wizard_b' }, { k: 'wizard_a', t: '向导A', h: '/cgi-bin/luci/admin/network/wizard_a', i: '<path d="M4 5h16"/>', d: 'admin-network-wizard_a' }] }],
+		a: [],
+		t: { 'admin-network-wizard_b': ['网络', '向导B'], 'admin-network-wizard_a': ['网络', '向导A'] }
+	});
+	const scRes = runHeaderPrehydrateVm({
+		lang: 'zh-cn',
+		dataPage: 'admin-network-wizard_a',
+		storage: {
+			'aurora.nav.cache.v1': validNavCache,
+			'aurora.topbar.shortcuts.v1': JSON.stringify([
+				{ id: 'sc-second', h: '/cgi-bin/luci/admin/network/wizard_b', t: '第二入口', i: '<path d="M4 20 14 10"/><circle cx="12" cy="12" r="3"/>', d: 'admin-network-wizard_b', l: 'zh-cn', o: 20 },
+				{ id: 'sc-first', h: '/cgi-bin/luci/admin/network/wizard_a', t: '首选向导', i: '<svg width="14" height="14" viewBox="0 0 24 24"><path d="M4 20 14 10"/></svg>', d: 'admin-network-wizard_a', l: 'zh-cn', o: 10 },
+				{ id: 'sc-xss-script', h: '/cgi-bin/luci/admin/network/wizard_a', t: 'XSS1', i: '<script>alert(1)</script>', d: 'admin-network-wizard_a', l: 'zh-cn', o: 5 },
+				{ id: 'sc-xss-on', h: '/cgi-bin/luci/admin/network/wizard_a', t: 'XSS2', i: '<path d="M0 0" onclick="alert(1)"/>', d: 'admin-network-wizard_a', l: 'zh-cn', o: 6 },
+				{ id: 'sc-xss-svgon', h: '/cgi-bin/luci/admin/network/wizard_a', t: 'XSS3', i: '<svg onload="alert(1)"><path d="M0 0"/></svg>', d: 'admin-network-wizard_a', l: 'zh-cn', o: 7 },
+				{ id: 'sc-xss-img', h: '/cgi-bin/luci/admin/network/wizard_a', t: 'XSS4', i: '<img src=x onerror="alert(1)"/>', d: 'admin-network-wizard_a', l: 'zh-cn', o: 8 },
+				{ id: 'sc-bad-href', h: 'javascript:alert(1)', t: 'BadHref', i: '<path d="M0 0"/>', d: 'admin-network-wizard_a', l: 'zh-cn', o: 9 },
+				{ id: 'sc-bad-proto', h: '//evil.example/x', t: 'BadProto', i: '<path d="M0 0"/>', d: 'admin-network-wizard_a', l: 'zh-cn', o: 9 },
+				{ id: 'bad id!', h: '/cgi-bin/luci/admin/network/wizard_a', t: 'BadId', i: '<path d="M0 0"/>', d: 'admin-network-wizard_a', l: 'zh-cn', o: 9 },
+				{ id: 'sc-other-lang', h: '/cgi-bin/luci/admin/network/wizard_a', t: 'EnOnly', i: '<path d="M0 0"/>', d: 'admin-network-wizard_a', l: 'en', o: 9 },
+				{ id: 'sc-hidden-menu', h: '/cgi-bin/luci/admin/network/removed_plugin', t: 'Hidden', i: '<path d="M0 0"/>', d: 'admin-network-removed_plugin', l: 'zh-cn', o: 9 }
+			])
+		}
+	});
+	assert(
+		scRes.tbRight.children.map(c => c.id || c.className).join(',') === 'sc-first,sc-second,au-cmd-trigger,indicators,au-theme-picker' &&
+		scRes.tbRight.children[0].classList.contains('is-current') &&
+		scRes.tbRight.children[0].getAttribute('aria-current') === 'page' &&
+		scRes.tbRight.children[0].getAttribute('data-au-prehydrated') === '1' &&
+		!scRes.tbRight.children[1].classList.contains('is-current') &&
+		scRes.tbRight.children[0].children[0].children[0].namespaceURI === 'http://www.w3.org/2000/svg' &&
+		scRes.tbRight.children[0].children[0].children[0].children[0].tagName === 'path' &&
+		!scRes.tbRight.children[0].children[0].children[0]._rawHtml,
+		'header.ut 0ms prehydration sorts shortcuts by order, marks active page, uses createElementNS SVG, and blocks XSS/bad-href/lang/unlisted entries'
+	);
+
+	// Poll-page whitelist & dynamic session override + immediate poll-start drop
+	const pollWhite = ['admin-status-overview', 'admin-status-realtime-bandwidth', 'admin-status-logs-syslog', 'admin-status-channel_analysis', 'admin-system-system', 'admin-network-network', 'admin-network-wireless', 'admin-network-dhcp'];
+	const pollStatic = ['admin-system-aurora', 'admin-network-firewall', 'admin-status-processes', 'admin-status-routes', 'admin-network-diagnostics'];
+	assert(
+		pollWhite.every(p => runHeaderPrehydrateVm({ dataPage: p }).indicators.children[0]?.getAttribute('data-au-poll-ghost') === '1') &&
+		pollStatic.every(p => runHeaderPrehydrateVm({ dataPage: p }).indicators.children.length === 0),
+		'header.ut mounts [data-au-poll-ghost] strictly on verified OpenWrt 25.12 polling routes and omits static routes'
+	);
+	const earlyPoll = runHeaderPrehydrateVm({ dataPage: 'admin-status-overview' });
+	assert(earlyPoll.indicators.children.length === 1, 'header.ut mounts ghost synchronously before poll-start');
+	earlyPoll.doc.dispatchEvent({ type: 'poll-start' });
+	assert(earlyPoll.indicators.children.length === 0, 'header.ut one-shot poll-start listener removes ghost atomically even before aurora-enhance loads');
+	assert(
+		runHeaderPrehydrateVm({ dataPage: 'admin-network-custom_cap', storage: { 'aurora.topbar.pollpages.v1': JSON.stringify({ 'admin-network-custom_cap': true }) } }).indicators.children.length === 1 &&
+		runHeaderPrehydrateVm({ dataPage: 'admin-status-overview', storage: { 'aurora.topbar.pollpages.v1': JSON.stringify({ 'admin-status-overview': false }) } }).indicators.children.length === 0,
+		'header.ut respects dynamic aurora.topbar.pollpages.v1 true/false session overrides'
+	);
+
+	// aurora-enhance.js bindTopbarPrehydrationLifecycle + menu-aurora.js clearNavSessionCache
+	const enhFullSrc = fs.readFileSync(path.join(ROOT, 'htdocs/luci-static/resources/aurora-enhance.js'), 'utf8').replace(/^'require[^']*';\s*$/gm, '');
+	function runLifecycleVm(opts = {}) {
+		const storage = new Map(Object.entries(opts.storage || {}));
+		const docListeners = {};
+		const timers = [];
+		const idMap = new Map();
+		const mkLNode = (tag, attrs = {}, txt = '') => {
+			const attrMap = Object.assign({}, attrs);
+			const clsSet = new Set(String(attrMap.class || '').split(/\s+/).filter(Boolean));
+			let rawTxt = txt || '';
+			const el = {
+				tagName: tag.toUpperCase(),
+				nodeType: 1,
+				children: [],
+				childNodes: [],
+				parentNode: null,
+				style: {},
+				classList: {
+					add: (...xs) => xs.forEach(x => x && clsSet.add(x)),
+					remove: (...xs) => xs.forEach(x => clsSet.delete(x)),
+					contains: x => clsSet.has(x),
+					toggle: (x, f) => (f == null ? (clsSet.has(x) ? clsSet.delete(x) : clsSet.add(x)) : (f ? clsSet.add(x) : clsSet.delete(x)))
+				},
+				appendChild(c) {
+					if (!c) return c;
+					if (c.parentNode) c.parentNode.removeChild(c);
+					c.parentNode = el; el.childNodes.push(c); if (c.nodeType === 1) el.children.push(c);
+					return c;
+				},
+				removeChild(c) {
+					const ci = el.childNodes.indexOf(c); if (ci >= 0) el.childNodes.splice(ci, 1);
+					const ei = el.children.indexOf(c); if (ei >= 0) el.children.splice(ei, 1);
+					c.parentNode = null; return c;
+				},
+				setAttribute(k, v) { attrMap[k] = String(v); if (k === 'id') idMap.set(String(v), el); },
+				getAttribute(k) { return k === 'class' ? Array.from(clsSet).join(' ') : (Object.prototype.hasOwnProperty.call(attrMap, k) ? attrMap[k] : null); },
+				hasAttribute(k) { return Object.prototype.hasOwnProperty.call(attrMap, k); },
+				removeAttribute(k) { delete attrMap[k]; },
+				closest: () => null,
+				matches: () => false,
+				querySelectorAll(sel) {
+					const out = [];
+					const match = n => sel.split(',').some(s => {
+						s = s.trim();
+						if (s === '[data-au-poll-ghost]') return n.hasAttribute('data-au-poll-ghost');
+						if (s === 'span[data-indicator="poll-status"]') return n.tagName === 'SPAN' && n.getAttribute('data-indicator') === 'poll-status';
+						if (s === '.au-topbar-shortcut[data-au-prehydrated="1"]') return n.classList.contains('au-topbar-shortcut') && n.getAttribute('data-au-prehydrated') === '1';
+						return false;
+					});
+					const walkAll = cur => { for (const ch of cur.children) { if (match(ch)) out.push(ch); walkAll(ch); } };
+					walkAll(el);
+					return out;
+				},
+				querySelector: sel => el.querySelectorAll(sel)[0] || null
+			};
+			if (attrMap.id) idMap.set(attrMap.id, el);
+			Object.defineProperties(el, {
+				id: { get: () => attrMap.id || '' },
+				className: { get: () => Array.from(clsSet).join(' '), set: v => { clsSet.clear(); String(v || '').split(/\s+/).filter(Boolean).forEach(x => clsSet.add(x)); } },
+				textContent: { get: () => rawTxt, set: v => { rawTxt = String(v ?? ''); } }
+			});
+			return el;
+		};
+		const docEl = mkLNode('html');
+		const body = mkLNode('body', { 'data-page': opts.dataPage || 'admin-network-custom' });
+		const tbRight = mkLNode('div', { class: 'au-topbar-right' });
+		const indicators = mkLNode('div', { id: 'indicators' });
+		const ghost = mkLNode('span', { 'data-au-poll-ghost': '1' }, '刷新');
+		indicators.appendChild(ghost);
+		if (opts.staleShortcut) {
+			tbRight.appendChild(mkLNode('a', { id: 'stale-sc-btn', class: 'au-topbar-shortcut', 'data-au-prehydrated': '1' }, 'Old'));
+		}
+		tbRight.appendChild(indicators);
+		body.appendChild(tbRight);
+		docEl.appendChild(body);
+		const doc = {
+			documentElement: docEl, body,
+			getElementById: id => {
+				const found = idMap.get(id);
+				if (!found) return null;
+				let cur = found;
+				while (cur) {
+					if (cur === docEl) return found;
+					cur = cur.parentNode;
+				}
+				return null;
+			},
+			querySelector: sel => docEl.querySelector(sel),
+			querySelectorAll: sel => docEl.querySelectorAll(sel),
+			addEventListener: (ev, fn) => { (docListeners[ev] = docListeners[ev] || []).push(fn); },
+			dispatchEvent: ev => { (docListeners[ev.type] || []).forEach(fn => fn(ev)); }
+		};
+		const sessionStorage = {
+			getItem: k => (storage.has(k) ? storage.get(k) : null),
+			setItem: (k, v) => storage.set(k, String(v))
+		};
+		const win = { document: doc, sessionStorage, matchMedia: () => ({ matches: false }), addEventListener() {}, L: { loaded: false } };
+		const ctx = vm.createContext({
+			window: win, document: doc, self: win, sessionStorage, L: win.L,
+			MutationObserver: function () { return { observe() {}, disconnect() {} }; },
+			rpc: { declare: () => () => Promise.resolve({}) },
+			baseclass: { extend: proto => proto },
+			_: t => t, E: mkLNode, Node: function () {},
+			setTimeout: (fn, ms) => { const id = timers.length + 1; timers.push({ id, fn, ms, cleared: false }); return id; },
+			clearTimeout: id => { const t = timers.find(x => x.id === id); if (t) t.cleared = true; },
+			Object, Array, String, Number, Boolean, Math, Date, RegExp, Promise, Map, Set, JSON, console
+		});
+		const proto = vm.runInContext('(function(){\n' + enhFullSrc + '\n})()', ctx);
+		proto.bindTopbarPrehydrationLifecycle.call(proto);
+		return { doc, indicators, tbRight, storage, timers, mkLNode };
+	}
+
+	const lcStart = runLifecycleVm({ dataPage: 'admin-network-custom' });
+	const realPill = lcStart.mkLNode('span', { 'data-indicator': 'poll-status', 'data-style': 'active' }, '刷新');
+	lcStart.indicators.appendChild(realPill);
+	lcStart.doc.dispatchEvent({ type: 'poll-start' });
+	const pollMap1 = JSON.parse(lcStart.storage.get('aurora.topbar.pollpages.v1') || '{}');
+	assert(
+		lcStart.indicators.querySelectorAll('[data-au-poll-ghost]').length === 0 &&
+		lcStart.indicators.querySelectorAll('span[data-indicator="poll-status"]').length === 1 &&
+		pollMap1['admin-network-custom'] === true,
+		'aurora-enhance.js poll-start removes ghost without disturbing real poll-status and persists page as true'
+	);
+
+	const lcHeal = runLifecycleVm({
+		dataPage: 'admin-network-wizard_x',
+		staleShortcut: true,
+		storage: {
+			'aurora.topbar.pollpages.v1': JSON.stringify({ 'admin-network-wizard_x': true }),
+			'aurora.topbar.shortcuts.v1': JSON.stringify([{ id: 'stale-sc-btn', h: '/cgi-bin/luci/x', t: 'Old' }, { id: 'keep-sc-btn', h: '/cgi-bin/luci/y', t: 'Keep' }])
+		}
+	});
+	lcHeal.doc.dispatchEvent({ type: 'luci-loaded' });
+	lcHeal.timers.forEach(t => { if (!t.cleared) t.fn(); });
+	const pollMapHealed = JSON.parse(lcHeal.storage.get('aurora.topbar.pollpages.v1') || '{}');
+	const scHealed = JSON.parse(lcHeal.storage.get('aurora.topbar.shortcuts.v1') || '[]');
+	assert(
+		lcHeal.indicators.querySelectorAll('[data-au-poll-ghost]').length === 0 &&
+		pollMapHealed['admin-network-wizard_x'] === false &&
+		!lcHeal.doc.getElementById('stale-sc-btn') &&
+		scHealed.length === 1 && scHealed[0].id === 'keep-sc-btn',
+		'aurora-enhance.js auto-heals unclaimed poll ghost (marks page false) and prunes stale prehydrated shortcuts after luci-loaded'
+	);
+
+	const lcStop = runLifecycleVm({ dataPage: 'admin-status-overview', storage: { 'aurora.topbar.pollpages.v1': JSON.stringify({ 'admin-status-overview': true }) } });
+	lcStop.doc.dispatchEvent({ type: 'poll-stop' });
+	assert(
+		lcStop.indicators.querySelectorAll('[data-au-poll-ghost]').length === 0 &&
+		JSON.parse(lcStop.storage.get('aurora.topbar.pollpages.v1') || '{}')['admin-status-overview'] === true,
+		'aurora-enhance.js poll-stop cleans leftover ghost without overwriting true poll-page memory'
+	);
+
+	const menuSrc = fs.readFileSync(path.join(ROOT, 'htdocs/luci-static/resources/menu-aurora.js'), 'utf8');
+	const clrMatch = menuSrc.match(/var NAV_SCROLL_KEY[\s\S]*?function clearNavSessionCache\(\)\s*\{[\s\S]*?\n\}/);
+	assert(clrMatch, 'Located menu-aurora.js clearNavSessionCache');
+	const removedKeys = [];
+	const clrCtx = vm.createContext({ sessionStorage: { removeItem: k => removedKeys.push(k) } });
+	vm.runInContext(clrMatch[0] + '; clearNavSessionCache();', clrCtx);
+	assert(
+		removedKeys.includes('aurora.topbar.shortcuts.v1') && removedKeys.includes('aurora.topbar.pollpages.v1'),
+		'menu-aurora.js clearNavSessionCache clears topbar shortcut & pollpages caches on logout'
+	);
+}
+
 // 9. Translation catalog completeness & device-neutrality check (zh_Hans covers every msgid in aurora.pot)
 const potText = fs.readFileSync(path.join(ROOT, 'po/templates/aurora.pot'), 'utf8');
 const potIds = [...potText.matchAll(/^msgid "(.+)"$/gm)].map(m => m[1]);
@@ -2448,8 +2826,40 @@ async function runBrowserE2E() {
 		'.json': 'application/json; charset=utf-8'
 	};
 	const server = http.createServer((req, res) => {
-		const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
+		const rawUrl = req.url || '/';
+		const urlObj = new URL(rawUrl, 'http://127.0.0.1');
+		const urlPath = decodeURIComponent(urlObj.pathname);
 		if (urlPath === '/favicon.ico') { res.writeHead(204); res.end(); return; }
+		if (urlPath === '/__prehydrate_test') {
+			const pg = String(urlObj.searchParams.get('page') || 'admin-status-overview').replace(/[^A-Za-z0-9_.-]/g, '');
+			const lg = String(urlObj.searchParams.get('lang') || 'zh-cn').replace(/[^A-Za-z0-9_-]/g, '');
+			const headerRaw = fs.readFileSync(path.join(ROOT, 'ucode/template/themes/aurora/header.ut'), 'utf8');
+			const afterHdr = headerRaw.slice(headerRaw.indexOf('</header>'));
+			const inlineJs = afterHdr.slice(afterHdr.indexOf('<script>') + 8, afterHdr.indexOf('</script>'));
+			const html = `<!DOCTYPE html><html lang="${lg}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">`
+				+ `<link rel="stylesheet" href="/htdocs/luci-static/aurora/css/cascade.css">`
+				+ `<link rel="stylesheet" href="/htdocs/luci-static/resources/aurora/ui-kit.css">`
+				+ `</head><body class="logged-in modal-overlay-active" data-page="${pg}">`
+				+ `<div class="au-shell main"><div class="au-main-wrap main-right">`
+				+ `<header class="au-topbar"><div class="au-topbar-left"><div class="au-breadcrumb" id="au-breadcrumb"><span class="au-crumb-current">Test</span></div></div>`
+				+ `<div class="au-topbar-right">`
+				+ `<button type="button" class="au-cmd-trigger" id="au-cmd-trigger"><span class="au-cmd-trigger-label">快捷跳转...</span><kbd class="au-kbd">Ctrl K</kbd></button>`
+				+ `<div class="au-indicators status" id="indicators" data-au-poll-label="刷新"></div>`
+				+ `<div class="au-theme-picker" id="au-theme-picker"><button type="button" class="au-icon-btn" id="au-theme-toggle">T</button></div>`
+				+ `</div></header>`
+				+ `<script>${inlineJs}</script>`
+				+ `<div id="maincontent"><div id="view"></div></div>`
+				+ `</div></div>`
+				+ `<div id="modal_overlay"><div class="modal"><h4>Preview</h4><div class="au-prev-wrap"><p>Detail</p></div>`
+				+ `<div class="au-ui-kit au-action-bar align-end"><button type="button" class="btn cbi-button">Cancel</button><button type="button" class="btn cbi-button cbi-button-positive">Apply</button></div>`
+				+ `</div></div>`
+				+ `<script>window.L={loaded:false,env:{dispatchpath:['admin','status','overview']},require:function(){return Promise.resolve([]);},url:function(p){return '/cgi-bin/luci/'+p;}};window._=function(s){return s;};window.E=function(t,a,c){var e=document.createElement(t);if(a)Object.keys(a).forEach(function(k){if(a[k]!=null)e.setAttribute(k,String(a[k]));});if(Array.isArray(c))c.forEach(function(x){e.appendChild(typeof x==='string'?document.createTextNode(x):x);});else if(c!=null)e.appendChild(typeof c==='string'?document.createTextNode(c):c);return e;};window.baseclass={extend:function(p){return function(){Object.assign(this,p);if(this.__init__)this.__init__();};}};window.rpc={declare:function(){return function(){return Promise.resolve({});};}};`
+				+ fs.readFileSync(path.join(ROOT, 'htdocs/luci-static/resources/aurora-enhance.js'), 'utf8').replace(/^'require[^']*';\s*$/gm, '').replace(/return baseclass\.extend/, 'window.__auEnhCls = baseclass.extend')
+				+ `new window.__auEnhCls();</script></body></html>`;
+			res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+			res.end(html);
+			return;
+		}
 		const filePath = path.resolve(ROOT, '.' + urlPath);
 		if (!filePath.startsWith(ROOT + path.sep) || !fs.existsSync(filePath) || !fs.statSync(filePath).isFile()) {
 			res.writeHead(404); res.end('Not Found'); return;
@@ -2702,6 +3112,183 @@ async function runBrowserE2E() {
 			pageErrors.length === 0 && consoleErrors.length === 0,
 			`Headless browser sandbox.html full E2E passed across ${e2eRes?.sceneCount || 0} scenes, 5 modals, Ctrl+K, nav SVGs (${e2eRes?.navSvgCount}), UIKit, and zero errors (pageErrors=${pageErrors.join(' | ')}, consoleErrors=${consoleErrors.join(' | ')})`
 		);
+
+		// Real browser 0ms topbar dual prehydration zero-shift/zero-flicker, modal action-bar spacing, & self-healing CDP E2E
+		await cdp.call('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+		await cdp.call('Page.navigate', { url: `${baseUrl}/__prehydrate_test?page=admin-status-overview&lang=zh-cn` });
+		for (let i = 0; i < 60; i++) {
+			if (await cdp.evalJs("document.readyState === 'complete' && !!document.getElementById('au-cmd-trigger')")) break;
+			await new Promise(r => setTimeout(r, 40));
+		}
+		await cdp.evalJs(`(() => {
+			sessionStorage.setItem('aurora.nav.cache.v1', JSON.stringify({
+				l: 'zh-cn',
+				g: [{ k: 'network', t: '网络', i: '<path d="M4 5h16"/>', d: 'admin-network', s: [{ k: 'wizard_demo', t: '配置向导', h: '/cgi-bin/luci/admin/network/wizard_demo', i: '<path d="M4 20 14 10"/>', d: 'admin-network-wizard_demo' }] }],
+				a: [],
+				t: { 'admin-network-wizard_demo': ['网络', '配置向导'] }
+			}));
+			sessionStorage.setItem('aurora.topbar.shortcuts.v1', JSON.stringify([{
+				id: 'demo-topbar-wizard-btn',
+				h: '/cgi-bin/luci/admin/network/wizard_demo',
+				t: '配置向导',
+				i: '<path d="M4 20 13.8 10.2"/><circle cx="12" cy="12" r="3"/>',
+				d: 'admin-network-wizard_demo',
+				l: 'zh-cn',
+				o: 10
+			}]));
+			sessionStorage.removeItem('aurora.topbar.pollpages.v1');
+		})()`);
+
+		await cdp.call('Page.navigate', { url: `${baseUrl}/__prehydrate_test?page=admin-status-overview&lang=zh-cn` });
+		for (let i = 0; i < 60; i++) {
+			if (await cdp.evalJs("document.readyState === 'complete' && !!document.getElementById('demo-topbar-wizard-btn')")) break;
+			await new Promise(r => setTimeout(r, 40));
+		}
+		const overviewPreRes = await cdp.evalJs(`(async () => {
+			await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+			const box = el => { const r = el.getBoundingClientRect(); return { left: r.left, top: r.top, width: r.width, height: r.height }; };
+			const sc = document.getElementById('demo-topbar-wizard-btn');
+			const cmd = document.getElementById('au-cmd-trigger');
+			const ind = document.getElementById('indicators');
+			const ghost = ind.querySelector('span[data-au-poll-ghost]');
+			const picker = document.getElementById('au-theme-picker');
+			const bar = document.querySelector('#modal_overlay > .modal > .au-action-bar:last-child');
+			const barCs = bar ? getComputedStyle(bar) : null;
+			const ghostCs = ghost ? getComputedStyle(ghost) : null;
+			const pre = {
+				orderOk: !!(sc && cmd && ind && picker && sc.getBoundingClientRect().right <= cmd.getBoundingClientRect().left && cmd.getBoundingClientRect().right <= ind.getBoundingClientRect().left && ind.getBoundingClientRect().right <= picker.getBoundingClientRect().left),
+				isCurrent: sc ? sc.classList.contains('is-current') : null,
+				preAttr: sc ? sc.getAttribute('data-au-prehydrated') : null,
+				ghostCount: ind.querySelectorAll('span[data-au-poll-ghost]').length,
+				ghostPe: ghostCs ? ghostCs.pointerEvents : '',
+				ghostBox: ghost ? box(ghost) : null,
+				scBox: box(sc),
+				cmdBox: box(cmd),
+				indBox: box(ind),
+				pickerBox: box(picker),
+				barMarginTop: barCs ? parseFloat(barCs.marginTop) : 0,
+				barPaddingTop: barCs ? parseFloat(barCs.paddingTop) : 0,
+				barBorderTop: barCs ? barCs.borderTopWidth : ''
+			};
+
+			// Simulate preload in-place shortcut takeover & poll-start mounting real clickable poll-status
+			sc.removeAttribute('data-au-prehydrated');
+			sc.classList.toggle('is-current', false);
+			let clicked = 0;
+			const realPill = document.createElement('span');
+			realPill.setAttribute('data-indicator', 'poll-status');
+			realPill.setAttribute('data-style', 'active');
+			realPill.textContent = '刷新';
+			realPill.addEventListener('click', () => { clicked++; });
+			ind.appendChild(realPill);
+			document.dispatchEvent(new CustomEvent('poll-start'));
+			window.L.loaded = true;
+			document.dispatchEvent(new CustomEvent('luci-loaded'));
+			await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+			realPill.click();
+
+			const post = {
+				ghostAfter: ind.querySelectorAll('span[data-au-poll-ghost]').length,
+				realCount: ind.querySelectorAll('span[data-indicator="poll-status"]').length,
+				realBox: box(realPill),
+				scBox: box(sc),
+				cmdBox: box(cmd),
+				indBox: box(ind),
+				pickerBox: box(picker),
+				clicked,
+				pollCache: JSON.parse(sessionStorage.getItem('aurora.topbar.pollpages.v1') || '{}')
+			};
+			const diff = (a, b) => Math.max(Math.abs(a.left - b.left), Math.abs(a.width - b.width), Math.abs(a.top - b.top), Math.abs(a.height - b.height));
+			return {
+				pre,
+				post,
+				maxShift: Math.max(diff(pre.scBox, post.scBox), diff(pre.cmdBox, post.cmdBox), diff(pre.indBox, post.indBox), diff(pre.pickerBox, post.pickerBox), diff(pre.ghostBox, post.realBox))
+			};
+		})()`);
+		assert(
+			overviewPreRes &&
+			overviewPreRes.pre.orderOk &&
+			overviewPreRes.pre.isCurrent === false &&
+			overviewPreRes.pre.preAttr === '1' &&
+			overviewPreRes.pre.ghostCount === 1 &&
+			overviewPreRes.pre.ghostPe === 'none' &&
+			overviewPreRes.pre.barMarginTop >= 14 &&
+			overviewPreRes.pre.barPaddingTop >= 10 &&
+			overviewPreRes.pre.barBorderTop === '1px' &&
+			overviewPreRes.post.ghostAfter === 0 &&
+			overviewPreRes.post.realCount === 1 &&
+			overviewPreRes.post.clicked === 1 &&
+			overviewPreRes.post.pollCache['admin-status-overview'] === true &&
+			overviewPreRes.maxShift <= 0.5,
+			`Headless browser 0ms topbar dual prehydration keeps exact visual order, zero layout shift (maxShift=${overviewPreRes?.maxShift?.toFixed(2)}px), clickable takeover, and modal .au-action-bar spacing`
+		);
+
+		// Non-polling wizard target page + <=900px mobile icon square fold
+		await cdp.call('Page.navigate', { url: `${baseUrl}/__prehydrate_test?page=admin-network-wizard_demo&lang=zh-cn` });
+		for (let i = 0; i < 60; i++) {
+			if (await cdp.evalJs("document.readyState === 'complete' && !!document.getElementById('demo-topbar-wizard-btn')")) break;
+			await new Promise(r => setTimeout(r, 40));
+		}
+		const wizardPreRes = await cdp.evalJs(`(async () => {
+			await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+			const sc = document.getElementById('demo-topbar-wizard-btn');
+			const ind = document.getElementById('indicators');
+			const before = sc.getBoundingClientRect();
+			sc.removeAttribute('data-au-prehydrated');
+			await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+			const after = sc.getBoundingClientRect();
+			return {
+				isCurrent: sc.classList.contains('is-current'),
+				ariaCurrent: sc.getAttribute('aria-current'),
+				ghostCount: ind.querySelectorAll('span[data-au-poll-ghost]').length,
+				shift: Math.max(Math.abs(before.left - after.left), Math.abs(before.width - after.width))
+			};
+		})()`);
+		await cdp.call('Emulation.setDeviceMetricsOverride', { width: 820, height: 1024, deviceScaleFactor: 1, mobile: false });
+		await new Promise(r => setTimeout(r, 80));
+		const mobileShortcutRes = await cdp.evalJs(`(() => {
+			const sc = document.getElementById('demo-topbar-wizard-btn');
+			const lbl = sc.querySelector('.au-topbar-shortcut-label');
+			const r = sc.getBoundingClientRect();
+			return { w: r.width, h: r.height, lblDisplay: getComputedStyle(lbl).display };
+		})()`);
+		assert(
+			wizardPreRes.isCurrent &&
+			wizardPreRes.ariaCurrent === 'page' &&
+			wizardPreRes.ghostCount === 0 &&
+			wizardPreRes.shift <= 0.5 &&
+			mobileShortcutRes.lblDisplay === 'none' &&
+			Math.abs(mobileShortcutRes.w - mobileShortcutRes.h) <= 1,
+			`Headless browser prehydrates active shortcut with zero poll-ghost on static page (shift=${wizardPreRes.shift}px) and collapses to square icon at 820px`
+		);
+
+		// Self-healing test: temporarily remembered polling page becomes static -> ghost auto-removed & marked false after 1200ms
+		await cdp.call('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+		await cdp.evalJs(`sessionStorage.setItem('aurora.topbar.pollpages.v1', JSON.stringify({ 'admin-network-wizard_demo': true }))`);
+		await cdp.call('Page.navigate', { url: `${baseUrl}/__prehydrate_test?page=admin-network-wizard_demo&lang=zh-cn` });
+		for (let i = 0; i < 60; i++) {
+			if (await cdp.evalJs("document.readyState === 'complete' && !!document.getElementById('indicators')")) break;
+			await new Promise(r => setTimeout(r, 40));
+		}
+		const healBefore = await cdp.evalJs(`(() => {
+			const c = document.querySelectorAll('#indicators [data-au-poll-ghost]').length;
+			window.L.loaded = true;
+			document.dispatchEvent(new CustomEvent('luci-loaded'));
+			return c;
+		})()`);
+		await new Promise(r => setTimeout(r, 1400));
+		const healAfter = await cdp.evalJs(`(() => ({
+			ghosts: document.querySelectorAll('#indicators [data-au-poll-ghost]').length,
+			pollCache: JSON.parse(sessionStorage.getItem('aurora.topbar.pollpages.v1') || '{}')
+		}))()`);
+		assert(
+			healBefore === 1 &&
+			healAfter.ghosts === 0 &&
+			healAfter.pollCache['admin-network-wizard_demo'] === false &&
+			pageErrors.length === 0 && consoleErrors.length === 0,
+			`Headless browser auto-heals stale poll ghost on static page after luci-loaded fallback (before=${healBefore}, after=${healAfter.ghosts})`
+		);
+		await cdp.call('Emulation.clearDeviceMetricsOverride');
 	} finally {
 		if (cdp) cdp.close();
 		if (proc) {

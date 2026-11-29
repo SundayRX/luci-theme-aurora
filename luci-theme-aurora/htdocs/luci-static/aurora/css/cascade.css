@@ -963,6 +963,54 @@ a.au-brand-sub:hover {
 	color: var(--au-accent);
 	font-weight: 600;
 }
+.au-topbar-shortcut {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.429rem;
+	height: 2.286rem;
+	padding: 0 0.857rem;
+	border-radius: var(--au-radius);
+	border: 1px solid var(--au-accent-ring);
+	background: var(--au-accent-soft);
+	color: var(--au-accent);
+	font-size: 0.857rem;
+	font-weight: 620;
+	line-height: 1;
+	text-decoration: none !important;
+	white-space: nowrap;
+	flex-shrink: 0;
+	cursor: pointer;
+	transition: background .15s, border-color .15s, color .15s, box-shadow .15s, transform .12s;
+}
+.au-topbar-shortcut:hover {
+	background: var(--au-accent-fill);
+	border-color: var(--au-accent-fill);
+	color: var(--au-accent-on);
+	box-shadow: 0 4px 12px var(--au-accent-ring);
+}
+.au-topbar-shortcut:active {
+	transform: scale(.97);
+}
+.au-topbar-shortcut.is-current {
+	background: var(--au-accent-fill);
+	border-color: var(--au-accent-fill);
+	color: var(--au-accent-on);
+}
+.au-topbar-shortcut-ico {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+}
+.au-topbar-shortcut-ico svg {
+	width: 14px;
+	height: 14px;
+	display: block;
+	flex-shrink: 0;
+}
+.au-topbar-shortcut-label {
+	line-height: 1;
+}
 :root[data-aurora-cmd="0"] .au-cmd-trigger {
 	display: none !important;
 }
@@ -1006,7 +1054,8 @@ a.au-brand-sub:hover {
 	gap: 0.429rem;
 	flex-wrap: wrap;
 }
-.au-indicators > span[data-indicator] {
+.au-indicators > span[data-indicator],
+.au-indicators > span[data-au-poll-ghost] {
 	display: inline-flex;
 	align-items: center;
 	gap: 0.429rem;
@@ -1025,18 +1074,25 @@ a.au-brand-sub:hover {
 .au-indicators > span[data-indicator]:active {
 	transform: scale(.97);
 }
-.au-indicators > span[data-indicator][data-style="active"] {
+.au-indicators > span[data-indicator][data-style="active"],
+.au-indicators > span[data-au-poll-ghost] {
 	background: var(--au-ok-bg);
 	border-color: var(--au-ok-bd);
 	color: var(--au-ok);
 }
-.au-indicators > span[data-indicator="poll-status"][data-style="active"]::before {
+.au-indicators > span[data-indicator="poll-status"][data-style="active"]::before,
+.au-indicators > span[data-au-poll-ghost]::before {
 	content: "";
 	width: 0.429rem;
 	height: 0.429rem;
 	border-radius: 50%;
 	background: currentColor;
 	animation: auPulse 2.4s ease-in-out infinite;
+}
+.au-indicators > span[data-au-poll-ghost] {
+	cursor: default;
+	pointer-events: none;
+	user-select: none;
 }
 .au-footer {
 	height: var(--au-topbar-h);
@@ -5627,6 +5683,12 @@ ul.cbi-tabmenu > li[data-errors] > a,
 	padding-top: 0.857rem;
 	border-top: 1px solid var(--au-border);
 }
+:where(#modal_overlay) > .modal > .au-action-bar:last-child,
+:where(#modal_overlay) > .modal .au-action-bar:last-child {
+	margin-top: 1.143rem;
+	padding-top: 0.857rem;
+	border-top: 1px solid var(--au-border);
+}
 :where(#modal_overlay) > .modal > div:last-child:has(> .right) > .right {
 	display: flex;
 	flex-wrap: wrap;
@@ -5772,6 +5834,16 @@ ul.cbi-tabmenu > li[data-errors] > a,
 		bottom: 5.429rem;
 	}
 }
+@media (max-width: 900px) {
+	.au-topbar-shortcut {
+		width: 2.286rem;
+		padding: 0;
+		justify-content: center;
+	}
+	.au-topbar-shortcut-label {
+		display: none;
+	}
+}
 @media (max-width: 640px) {
 	.au-topbar {
 		height: auto;
@@ -5798,7 +5870,8 @@ ul.cbi-tabmenu > li[data-errors] > a,
 		flex-wrap: nowrap;
 		max-width: 100%;
 	}
-	.au-indicators > span[data-indicator] {
+	.au-indicators > span[data-indicator],
+	.au-indicators > span[data-au-poll-ghost] {
 		padding: 3px 0.571rem;
 		font-size: 0.786rem;
 		gap: 0.286rem;
@@ -5933,7 +6006,8 @@ ul.cbi-tabmenu > li[data-errors] > a,
 	}
 	:where(#modal_overlay) > .modal .button-row > :is(.btn, .cbi-button),
 	:where(#modal_overlay) > .modal > .right > :is(.btn, .cbi-button),
-	:where(#modal_overlay) > .modal > div:last-child > .right > :is(.btn, .cbi-button) {
+	:where(#modal_overlay) > .modal > div:last-child > .right > :is(.btn, .cbi-button),
+	:where(#modal_overlay) > .modal .au-action-bar:last-child > :is(.btn, .cbi-button) {
 		flex: 0 0 auto;
 	}
 	:where(#modal_overlay) > .modal .cbi-value-field > div:has(> select + select) {
