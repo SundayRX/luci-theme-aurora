@@ -1592,6 +1592,13 @@ assert(
 	assert(iconCtx.resolve('iptv-sync', 'services', 'IPTV 同步', true) === iconCtx.PATHS.media_sync, 'resolveIcon preserves media_sync for iptv-sync');
 	assert(iconCtx.resolve('iptv', 'services', 'IPTV', true) === iconCtx.PATHS.media, 'resolveIcon preserves media for iptv');
 	assert(iconCtx.resolve('fw-netfence', 'services', '网络围栏', true) === iconCtx.PATHS.firewall, 'resolveIcon preserves firewall for fw-netfence');
+	assert(
+		iconCtx.resolve('mwan3', 'network', 'MultiWAN Manager', true) === iconCtx.PATHS.balance &&
+		iconCtx.resolve('load-balance', 'network', 'Load Balance', true) === iconCtx.PATHS.balance &&
+		iconCtx.resolve('traffic-balance', 'services', '流量平衡', true) === iconCtx.PATHS.balance &&
+		iconCtx.resolve('nlbw', 'services', 'Bandwidth Monitor 流量监控', true) === iconCtx.PATHS.bandwidth,
+		'resolveIcon maps generic load-balancing/mwan/平衡 menus to balance scales icon ahead of bandwidth traffic rule'
+	);
 
 	for (const [name, ut] of [['footer.ut', footerText], ['sysauth.ut', sysauthText]]) {
 		assert(
