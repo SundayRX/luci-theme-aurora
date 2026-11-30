@@ -1374,10 +1374,12 @@
 	.au-wf,
 	.au-card {
 		border-radius: 1.143rem;
+		corner-shape: superellipse(1.6);
 	}
 	.au-wf-head,
 	.au-card-head {
 		border-radius: calc(1.143rem - 1px) calc(1.143rem - 1px) 0 0;
+		corner-shape: superellipse(1.6);
 	}
 	.au-wf:has(> .au-wf-head + .au-wf-body.collapsed:last-child) > .au-wf-head,
 	.au-card:has(> .au-card-head + .au-card-body.collapsed:last-child) > .au-card-head {
@@ -1385,6 +1387,14 @@
 	}
 	.au-card-foot {
 		border-radius: 0 0 calc(1.143rem - 1px) calc(1.143rem - 1px);
+		corner-shape: superellipse(1.6);
+	}
+	:where(.au-kpi-box, .au-disc, .au-disc-sum, .au-notice, .au-sbar, .au-table-wrap, .au-empty, .au-kv-item, .au-tfm, .au-tfm-col, .au-sselect-trigger, .au-sselect-menu, .au-qr-item, .au-qr-pad, .au-qr-text-row, .modal.au-ui-kit.au-qr-modal) {
+		corner-shape: superellipse(1.6);
+	}
+	.au-icon-frame,
+	.au-qr-hico {
+		corner-shape: squircle;
 	}
 }
 /* Icon Frame & KV Between Extension */
@@ -2048,6 +2058,7 @@
 	width: 0.429rem;
 	height: 0.429rem;
 	border-radius: 50%;
+	corner-shape: round;
 	background: var(--uk-bar-c);
 }
 .au-sbar-meta {

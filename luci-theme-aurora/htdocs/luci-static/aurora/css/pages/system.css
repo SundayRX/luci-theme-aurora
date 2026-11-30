@@ -1133,6 +1133,9 @@ body[data-page="admin-system-startup"] .table:not(.nft-rules) .tr > .td[data-tit
 		border-radius: 0.929rem;
 		corner-shape: squircle;
 	}
+	:where(.au-flash-card, .au-seg-btn, .au-cron-hint, [data-page="admin-system-admin-repokeys"] .au-repokey-dropzone) {
+		corner-shape: superellipse(1.6);
+	}
 }
 @media (max-width: 640px) {
 	[data-page="admin-system-startup"] .table {

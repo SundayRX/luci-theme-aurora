@@ -366,6 +366,27 @@ for (const cf of cssFiles) {
 	assert(nestedHas.length === 0, `${rel} has zero nested :has() selectors (violations=${nestedHas.join(',') || 'none'})`);
 }
 
+// 8b-2b. corner-shape scoping & 50%/999px roundness guard across ALL CSS files
+for (const cf of cssFiles) {
+	const rel = path.relative(ROOT, cf);
+	const txt = fs.readFileSync(cf, 'utf8');
+	assert(!/(?:^|[},;\s])\*\s*\{[^}]*corner-shape\s*:\s*(?:superellipse|squircle)/i.test(txt), `${rel} never applies superellipse/squircle corner-shape via universal * wildcard`);
+	const missingRound = [];
+	const ruleRe = /([^{}@]+)\{([^{}]+)\}/g;
+	let rm;
+	while ((rm = ruleRe.exec(txt)) !== null) {
+		const sel = rm[1].trim();
+		if (/::-webkit-scrollbar/.test(sel)) continue;
+		const body = rm[2];
+		const br = body.match(/border-radius\s*:\s*([^;]+)/);
+		if (!br) continue;
+		if (/(?:^|\s)(?:50%|100%|999px|999rem|99px)(?:\s|$|!)/.test(br[1].trim()) && !/corner-shape\s*:\s*round\b/.test(body)) {
+			missingRound.push(sel.replace(/\s+/g, ' '));
+		}
+	}
+	assert(missingRound.length === 0, `${rel} declares corner-shape: round on every 50%/999px rule (missing=${missingRound.join(' | ') || 'none'})`);
+}
+
 // 8b-3. LuCI 25.12 runtime lifecycle & regression contracts
 {
 	const enhJs = fs.readFileSync(path.join(ROOT, 'htdocs/luci-static/resources/aurora-enhance.js'), 'utf8');
@@ -3103,12 +3124,60 @@ async function runBrowserE2E() {
 				rtpCmdCount = document.querySelectorAll('.au-cmd-item').length;
 				cmdSvgsBad = cmdSvgs.filter(s => !s.children.length || s.outerHTML.includes('undefined')).length;
 			}
+
+			const ovBtn = document.querySelector('.sandbox-bar [data-sb="overview"]');
+			if (ovBtn) { ovBtn.click(); await wait(15); }
+			const csStyle = document.createElement('style');
+			csStyle.textContent = '.ext-test-spinner{display:inline-block;width:26px;height:26px;border:3px solid currentColor;border-radius:50%}.ext-test-pill{display:inline-block;padding:2px 8px;border-radius:999px}';
+			document.head.appendChild(csStyle);
+			const testModal = document.querySelector('#modal_overlay > .modal');
+			const host = testModal || document.body;
+			const extSpin = document.createElement('span');
+			extSpin.className = 'ext-test-spinner';
+			const extPill = document.createElement('span');
+			extPill.className = 'ext-test-pill';
+			extPill.textContent = 'OK';
+			const themeSpin = document.createElement('span');
+			themeSpin.className = 'spinning';
+			themeSpin.textContent = 'Wait';
+			const themeBar = document.createElement('div');
+			themeBar.className = 'cbi-progressbar';
+			themeBar.appendChild(document.createElement('div'));
+			host.appendChild(extSpin);
+			host.appendChild(extPill);
+			host.appendChild(themeSpin);
+			host.appendChild(themeBar);
+			const supportsCornerShape = typeof CSS !== 'undefined' && CSS.supports && CSS.supports('corner-shape', 'superellipse(1.6)');
+			const cbiSec = document.querySelector('.cbi-section');
+			const cornerCheck = {
+				supported: !!supportsCornerShape,
+				extSpinRadius: getComputedStyle(extSpin).borderRadius,
+				extSpinShape: getComputedStyle(extSpin).getPropertyValue('corner-shape'),
+				extPillShape: getComputedStyle(extPill).getPropertyValue('corner-shape'),
+				themeSpinBeforeShape: getComputedStyle(themeSpin, '::before').getPropertyValue('corner-shape'),
+				themeBarFillShape: getComputedStyle(themeBar.firstChild).getPropertyValue('corner-shape'),
+				cbiSecShape: cbiSec ? getComputedStyle(cbiSec).getPropertyValue('corner-shape') : ''
+			};
+			extSpin.remove(); extPill.remove(); themeSpin.remove(); themeBar.remove(); csStyle.remove();
+
 			return {
 				sceneCount: scenes.length, navSvgCount: navSvgs.length, badNavSvgs, requiredNav,
 				bentoCount, portGrids, ovSections, zoneCount, ifacePills, radioCards,
-				heroCount, wfSteps, rtpCmdCount, cmdSvgsBad
+				heroCount, wfSteps, rtpCmdCount, cmdSvgsBad, cornerCheck
 			};
 		})()`);
+		const cc = e2eRes?.cornerCheck;
+		// CSS Borders 4 / Chromium serializes keyword `round` as `superellipse(1)` (distinct from `superellipse(1.6)`/`squircle`)
+		const isRoundCs = v => /^(?:round|superellipse\(1(?:\.0+)?\))(?:\s+(?:round|superellipse\(1(?:\.0+)?\)))*$/i.test(String(v || '').trim());
+		const cornerOk = cc && (
+			cc.supported
+				? (isRoundCs(cc.extSpinShape) && isRoundCs(cc.extPillShape) && isRoundCs(cc.themeSpinBeforeShape) && isRoundCs(cc.themeBarFillShape) && /superellipse\(1\.6\)/i.test(cc.cbiSecShape))
+				: (cc.extSpinRadius === '50%')
+		);
+		assert(
+			cornerOk,
+			`Headless browser preserves round corner-shape on external/plugin 50%/999px elements and theme spinners while applying superellipse to cards (supported=${cc?.supported}, extSpin=${cc?.extSpinShape || cc?.extSpinRadius}, extPill=${cc?.extPillShape}, themeSpin=${cc?.themeSpinBeforeShape}, bar=${cc?.themeBarFillShape}, section=${cc?.cbiSecShape})`
+		);
 		assert(
 			e2eRes &&
 			e2eRes.navSvgCount > 10 && e2eRes.badNavSvgs === 0 && e2eRes.requiredNav &&

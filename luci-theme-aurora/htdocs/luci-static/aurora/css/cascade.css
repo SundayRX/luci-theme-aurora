@@ -1086,6 +1086,7 @@ a.au-brand-sub:hover {
 	width: 0.429rem;
 	height: 0.429rem;
 	border-radius: 50%;
+	corner-shape: round;
 	background: currentColor;
 	animation: auPulse 2.4s ease-in-out infinite;
 }
@@ -2040,6 +2041,7 @@ textarea[disabled] {
 	width: 1rem;
 	height: 1rem;
 	border-radius: 50%;
+	corner-shape: round;
 	background: #fff;
 	box-shadow: 0 1px 3px rgba(0,0,0,.24);
 	transition: transform .22s var(--au-ease-spring);
@@ -2960,6 +2962,7 @@ html.au-tip-ready .cbi-tooltip-container > .cbi-tooltip {
 	right: 0;
 	height: 0.5rem;
 	border-radius: 999px;
+	corner-shape: round;
 	background: var(--au-surface-hover);
 	border: 1px solid var(--au-border);
 }
@@ -4324,6 +4327,7 @@ body [data-tab] ul.cbi-tabmenu {
 	width: 0.393rem;
 	height: 0.393rem;
 	border-radius: 50%;
+	corner-shape: round;
 	background: currentColor;
 }
 .au-svc-kv-grid .au-svc-pill {
@@ -4420,6 +4424,7 @@ body [data-tab] ul.cbi-tabmenu {
 	width: 0.464rem;
 	height: 0.464rem;
 	border-radius: 50%;
+	corner-shape: round;
 	background: var(--au-spc, var(--au-text-3));
 	flex-shrink: 0;
 }
@@ -5350,6 +5355,7 @@ ul.cbi-tabmenu > li[data-errors] > a,
 	width: 0.571rem;
 	height: 0.571rem;
 	border-radius: 50%;
+	corner-shape: round;
 	background: var(--au-err);
 	box-shadow: 0 0 0 0.286rem var(--au-err-bg);
 	flex-shrink: 0;
@@ -5556,6 +5562,7 @@ ul.cbi-tabmenu > li[data-errors] > a,
 	width: 0.393rem;
 	height: 0.393rem;
 	border-radius: 50%;
+	corner-shape: round;
 	background: currentColor;
 }
 :where(#modal_overlay) > .modal .au-mstat-state.is-down {
@@ -6282,13 +6289,62 @@ ul.cbi-tabmenu > li[data-errors] > a,
 		--au-radius-lg: 1.143rem;
 		--au-radius-xl: 1.571rem;
 	}
-	* {
+	:where(
+		.cbi-section,
+		.cbi-section-error,
+		.alert-message,
+		.ifacebox,
+		.ifacebox-head,
+		#view > .spinning:only-child,
+		.cbi-tooltip,
+		.au-help-pop,
+		.au-toast,
+		.au-theme-menu,
+		.au-theme-opt,
+		.au-icon-btn,
+		.au-topbar-shortcut,
+		.au-cmd-trigger,
+		.au-cmd-dialog,
+		.au-cmd-item,
+		.au-nav-group-head,
+		.au-nav-link,
+		.cbi-page-actions,
+		#tabmenu > ul.tabs,
+		ul.cbi-tabmenu,
+		#tabmenu > ul.tabs > li > a,
+		ul.cbi-tabmenu > li > a,
+		.cbi-dropdown:not(.btn):not(.cbi-button),
+		.cbi-dropdown > ul.dropdown,
+		.cbi-dropdown[open] > ul.dropdown > li,
+		.cbi-dynlist > .item,
+		.btn,
+		.cbi-button,
+		.au-modal-x,
+		.au-create-toggle,
+		.au-svc-cfg-deck > .cbi-section-node > .cbi-value,
+		#modal_overlay > .modal,
+		#modal_overlay > .modal .table,
+		#modal_overlay > .modal > ul:not(.cbi-tabmenu),
+		#modal_overlay > .modal > pre,
+		[data-au-qr-item="1"],
+		[data-au-qr-pad="1"],
+		[data-au-qr-row="1"],
+		input[type="text"],
+		input[type="password"],
+		input[type="number"],
+		input[type="url"],
+		input[type="email"],
+		input[type="search"],
+		input[type="file"],
+		select,
+		textarea,
+		.cbi-input-text,
+		.cbi-input-password,
+		.cbi-input-select,
+		.cbi-input-textarea,
+		.cbi-input-file
+	) {
 		corner-shape: superellipse(1.6);
-	}
-	input[type="radio"],
-[style*="50%"],
-[style*="999"] {
-		corner-shape: round;
 	}
 	:where(#modal_overlay) > .modal,
 .au-cmd-dialog {
@@ -6315,7 +6371,10 @@ ul.cbi-tabmenu > li > a,
 		corner-shape: squircle;
 	}
 	.au-pane-head-ico,
-.au-host-ava {
+.au-host-ava,
+.au-brand-logo,
+.au-nav-group-rail-ico,
+.au-cmd-item-left .au-nav-icon {
 		corner-shape: squircle;
 	}
 }

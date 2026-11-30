@@ -542,6 +542,7 @@
 	width: 0.5rem;
 	height: 0.5rem;
 	border-radius: 50%;
+	corner-shape: round;
 	background: var(--au-net-c, var(--au-ok));
 	box-shadow: 0 0 0 3px var(--au-net-bg, var(--au-ok-bg));
 }
@@ -809,6 +810,7 @@ select[data-au-fw-pol="drop"] {
 	width: 0.5rem;
 	height: 0.5rem;
 	border-radius: 50%;
+	corner-shape: round;
 	background: var(--au-ok);
 	flex-shrink: 0;
 }
@@ -1363,5 +1365,8 @@ body .cbi-section:not(.modal *):not([data-tab]):not([data-tab] *):not(:has(> ul.
 .au-iface-ico {
 		border-radius: 0.929rem;
 		corner-shape: squircle;
+	}
+	:where(.au-radio-card, .au-ssid-card, .au-dhcp-kpi, .au-dhcp-search-box, .au-dhcp-card, .cbi-section.au-fw4-banner) {
+		corner-shape: superellipse(1.6);
 	}
 }

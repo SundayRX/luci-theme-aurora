@@ -542,6 +542,7 @@ html:not(.au-tip-ready) .cbi-tooltip.au-port-net-tip {
 	height: 0.429rem;
 	min-width: 0.429rem;
 	border-radius: 50%;
+	corner-shape: round;
 	background: var(--au-tip-c, var(--au-net-c)) !important;
 }
 .cbi-tooltip.au-port-net-tip .ifacebadge:has(> .au-port-tip-dev) > .au-dev-ico {
@@ -569,6 +570,7 @@ html:not(.au-tip-ready) .cbi-tooltip.au-port-net-tip {
 	width: 0.5rem;
 	height: 0.5rem;
 	border-radius: 50%;
+	corner-shape: round;
 	margin-right: 0.429rem;
 	vertical-align: 1px;
 	background: var(--au-net-c, var(--au-ok));
@@ -692,6 +694,7 @@ html:not(.au-tip-ready) .cbi-tooltip.au-port-net-tip {
 	width: 0.5rem;
 	height: 0.5rem;
 	border-radius: 50%;
+	corner-shape: round;
 	background: var(--au-net-c, var(--au-accent));
 	box-shadow: 0 0 0 3px var(--au-net-bg, var(--au-accent-soft));
 	flex-shrink: 0;
@@ -1120,7 +1123,10 @@ html:not(.au-tip-ready) .cbi-tooltip.au-port-net-tip {
 @supports (corner-shape: superellipse(1.6)) {
 	.au-bento-card {
 		border-radius: 1.286rem;
-
+		corner-shape: superellipse(1.6);
+	}
+	:where([data-page^="admin-status"] .au-port-grid > .ifacebox, [data-au-sec="network"] .ifacebox, [data-au-sec="wireless"] .ifacebox, [data-au-sec="dhcp"] .table, [data-au-sec="wireless"] .table) {
+		corner-shape: superellipse(1.6);
 	}
 	.au-ov-icon {
 		corner-shape: squircle;

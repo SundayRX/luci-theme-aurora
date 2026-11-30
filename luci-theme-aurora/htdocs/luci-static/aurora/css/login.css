@@ -208,5 +208,12 @@
 @supports (corner-shape: superellipse(1.6)) {
 	.au-login-card {
 		border-radius: 22px;
+		corner-shape: superellipse(1.6);
+	}
+	:where(.au-login-error, .au-pwd-eye) {
+		corner-shape: superellipse(1.6);
+	}
+	.au-login-logo {
+		corner-shape: squircle;
 	}
 }
