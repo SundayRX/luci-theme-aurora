@@ -1,15 +1,11 @@
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/aurora-banner-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset=".github/assets/aurora-banner-light.svg" />
-  <img src=".github/assets/aurora-banner-light.svg" alt="Aurora — Illuminating The Network" width="840" />
-</picture>
+<h1>
+  <img src="luci-theme-aurora/htdocs/luci-static/aurora/img/aurora.svg" alt="Aurora Logo" width="40" height="40" align="absmiddle" />&nbsp;Aurora<br />
+  <sub>Illuminating The Network</sub>
+</h1>
 
-<p>
-  <strong>极净通透的现代 OpenWrt LuCI 主题与插件组件库</strong><br />
-  <sub>Crisp, Zero-FOUC Modern Theme &amp; Decoupled UI Kit for OpenWrt LuCI</sub>
-</p>
+<p><code>luci-theme-aurora</code> · <strong>极净通透的现代 OpenWrt LuCI 主题与插件组件库</strong></p>
 
 <p>
   <img src="https://img.shields.io/badge/Version-v1.7.0-4f6ef7?style=flat-square" alt="Version v1.7.0" />
@@ -289,11 +285,9 @@ return view.extend({
 │   ├── root/                           # /etc/config/aurora, uci-defaults, menu.d, acl.d
 │   ├── po/                             # aurora.pot + zh_Hans/aurora.po (136 msgids, 100% 覆盖)
 │   └── tests/                          # verify_aurora.mjs, sandbox.html, sandbox-login.html
-└── .github/
-    ├── assets/                         # aurora-banner-{light,dark}.svg（README 双主题品牌横幅）
-    └── workflows/
-        ├── verify.yml                  # CI 自动化全量校验、Browser E2E 与 Unix LF 检查
-        └── release-package.yml         # 官方 OpenWrt 24.10 / 25.12 SDK .ipk + .apk 构建发布流水线
+└── .github/workflows/
+    ├── verify.yml                      # CI 自动化全量校验、Browser E2E 与 Unix LF 检查
+    └── release-package.yml             # 官方 OpenWrt 24.10 / 25.12 SDK .ipk + .apk 构建发布流水线
 ```
 
 ---
