@@ -1,12 +1,11 @@
 <div align="center">
 
-<img src="htdocs/luci-static/aurora/img/aurora.svg" alt="Aurora Logo" width="72" height="72" />
+<h1>
+  <img src="htdocs/luci-static/aurora/img/aurora.svg" alt="Aurora Logo" width="38" height="38" align="absmiddle" />&nbsp;Aurora<br />
+  <sub>Illuminating The Network</sub>
+</h1>
 
-<h1>Aurora</h1>
-
-<p><code>luci-theme-aurora</code></p>
-
-<p><strong>Crisp, Zero-FOUC Modern Theme &amp; Decoupled UI Kit for OpenWrt LuCI</strong></p>
+<p><code>luci-theme-aurora</code> · <strong>Crisp, Zero-FOUC Modern Theme &amp; Decoupled UI Kit for OpenWrt LuCI</strong></p>
 
 <p>
   <img src="https://img.shields.io/badge/Version-v1.7.0-4f6ef7?style=flat-square" alt="Version v1.7.0" />

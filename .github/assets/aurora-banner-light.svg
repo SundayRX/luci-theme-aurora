@@ -1,0 +1,135 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 216" width="880" height="216" role="img" aria-label="Aurora — Illuminating The Network">
+  <defs>
+    <linearGradient id="bgLight" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="52%" stop-color="#f7f9ff" />
+      <stop offset="100%" stop-color="#f2f5ff" />
+    </linearGradient>
+
+    <radialGradient id="bloomCyan" cx="0.16" cy="0.20" r="0.58">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.17" />
+      <stop offset="65%" stop-color="#38bdf8" stop-opacity="0.04" />
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0" />
+    </radialGradient>
+
+    <radialGradient id="bloomIndigo" cx="0.48" cy="0.88" r="0.55">
+      <stop offset="0%" stop-color="#6366f1" stop-opacity="0.13" />
+      <stop offset="70%" stop-color="#6366f1" stop-opacity="0.02" />
+      <stop offset="100%" stop-color="#6366f1" stop-opacity="0" />
+    </radialGradient>
+
+    <radialGradient id="bloomRose" cx="0.88" cy="0.22" r="0.52">
+      <stop offset="0%" stop-color="#c084fc" stop-opacity="0.14" />
+      <stop offset="50%" stop-color="#fc8c9b" stop-opacity="0.08" />
+      <stop offset="100%" stop-color="#fc8c9b" stop-opacity="0" />
+    </radialGradient>
+
+    <linearGradient id="waveRibbon1" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0" />
+      <stop offset="30%" stop-color="#38bdf8" stop-opacity="0.16" />
+      <stop offset="65%" stop-color="#6366f1" stop-opacity="0.16" />
+      <stop offset="100%" stop-color="#c084fc" stop-opacity="0" />
+    </linearGradient>
+
+    <linearGradient id="waveRibbon2" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#6366f1" stop-opacity="0" />
+      <stop offset="35%" stop-color="#818cf8" stop-opacity="0.22" />
+      <stop offset="70%" stop-color="#c084fc" stop-opacity="0.18" />
+      <stop offset="100%" stop-color="#fc8c9b" stop-opacity="0" />
+    </linearGradient>
+
+    <linearGradient id="wordmarkLight" x1="0" y1="0" x2="1" y2="0.2">
+      <stop offset="0%" stop-color="#0f172a" />
+      <stop offset="65%" stop-color="#1e293b" />
+      <stop offset="100%" stop-color="#312e81" />
+    </linearGradient>
+
+    <linearGradient id="taglineLight" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0284c7" />
+      <stop offset="50%" stop-color="#4f46e5" />
+      <stop offset="100%" stop-color="#9333ea" />
+    </linearGradient>
+
+    <pattern id="dotGridLight" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="1.5" cy="1.5" r="0.9" fill="#64748b" fill-opacity="0.14" />
+    </pattern>
+
+    <linearGradient id="iconGradA" x2="1" y2="1">
+      <stop stop-color="#38bdf8" />
+      <stop offset="0.4209" stop-color="#6366f1" />
+      <stop offset="0.7502" stop-color="#c084fc" />
+      <stop offset="1" stop-color="#fc8c9b" />
+    </linearGradient>
+    <radialGradient id="iconGradB" cx="0.1005" cy="0.1006" r="0.7001">
+      <stop stop-color="#66eeff" stop-opacity="0.5503" />
+      <stop offset="1" stop-color="#66eeff" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="iconGradD" x2="0" y1="1">
+      <stop stop-color="#ffffff" />
+      <stop offset="0.4001" stop-color="#ccffff" stop-opacity="0.5009" />
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0" />
+    </linearGradient>
+
+    <filter id="iconHaloBlurLight" x="-45%" y="-45%" width="190%" height="190%">
+      <feGaussianBlur stdDeviation="14" />
+    </filter>
+
+    <clipPath id="cardClipLight">
+      <rect x="1" y="1" width="878" height="214" rx="22" />
+    </clipPath>
+    <clipPath id="iconClipLight">
+      <rect width="32" height="32" rx="8" />
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#cardClipLight)">
+    <!-- Canvas & ambient Aurora blooms -->
+    <rect x="1" y="1" width="878" height="214" rx="22" fill="url(#bgLight)" />
+    <rect x="1" y="1" width="878" height="214" fill="url(#dotGridLight)" />
+    <rect x="1" y="1" width="878" height="214" fill="url(#bloomCyan)" />
+    <rect x="1" y="1" width="878" height="214" fill="url(#bloomIndigo)" />
+    <rect x="1" y="1" width="878" height="214" fill="url(#bloomRose)" />
+
+    <!-- Translucent Aurora silk ribbons -->
+    <path d="M-20 156 C 145 96, 305 186, 480 128 C 655 70, 760 148, 900 94 L 900 220 L -20 220 Z" fill="url(#waveRibbon1)" />
+    <path d="M-20 156 C 145 96, 305 186, 480 128 C 655 70, 760 148, 900 94" fill="none" stroke="url(#waveRibbon2)" stroke-width="1.6" />
+    <path d="M-20 74 C 175 118, 340 24, 520 76 C 680 122, 775 34, 900 62" fill="none" stroke="url(#waveRibbon2)" stroke-width="1.1" opacity="0.65" />
+
+    <!-- Subtle inner border highlight -->
+    <rect x="2" y="2" width="876" height="212" rx="21" fill="none" stroke="#ffffff" stroke-opacity="0.9" stroke-width="1.2" />
+
+    <!-- Soft ambient halo behind Aurora icon -->
+    <rect x="256" y="68" width="84" height="84" rx="21" fill="url(#iconGradA)" opacity="0.34" filter="url(#iconHaloBlurLight)" />
+
+    <!-- Authentic Aurora 92x92 App Icon -->
+    <g transform="translate(252, 60) scale(2.875)">
+      <g clip-path="url(#iconClipLight)">
+        <rect width="32" height="32" fill="url(#iconGradA)" />
+        <rect width="32" height="32" fill="url(#iconGradB)" />
+        <g fill="url(#iconGradD)">
+          <path d="M-2 16C5 10 12 10 18 13 23 16 28 14 34 10V0H-2Z" opacity=".8008" />
+          <path d="M-2 25C5 17 12 16 18 19 23 22 28 21 34 14V3C28 9 23 10 18 7 12 4 5 5-2 13Z" />
+          <path d="M8 19C11 18 13 18 16 19L18 5C15 5 12 5 10 7ZM19 20C22 21 25 21 28 19L30 7C27 8 24 9 21 8Z" opacity=".5009" />
+        </g>
+        <path d="M-2 25C5 17 12 16 18 19 23 22 28 21 34 14" fill="none" stroke="#ffffff" stroke-width="2" />
+      </g>
+      <rect x="0.25" y="0.25" width="31.5" height="31.5" rx="7.75" fill="none" stroke="#ffffff" stroke-opacity="0.45" stroke-width="0.5" />
+    </g>
+
+    <!-- Brand Lockup Stack -->
+    <g>
+      <!-- Package pill -->
+      <rect x="372" y="55" width="144" height="22" rx="11" fill="#eef2ff" fill-opacity="0.92" stroke="#c7d2fe" stroke-width="1" />
+      <text x="444" y="70" text-anchor="middle" fill="#4338ca" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, 'Liberation Mono', monospace" font-size="11.5" font-weight="600" letter-spacing="0.2">luci-theme-aurora</text>
+
+      <!-- Wordmark -->
+      <text x="369" y="122" fill="url(#wordmarkLight)" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="52" font-weight="700" letter-spacing="-1.3">Aurora</text>
+
+      <!-- Tagline -->
+      <text x="372" y="152" fill="url(#taglineLight)" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="18.5" font-weight="600" letter-spacing="0.9">Illuminating The Network</text>
+    </g>
+  </g>
+
+  <!-- Card outer border -->
+  <rect x="1" y="1" width="878" height="214" rx="22" fill="none" stroke="#dce4f2" stroke-width="1" />
+</svg>

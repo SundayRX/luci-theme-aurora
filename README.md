@@ -1,10 +1,10 @@
 <div align="center">
 
-<img src="luci-theme-aurora/htdocs/luci-static/aurora/img/aurora.svg" alt="Aurora Logo" width="84" height="84" />
-
-<h1>Aurora</h1>
-
-<p><code>luci-theme-aurora</code></p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/aurora-banner-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset=".github/assets/aurora-banner-light.svg" />
+  <img src=".github/assets/aurora-banner-light.svg" alt="Aurora — Illuminating The Network" width="840" />
+</picture>
 
 <p>
   <strong>极净通透的现代 OpenWrt LuCI 主题与插件组件库</strong><br />
@@ -289,9 +289,11 @@ return view.extend({
 │   ├── root/                           # /etc/config/aurora, uci-defaults, menu.d, acl.d
 │   ├── po/                             # aurora.pot + zh_Hans/aurora.po (136 msgids, 100% 覆盖)
 │   └── tests/                          # verify_aurora.mjs, sandbox.html, sandbox-login.html
-└── .github/workflows/
-    ├── verify.yml                      # CI 自动化全量校验、Browser E2E 与 Unix LF 检查
-    └── release-package.yml             # 官方 OpenWrt 24.10 / 25.12 SDK .ipk + .apk 构建发布流水线
+└── .github/
+    ├── assets/                         # aurora-banner-{light,dark}.svg（README 双主题品牌横幅）
+    └── workflows/
+        ├── verify.yml                  # CI 自动化全量校验、Browser E2E 与 Unix LF 检查
+        └── release-package.yml         # 官方 OpenWrt 24.10 / 25.12 SDK .ipk + .apk 构建发布流水线
 ```
 
 ---
