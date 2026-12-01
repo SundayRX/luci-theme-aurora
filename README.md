@@ -36,34 +36,20 @@
 
 ## 界面预览
 
-<table>
-  <thead>
-    <tr>
-      <th width="50%" align="left">AuroraWrt · 无线路由状态概览</th>
-      <th width="50%" align="left">AuroraPON · 光猫终端状态概览</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td valign="top">
-        <p>面向无线路由器与多网口网关，集中展示系统信息、内存与存储、物理网口与网络连接状态。</p>
-        <picture>
-          <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/aurorawrt-overview-dark.png" />
-          <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/aurorawrt-overview-light.png" />
-          <img src="docs/screenshots/aurorawrt-overview-light.png" alt="AuroraWrt 状态概览" />
-        </picture>
-      </td>
-      <td valign="top">
-        <p>面向光口与纯有线接入设备，自动略过无线区域，聚焦系统状态、光模块信息与物理网口视图。</p>
-        <picture>
-          <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/aurorapon-overview-dark.png" />
-          <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/aurorapon-overview-light.png" />
-          <img src="docs/screenshots/aurorapon-overview-light.png" alt="AuroraPON 状态概览" />
-        </picture>
-      </td>
-    </tr>
-  </tbody>
-</table>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/aurorawrt-overview-dark.png" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/aurorawrt-overview-light.png" />
+    <img src="docs/screenshots/aurorawrt-overview-light.png" width="49%" alt="AuroraWrt · 无线路由状态概览" />
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/aurorapon-overview-dark.png" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/aurorapon-overview-light.png" />
+    <img src="docs/screenshots/aurorapon-overview-light.png" width="49%" alt="AuroraPON · 光猫终端状态概览" />
+  </picture>
+</p>
+
+<p align="center"><sub>左：<strong>AuroraWrt</strong> 无线路由状态概览 &nbsp;·&nbsp; 右：<strong>AuroraPON</strong> 光猫终端状态概览</sub></p>
 
 ---
 
