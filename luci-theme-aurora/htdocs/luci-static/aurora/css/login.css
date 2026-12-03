@@ -213,7 +213,4 @@
 	:where(.au-login-error, .au-pwd-eye) {
 		corner-shape: superellipse(1.6);
 	}
-	.au-login-logo {
-		corner-shape: squircle;
-	}
 }

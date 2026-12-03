@@ -562,7 +562,7 @@ hr {
 .au-brand-logo {
 	width: 2.071rem;
 	height: 2.071rem;
-	border-radius: 0.5rem;
+	border-radius: 25%;
 	corner-shape: round;
 	flex-shrink: 0;
 	box-shadow: 0 1px 0.286rem rgba(15,23,42,.14);
@@ -6372,7 +6372,6 @@ ul.cbi-tabmenu > li > a,
 	}
 	.au-pane-head-ico,
 .au-host-ava,
-.au-brand-logo,
 .au-nav-group-rail-ico,
 .au-cmd-item-left .au-nav-icon {
 		corner-shape: squircle;

@@ -387,6 +387,33 @@ for (const cf of cssFiles) {
 	assert(missingRound.length === 0, `${rel} declares corner-shape: round on every 50%/999px rule (missing=${missingRound.join(' | ') || 'none'})`);
 }
 
+{
+	const loginCssTxt = fs.readFileSync(path.join(ROOT, 'htdocs/luci-static/aurora/css/login.css'), 'utf8');
+	const cascadeCssTxt = fs.readFileSync(path.join(ROOT, 'htdocs/luci-static/aurora/css/cascade.css'), 'utf8');
+	const has25RoundRule = (txt, cls) => {
+		const re = new RegExp(`(?:^|[},;\\s])\\.${cls}\\s*\\{([^}]+)\\}`, 'm');
+		const m = txt.match(re);
+		return !!m && /border-radius\s*:\s*25%\s*;/.test(m[1]) && /corner-shape\s*:\s*round\s*;/.test(m[1]);
+	};
+	assert(has25RoundRule(loginCssTxt, 'au-login-logo'), 'login.css .au-login-logo declares border-radius: 25% and corner-shape: round matching aurora.svg rx="8"');
+	assert(has25RoundRule(cascadeCssTxt, 'au-brand-logo'), 'cascade.css .au-brand-logo declares border-radius: 25% and corner-shape: round matching aurora.svg rx="8"');
+	const badBrandShapes = [];
+	for (const cf of cssFiles) {
+		const rel = path.relative(ROOT, cf);
+		const txt = fs.readFileSync(cf, 'utf8');
+		const ruleRe = /([^{}@]+)\{([^{}]+)\}/g;
+		let rm;
+		while ((rm = ruleRe.exec(txt)) !== null) {
+			const sel = rm[1].trim();
+			const body = rm[2];
+			if (/\.(?:au-login-logo|au-brand-logo)(?![-\w])/.test(sel) && /corner-shape\s*:\s*(?:squircle|superellipse\b)/i.test(body)) {
+				badBrandShapes.push(`${rel}: ${sel.replace(/\s+/g, ' ')}`);
+			}
+		}
+	}
+	assert(badBrandShapes.length === 0, `No CSS file overrides .au-login-logo or .au-brand-logo with squircle/superellipse corner-shape (violations=${badBrandShapes.join(' | ') || 'none'})`);
+}
+
 // 8b-3. LuCI 25.12 runtime lifecycle & regression contracts
 {
 	const enhJs = fs.readFileSync(path.join(ROOT, 'htdocs/luci-static/resources/aurora-enhance.js'), 'utf8');
@@ -2950,17 +2977,33 @@ async function runBrowserE2E() {
 			if (await cdp.evalJs("!!document.querySelector('.au-login-card') && document.readyState === 'complete'")) break;
 			await new Promise(r => setTimeout(r, 50));
 		}
+		// CSS Borders 4 / Chromium serializes keyword `round` as `superellipse(1)` (distinct from `superellipse(1.6)`/`squircle`)
+		const isRoundCs = v => /^(?:round|superellipse\(1(?:\.0+)?\))(?:\s+(?:round|superellipse\(1(?:\.0+)?\)))*$/i.test(String(v || '').trim());
 		const loginRes = await cdp.evalJs(`(() => {
 			const card = document.querySelector('.au-login-card');
+			const logo = document.querySelector('.au-login-logo');
 			const eye = document.getElementById('au-pwd-eye');
 			const toggle = document.getElementById('au-login-theme-toggle');
 			if (eye) eye.click();
 			if (toggle) toggle.click();
-			return { hasCard: !!card, darkActive: document.documentElement.classList.contains('au-dark') };
+			const supportsCornerShape = typeof CSS !== 'undefined' && CSS.supports && CSS.supports('corner-shape', 'superellipse(1.6)');
+			const logoCs = logo ? getComputedStyle(logo) : null;
+			return {
+				hasCard: !!card,
+				hasLogo: !!logo,
+				darkActive: document.documentElement.classList.contains('au-dark'),
+				supportsCornerShape: !!supportsCornerShape,
+				logoRadius: logoCs ? logoCs.borderRadius : '',
+				logoShape: logoCs ? logoCs.getPropertyValue('corner-shape') : ''
+			};
 		})()`);
 		assert(
 			loginRes && loginRes.hasCard && loginRes.darkActive && pageErrors.length === 0 && consoleErrors.length === 0,
 			`Headless browser renders sandbox-login.html cleanly with zero errors (errors=${pageErrors.length + consoleErrors.length})`
+		);
+		assert(
+			loginRes && loginRes.hasLogo && loginRes.logoRadius === '25%' && (!loginRes.supportsCornerShape || isRoundCs(loginRes.logoShape)),
+			`Headless browser preserves 25% round corner-shape on .au-login-logo (supported=${loginRes?.supportsCornerShape}, radius=${loginRes?.logoRadius}, shape=${loginRes?.logoShape})`
 		);
 
 		// Test sandbox.html across all scenes, modals, and Ctrl+K palette
@@ -3149,6 +3192,8 @@ async function runBrowserE2E() {
 			host.appendChild(themeBar);
 			const supportsCornerShape = typeof CSS !== 'undefined' && CSS.supports && CSS.supports('corner-shape', 'superellipse(1.6)');
 			const cbiSec = document.querySelector('.cbi-section');
+			const brandLogo = document.querySelector('.au-brand-logo');
+			const brandLogoCs = brandLogo ? getComputedStyle(brandLogo) : null;
 			const cornerCheck = {
 				supported: !!supportsCornerShape,
 				extSpinRadius: getComputedStyle(extSpin).borderRadius,
@@ -3156,7 +3201,9 @@ async function runBrowserE2E() {
 				extPillShape: getComputedStyle(extPill).getPropertyValue('corner-shape'),
 				themeSpinBeforeShape: getComputedStyle(themeSpin, '::before').getPropertyValue('corner-shape'),
 				themeBarFillShape: getComputedStyle(themeBar.firstChild).getPropertyValue('corner-shape'),
-				cbiSecShape: cbiSec ? getComputedStyle(cbiSec).getPropertyValue('corner-shape') : ''
+				cbiSecShape: cbiSec ? getComputedStyle(cbiSec).getPropertyValue('corner-shape') : '',
+				brandLogoRadius: brandLogoCs ? brandLogoCs.borderRadius : '',
+				brandLogoShape: brandLogoCs ? brandLogoCs.getPropertyValue('corner-shape') : ''
 			};
 			extSpin.remove(); extPill.remove(); themeSpin.remove(); themeBar.remove(); csStyle.remove();
 
@@ -3167,8 +3214,6 @@ async function runBrowserE2E() {
 			};
 		})()`);
 		const cc = e2eRes?.cornerCheck;
-		// CSS Borders 4 / Chromium serializes keyword `round` as `superellipse(1)` (distinct from `superellipse(1.6)`/`squircle`)
-		const isRoundCs = v => /^(?:round|superellipse\(1(?:\.0+)?\))(?:\s+(?:round|superellipse\(1(?:\.0+)?\)))*$/i.test(String(v || '').trim());
 		const cornerOk = cc && (
 			cc.supported
 				? (isRoundCs(cc.extSpinShape) && isRoundCs(cc.extPillShape) && isRoundCs(cc.themeSpinBeforeShape) && isRoundCs(cc.themeBarFillShape) && /superellipse\(1\.6\)/i.test(cc.cbiSecShape))
@@ -3177,6 +3222,10 @@ async function runBrowserE2E() {
 		assert(
 			cornerOk,
 			`Headless browser preserves round corner-shape on external/plugin 50%/999px elements and theme spinners while applying superellipse to cards (supported=${cc?.supported}, extSpin=${cc?.extSpinShape || cc?.extSpinRadius}, extPill=${cc?.extPillShape}, themeSpin=${cc?.themeSpinBeforeShape}, bar=${cc?.themeBarFillShape}, section=${cc?.cbiSecShape})`
+		);
+		assert(
+			cc && cc.brandLogoRadius === '25%' && (!cc.supported || isRoundCs(cc.brandLogoShape)),
+			`Headless browser preserves 25% round corner-shape on sidebar .au-brand-logo (supported=${cc?.supported}, radius=${cc?.brandLogoRadius}, shape=${cc?.brandLogoShape})`
 		);
 		assert(
 			e2eRes &&
