@@ -1,9 +1,4 @@
 /* Aurora LuCI Theme — Services Pages (nlbwmon, DDNS, UPnP) — Copyright (C) 2026 SundayRX — Apache-2.0 */
-@media (min-width: 641px) {
-	[data-page^="admin-services-ddns"] .table .tr > :is(.th, .td):is(:nth-child(2), :nth-child(3)) {
-		text-align: left !important;
-	}
-}
 [data-page^="admin-services-nlbw"] .table,
 [data-page^="admin-services-ddns"] .table,
 [data-page^="admin-services-upnp"] .table {
@@ -76,7 +71,6 @@
 	font-variant-numeric: tabular-nums;
 }
 [data-page^="admin-services-nlbw"] .table .td,
-[data-page^="admin-services-ddns"] .table .td:nth-child(3),
 [data-page^="admin-services-upnp"] .table .td:is(:nth-child(2), :nth-child(3), :nth-child(4)) {
 	font-family: var(--au-mono);
 	font-size: 0.857rem;
@@ -465,5 +459,221 @@ html body > #chartjs-tooltip.au-pie-tip.above::before {
 @media (min-width: 780px) {
 	[data-page^="admin-services-ddns"] [data-tab="info"][data-tab-active="true"] {
 		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+}
+
+/* DDNS Services Table Plan A Layout & Responsive Rhythm */
+[data-page^="admin-services-ddns"] :is(#cbi-ddns-service .table, .table.au-ddns-table) .au-ddns-st {
+	display: inline-flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.286rem 0.464rem;
+}
+[data-page^="admin-services-ddns"] :is(#cbi-ddns-service .table, .table.au-ddns-table) .au-ddns-pid {
+	font-family: var(--au-mono);
+	font-size: 0.75rem;
+	font-weight: 500;
+	color: var(--au-text-3);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+[data-page^="admin-services-ddns"] :is(#cbi-ddns-service .table, .table.au-ddns-table) .au-ddns-host-wrap {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 0.25rem;
+	min-width: 0;
+}
+[data-page^="admin-services-ddns"] :is(#cbi-ddns-service .table, .table.au-ddns-table) .au-ddns-host {
+	font-family: var(--au-mono);
+	font-size: 0.893rem;
+	font-weight: 650;
+	color: var(--au-text);
+	line-height: 1.35;
+	overflow-wrap: anywhere;
+}
+[data-page^="admin-services-ddns"] :is(#cbi-ddns-service .table, .table.au-ddns-table) .au-ddns-host.is-empty {
+	font-family: var(--au-font);
+	font-weight: 500;
+	color: var(--au-text-3);
+}
+[data-page^="admin-services-ddns"] :is(#cbi-ddns-service .table, .table.au-ddns-table) .au-ddns-host.is-err {
+	font-family: var(--au-font);
+	color: var(--au-err);
+}
+[data-page^="admin-services-ddns"] :is(#cbi-ddns-service .table, .table.au-ddns-table) .au-ddns-ip {
+	display: inline-flex;
+	align-items: center;
+	padding: 1px 0.464rem;
+	border-radius: 0.357rem;
+	background: var(--au-surface-2);
+	border: 1px solid var(--au-border);
+	font-family: var(--au-mono);
+	font-size: 0.786rem;
+	font-weight: 550;
+	color: var(--au-text-2);
+	line-height: 1.4;
+	font-variant-numeric: tabular-nums;
+	overflow-wrap: anywhere;
+}
+[data-page^="admin-services-ddns"] :is(#cbi-ddns-service .table, .table.au-ddns-table) .au-ddns-ip.is-empty {
+	padding: 0;
+	border: 0;
+	background: transparent;
+	font-family: var(--au-font);
+	font-size: 0.786rem;
+	font-weight: 450;
+	color: var(--au-text-3);
+}
+[data-page^="admin-services-ddns"] :is(#cbi-ddns-service .table, .table.au-ddns-table) .au-ddns-ip.is-err {
+	background: var(--au-err-bg);
+	border-color: var(--au-err-bd);
+	font-family: var(--au-font);
+	font-weight: 560;
+	color: var(--au-err);
+}
+[data-page^="admin-services-ddns"] :is(#cbi-ddns-service .table, .table.au-ddns-table) .au-ddns-sched {
+	display: inline-grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	column-gap: 0.5rem;
+	row-gap: 2px;
+	align-items: baseline;
+	text-align: left;
+}
+[data-page^="admin-services-ddns"] :is(#cbi-ddns-service .table, .table.au-ddns-table) .au-ddns-sched-row {
+	display: contents;
+}
+[data-page^="admin-services-ddns"] :is(#cbi-ddns-service .table, .table.au-ddns-table) .au-ddns-sched-k {
+	font-family: var(--au-font);
+	font-size: 0.75rem;
+	font-weight: 560;
+	color: var(--au-text-3);
+	white-space: nowrap;
+}
+[data-page^="admin-services-ddns"] :is(#cbi-ddns-service .table, .table.au-ddns-table) .au-ddns-sched-v {
+	font-family: var(--au-mono);
+	font-size: 0.804rem;
+	font-weight: 550;
+	color: var(--au-text);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+[data-page^="admin-services-ddns"] :is(#cbi-ddns-service .table, .table.au-ddns-table) .au-ddns-sched-v.is-muted {
+	font-family: var(--au-font);
+	font-size: 0.786rem;
+	font-weight: 450;
+	color: var(--au-text-3);
+}
+[data-page^="admin-services-ddns"] :is(#cbi-ddns-service .table, .table.au-ddns-table) .td.cbi-section-actions > div {
+	justify-content: flex-end;
+	gap: 0.357rem;
+}
+[data-page^="admin-services-ddns"] :is(#cbi-ddns-service .table, .table.au-ddns-table) .td.cbi-section-actions .stop {
+	order: 1;
+}
+[data-page^="admin-services-ddns"] :is(#cbi-ddns-service .table, .table.au-ddns-table) .td.cbi-section-actions .reload {
+	order: 2;
+}
+[data-page^="admin-services-ddns"] :is(#cbi-ddns-service .table, .table.au-ddns-table) .td.cbi-section-actions :is(.stop, .reload):is(:disabled, [disabled]) {
+	opacity: 0.42;
+	background: var(--au-surface-2);
+	border-color: var(--au-border);
+	color: var(--au-text-3);
+	box-shadow: none;
+}
+[data-page^="admin-services-ddns"] :is(#cbi-ddns-service .table, .table.au-ddns-table) .td.cbi-section-actions .cbi-button-edit {
+	order: 3;
+	margin-inline-start: 0.214rem;
+}
+[data-page^="admin-services-ddns"] :is(#cbi-ddns-service .table, .table.au-ddns-table) .td.cbi-section-actions .cbi-button-remove {
+	order: 4;
+}
+[data-page^="admin-services-ddns"] :is(#cbi-ddns-service .table, .table.au-ddns-table) .td.cbi-section-actions .drag-handle {
+	order: 9;
+	min-width: 1.857rem;
+	width: 1.857rem;
+	min-height: 2rem;
+	padding: 0;
+	margin-inline-start: 0.143rem;
+	background: transparent;
+	border-color: transparent;
+	color: var(--au-text-3);
+	box-shadow: none;
+	cursor: grab;
+	opacity: 0.72;
+}
+[data-page^="admin-services-ddns"] :is(#cbi-ddns-service .table, .table.au-ddns-table) .td.cbi-section-actions .drag-handle:hover {
+	background: var(--au-surface-hover);
+	border-color: var(--au-border);
+	color: var(--au-text);
+	opacity: 1;
+}
+[data-page^="admin-services-ddns"] :is(#cbi-ddns-service .table, .table.au-ddns-table) .td.cbi-section-actions .drag-handle:active {
+	cursor: grabbing;
+}
+@media (min-width: 641px) {
+	[data-page^="admin-services-ddns"] :is(#cbi-ddns-service .table, .table.au-ddns-table) .tr.cbi-section-table-titles > .th {
+		white-space: nowrap;
+	}
+	[data-page^="admin-services-ddns"] :is(#cbi-ddns-service .table, .table.au-ddns-table) .tr:not(.placeholder) > :is(.th, .td):is(:nth-child(1), :nth-child(2), :nth-child(3), :nth-child(5)) {
+		text-align: left !important;
+	}
+	[data-page^="admin-services-ddns"] :is(#cbi-ddns-service .table, .table.au-ddns-table) .tr:not(.placeholder) > :is(.th, .td):nth-child(1) {
+		width: 9.25rem;
+		white-space: nowrap;
+	}
+	[data-page^="admin-services-ddns"] :is(#cbi-ddns-service .table, .table.au-ddns-table) .tr:not(.placeholder) > :is(.th, .td):nth-child(2) {
+		width: 10rem;
+		font-weight: 600;
+	}
+	[data-page^="admin-services-ddns"] :is(#cbi-ddns-service .table, .table.au-ddns-table) .tr:not(.placeholder) > :is(.th, .td):nth-child(3) {
+		width: auto;
+		min-width: 11.5rem;
+	}
+	[data-page^="admin-services-ddns"] :is(#cbi-ddns-service .table, .table.au-ddns-table) .tr:not(.placeholder) > :is(.th, .td):nth-child(4) {
+		text-align: center !important;
+		width: 4.75rem;
+		white-space: nowrap;
+	}
+	[data-page^="admin-services-ddns"] :is(#cbi-ddns-service .table, .table.au-ddns-table) .tr:not(.placeholder) > :is(.th, .td):nth-child(5) {
+		width: 13.5rem;
+		white-space: nowrap;
+	}
+	[data-page^="admin-services-ddns"] :is(#cbi-ddns-service .table, .table.au-ddns-table) .tr:not(.placeholder) > :is(.th, .td).cbi-section-actions {
+		text-align: right !important;
+		width: 1%;
+		white-space: nowrap;
+	}
+}
+@media (min-width: 641px) and (max-width: 1120px) {
+	[data-page^="admin-services-ddns"] :is(#cbi-ddns-service .table, .table.au-ddns-table):not(:has(.tr.placeholder)) {
+		display: block;
+		width: 100%;
+		max-width: 100%;
+		overflow-x: auto;
+		overflow-y: hidden;
+		-webkit-overflow-scrolling: touch;
+	}
+	[data-page^="admin-services-ddns"] :is(#cbi-ddns-service .table, .table.au-ddns-table) :is(.th, .td) {
+		padding: 0.571rem 0.643rem;
+	}
+	[data-page^="admin-services-ddns"] :is(#cbi-ddns-service .table, .table.au-ddns-table) .au-ddns-st {
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 2px;
+	}
+	[data-page^="admin-services-ddns"] :is(#cbi-ddns-service .table, .table.au-ddns-table) .td.cbi-section-actions .cbi-button:not(.drag-handle) {
+		padding: 0.25rem 0.536rem;
+		font-size: 0.804rem;
+	}
+}
+@media (max-width: 640px) {
+	[data-page^="admin-services-ddns"] :is(#cbi-ddns-service .table, .table.au-ddns-table) .td[data-title] .au-ddns-host-wrap {
+		align-items: flex-end;
+		text-align: right;
+	}
+	[data-page^="admin-services-ddns"] :is(#cbi-ddns-service .table, .table.au-ddns-table) .td[data-name="_cfg_update"],
+	[data-page^="admin-services-ddns"] :is(#cbi-ddns-service .table, .table.au-ddns-table) .td[data-name="_cfg_detail_ip"] {
+		align-items: flex-start;
 	}
 }

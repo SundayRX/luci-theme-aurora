@@ -4281,6 +4281,17 @@ body [data-tab] ul.cbi-tabmenu {
 .au-svc-kv-grid :is(.td, td):first-child {
 	gap: 0.714rem;
 }
+.au-svc-kv-grid :is(.td, td):not(:first-child) {
+	flex-wrap: wrap;
+	gap: 0.357rem 0.571rem;
+}
+.au-svc-kv-grid :is(.td, td):not(:first-child) > p {
+	margin: 0;
+	flex-basis: 100%;
+	font-size: 0.821rem;
+	line-height: 1.45;
+	color: var(--au-text-3);
+}
 .au-kv-ico {
 	display: inline-flex;
 	align-items: center;
@@ -5827,10 +5838,10 @@ ul.cbi-tabmenu > li[data-errors] > a,
 		padding: 0 1rem;
 	}
 	.au-container {
-		padding: 1.143rem 1rem 2rem;
+		padding: 1.143rem 1rem calc(2rem + env(safe-area-inset-bottom, 0px));
 	}
 	.au-footer {
-		padding: 0 1rem;
+		padding: 0 1rem env(safe-area-inset-bottom, 0px);
 	}
 	.au-cmd-trigger-label,
 .au-cmd-trigger .au-kbd {
@@ -5838,7 +5849,7 @@ ul.cbi-tabmenu > li[data-errors] > a,
 	}
 	.au-back-top {
 		right: 1rem;
-		bottom: 5.429rem;
+		bottom: calc(5.429rem + env(safe-area-inset-bottom, 0px));
 	}
 }
 @media (max-width: 900px) {
@@ -6206,7 +6217,7 @@ ul.cbi-tabmenu > li[data-errors] > a,
 	.cbi-page-actions {
 		width: 100%;
 		margin: 1rem 0 0;
-		bottom: 0.571rem;
+		bottom: calc(0.571rem + env(safe-area-inset-bottom, 0px));
 		padding: 0.571rem;
 		gap: 0.429rem;
 		justify-content: stretch;
@@ -6242,7 +6253,7 @@ ul.cbi-tabmenu > li[data-errors] > a,
 	.au-footer {
 		height: auto;
 		min-height: 3.429rem;
-		padding: 0.857rem 1rem 1.143rem;
+		padding: 0.857rem 1rem calc(1.143rem + env(safe-area-inset-bottom, 0px));
 	}
 	.au-footer-meta {
 		margin-left: 0;

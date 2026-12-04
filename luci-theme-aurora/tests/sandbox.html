@@ -1867,6 +1867,85 @@
               <div id="appearance-mount"></div>
             </div>
 
+            <!-- ============ SCENE 6b: DDNS SERVICES ============ -->
+            <div id="scene-ddns" class="sb-scene">
+              <div class="cbi-map" id="cbi-ddns">
+                <h2 name="content">动态 DNS</h2>
+                <div class="cbi-map-descr">动态 DNS 允许通过固定域名访问动态 IP 地址。</div>
+                <div class="cbi-section" id="cbi-ddns-global">
+                  <div class="cbi-section-node">
+                    <div data-tab="info" data-tab-active="true">
+                      <div class="cbi-value" id="cbi-ddns-global-_enabled">
+                        <label class="cbi-value-title">服务状态</label>
+                        <div class="cbi-value-field"><div>已启用</div></div>
+                      </div>
+                      <div class="cbi-value" id="cbi-ddns-global-_version">
+                        <label class="cbi-value-title">软件版本</label>
+                        <div class="cbi-value-field"><output>2.8.2-65</output></div>
+                      </div>
+                      <div class="cbi-value" id="cbi-ddns-global-_services_list">
+                        <label class="cbi-value-title">DDNS 服务提供者</label>
+                        <div class="cbi-value-field"><output>cloudflare.com-v4, aliyun.com</output></div>
+                      </div>
+                      <div class="cbi-value" data-widget="CBI.ButtonValue" id="cbi-ddns-global-_restart">
+                        <label class="cbi-value-title"></label>
+                        <div class="cbi-value-field"><output for="cbid.ddns.global._restart"><button type="button" class="btn cbi-button cbi-button-apply">重启所有服务</button></output></div>
+                      </div>
+                      <div class="cbi-value" data-widget="CBI.ButtonValue" id="cbi-ddns-global-_refresh_services">
+                        <label class="cbi-value-title"></label>
+                        <div class="cbi-value-field"><output for="cbid.ddns.global._refresh_services"><button type="button" class="btn cbi-button cbi-button-apply">检查并刷新服务</button></output></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="cbi-section cbi-tblsection" id="cbi-ddns-service">
+                  <h3>服务</h3>
+                  <div class="table cbi-section-table">
+                    <div class="tr cbi-section-table-titles">
+                      <div class="th" data-name="_cfg_status">状态</div>
+                      <div class="th" data-name="_cfg_name">名称</div>
+                      <div class="th" data-name="_cfg_detail_ip">查询主机名<br />已注册 IP</div>
+                      <div class="th" data-name="enabled">已启用</div>
+                      <div class="th" data-name="_cfg_update">最后更新 |<br />下次验证 |<br />下次更新</div>
+                      <div class="th cbi-section-actions"></div>
+                    </div>
+                    <div class="tr cbi-section-table-row" data-sid="myddns_ipv4">
+                      <div class="td" data-name="_cfg_status"><b>运行中</b> : 4812</div>
+                      <div class="td" data-name="_cfg_name"><b>myddns_ipv4</b></div>
+                      <div class="td" data-name="_cfg_detail_ip">edge.example.com<br />198.51.100.24</div>
+                      <div class="td" data-name="enabled"><div class="cbi-checkbox"><input type="checkbox" checked /><label></label></div></div>
+                      <div class="td" data-name="_cfg_update">2026-12-04 11:20:00<br />2026-12-04 11:30:00<br />2026-12-04 21:20:00</div>
+                      <div class="td cbi-section-actions">
+                        <div>
+                          <button type="button" class="btn cbi-button cbi-button-neutral stop">停止</button>
+                          <button type="button" class="btn cbi-button cbi-button-action reload">重新加载</button>
+                          <button type="button" class="btn cbi-button cbi-button-action drag-handle" title="拖动调整顺序">≡</button>
+                          <button type="button" class="btn cbi-button cbi-button-edit">编辑</button>
+                          <button type="button" class="btn cbi-button cbi-button-negative remove cbi-button-remove">删除</button>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="tr cbi-section-table-row" data-sid="myddns_ipv6">
+                      <div class="td" data-name="_cfg_status"><b>已停止</b></div>
+                      <div class="td" data-name="_cfg_name"><b>myddns_ipv6</b></div>
+                      <div class="td" data-name="_cfg_detail_ip">nas6.example.com<br />无数据</div>
+                      <div class="td" data-name="enabled"><div class="cbi-checkbox"><input type="checkbox" /><label></label></div></div>
+                      <div class="td" data-name="_cfg_update">从未<br />禁用<br />已停止</div>
+                      <div class="td cbi-section-actions">
+                        <div>
+                          <button type="button" class="btn cbi-button cbi-button-neutral stop" disabled>停止</button>
+                          <button type="button" class="btn cbi-button cbi-button-action reload" disabled>重新加载</button>
+                          <button type="button" class="btn cbi-button cbi-button-action drag-handle" title="拖动调整顺序">≡</button>
+                          <button type="button" class="btn cbi-button cbi-button-edit">编辑</button>
+                          <button type="button" class="btn cbi-button cbi-button-negative remove cbi-button-remove">删除</button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
             <!-- ============ SCENE 7: UI-KIT & CBI FORM ============ -->
             <div id="scene-uikit" class="sb-scene">
               <div class="au-ui-kit au-page" id="uikit-page-shell">
@@ -2196,6 +2275,7 @@
     <button class="cbi-button" data-sb="appearance" onclick="switchScene('appearance','admin-system-aurora','系统','Aurora 外观','aurora')">外观设置</button>
     <button class="cbi-button" data-sb="realtime" onclick="switchScene('realtime','admin-status-realtime-bandwidth','状态','实时流量','realtime')">实时图</button>
     <button class="cbi-button" data-sb="sshkeys" onclick="switchScene('sshkeys','admin-system-admin-sshkeys','系统','SSH 密钥','admin')">SSH密钥</button>
+    <button class="cbi-button" data-sb="ddns" onclick="switchScene('ddns','admin-services-ddns','服务','动态 DNS','ddns')">DDNS</button>
     <button class="cbi-button" data-sb="uikit" onclick="switchScene('uikit','admin-services-uikit_demo','服务','UI-Kit 组件库','uikit_demo')">UI-Kit</button>
     <a class="cbi-button" href="sandbox-login.html">登录页 ↗</a>
     <span class="sb-sep"></span>
@@ -2568,6 +2648,7 @@
                   services: { name: 'services', title: '服务', children: {
                     uikit: { name: 'uikit_demo', title: 'UI-Kit 演示' },
                     ttyd: { name: 'ttyd', title: '终端' },
+                    ddns: { name: 'ddns', title: '动态 DNS' },
                     nlbw: { name: 'nlbw', title: '带宽监控' },
                     rtp2httpd: { name: 'rtp2httpd', title: 'RTP2HTTPD' },
                     udpxy: { name: 'udpxy', title: 'UDPXY' }

@@ -548,11 +548,18 @@ return baseclass.extend({
 			attrs.type = 'button';
 			attrs.disabled = item.disabled ? '' : null;
 		}
+		function markPunctAffix(v) {
+			if (Array.isArray(v)) { for (var i = 0; i < v.length; i++) markPunctAffix(v[i]); }
+			else if (isDomNode(v) && v.nodeType === 1 && /^[(\[（【<«‹)\]}）】>»›.,:;·•/\\|-]+$/.test((v.textContent || '').trim()))
+				v.setAttribute('data-au-punct', '1');
+		}
 		var node = E(isLink ? 'a' : 'button', attrs);
 		var hasAffix = (item.prefix != null && item.prefix !== false) || (item.suffix != null && item.suffix !== false);
 		var bodyTarget = hasAffix ? E('span', { 'class': 'au-inline-act-main' }) : node;
-		if (item.prefix != null && item.prefix !== false)
+		if (item.prefix != null && item.prefix !== false) {
+			markPunctAffix(item.prefix);
 			appendContent(node, item.prefix);
+		}
 		if (item.content != null && item.content !== false) {
 			appendContent(bodyTarget, item.content);
 		} else {
@@ -564,8 +571,10 @@ return baseclass.extend({
 				appendContent(bodyTarget, item.icon);
 		}
 		if (hasAffix) node.appendChild(bodyTarget);
-		if (item.suffix != null && item.suffix !== false)
+		if (item.suffix != null && item.suffix !== false) {
+			markPunctAffix(item.suffix);
 			appendContent(node, item.suffix);
+		}
 		if (typeof item.onClick === 'function')
 			node.addEventListener('click', item.onClick);
 		return node;

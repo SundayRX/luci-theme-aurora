@@ -464,6 +464,18 @@ for (const cf of cssFiles) {
 	const graphsJs = fs.readFileSync(path.join(ROOT, 'htdocs/luci-static/resources/aurora-graphs.js'), 'utf8');
 	const pageScriptsUt = fs.readFileSync(path.join(ROOT, 'ucode/template/themes/aurora/page_scripts.ut'), 'utf8');
 	assert(pageScriptsUt.includes("admin-statistics-") && ['aurora-network', 'aurora-status', 'aurora-system', 'aurora-services'].every(m => pageScriptsUt.includes(m)) && graphsJs.includes('enhanceStatisticsGraphs') && graphsJs.includes('enhanceChannelAnalysis') && graphsJs.includes('renderVectorChart') && graphsJs.includes('aurora:rrd-data'), 'page_scripts.ut & aurora-graphs.js implement route-split JS loading, channel analysis, and Stage-3 interactive vector RRD charts');
+	assert(
+		svcJs.includes('enhanceDdnsTables') &&
+		!svcJs.includes('drag-handle') &&
+		['.au-ddns-host-wrap', '.au-ddns-sched', '.drag-handle', 'order: 9'].every(s => pageCssMap.services.includes(s)),
+		'aurora-services.js & pages/services.css implement Plan A DDNS services table formatting and CSS order drag-handle relocation without mutating drag DOM order'
+	);
+	assert(
+		cascadeText.includes('.au-svc-kv-grid :is(.td, td):not(:first-child)') &&
+		cascadeText.includes('flex-wrap: wrap;') &&
+		cascadeText.includes('env(safe-area-inset-bottom, 0px)'),
+		'cascade.css fixes .au-svc-kv-grid value cell spacing/wrap and adds mobile env(safe-area-inset-bottom) clearance'
+	);
 	assert(['.au-stat-card', '.au-stat-plot', '.au-stat-tip', '.au-stat-legend', '.au-stat-zeroline', '.au-stat-skel', 'is-refreshing', '.au-stat-card.is-empty', '.au-stat-empty-badge', '.au-stat-empty-overlay', 'data-au-stat-ready="1"', 'data-au-stat-cols="2"'].every(s => pageCssMap.graphs.includes(s)), 'pages/graphs.css implements vector chart card shell, zero-axis line, loading/refresh/empty states, hover tooltip, legend pills, and 1/2-col switch');
 	assert(['fmtTrimmed', 'posAcc', 'negAcc', 'au-stat-zeroline', 'statRefreshEpoch', 'statInflight', 'targetEl.isConnected', 't.hidden = false', 'measureChartWidth', '__auRenderedW', 'cardRo', 'renderLoadingCard', 'renderEmptyCard', 'isEmptyRrdPayload', 'STAT_WARMUP_DELAYS', 'aurora:rrd-refresh', 'is-refreshing', 'data-au-stat-ready'].every(s => graphsJs.includes(s)), 'aurora-graphs.js implements safe decimal trimming, signed stacking, generation-guarded URL refresh, empty-state vector shell, warmup retry, Way-B PNG recovery, responsive width invalidation, and zero-flash loading states');
 	const uciInit = fs.readFileSync(path.join(ROOT, 'root/etc/uci-defaults/30_luci-theme-aurora'), 'utf8');
@@ -1222,7 +1234,7 @@ for (const [label, needle] of [
 }
 assert(enhTextForSeam.includes("modal.classList.contains('au-qr-modal')"), 'aurora-enhance.js delegates .au-qr-modal directly to UI-Kit');
 assert(pageCssMap.status.includes('repeat(auto-fit, minmax(min(100%, 14rem), 1fr))') && pageCssMap.status.includes('[data-page="admin-status-processes"] .cbi-section > p:has(> button, > .btn)') && pageCssMap.graphs.includes('[data-page="admin-status-channel_analysis"] .cbi-section > p:has(> button, > .btn)'), 'Split CSS absorbs native log filter grid, processes header bar, and channel analysis header bar seams');
-assert(!/\.au-page\s*\{[^}]*max-width:\s*1200px/.test(uikitCssText) && uikitCssText.includes(':where(.au-card-body) > :where(') && uikitCssText.includes('.au-data-table .tr:not(.placeholder) > :is(.th, .td).right') && uikitCssText.includes('.au-data-table .td[data-title]:not([data-title=""])'), 'UI-Kit v3 .au-page tracks theme Safe-Zone, .au-data-table enforces column alignment and labeled-only mobile grid, and .au-card-body spaces visible siblings');
+assert(!/\.au-page\s*\{[^}]*max-width:\s*1200px/.test(uikitCssText) && uikitCssText.includes(':is(.au-card-body, .au-disc-body) >') && uikitCssText.includes('.au-card-body.collapsed') && uikitCssText.includes('.au-inline-act > :not(.au-inline-act-main):not([data-au-punct]) + .au-inline-act-main') && uikitText.includes('markPunctAffix') && uikitCssText.includes('.au-hero .au-action-bar.au-hero-actions') && uikitCssText.includes('.au-data-table .tr:not(.placeholder) > :is(.th, .td).right') && uikitCssText.includes('.au-data-table .td[data-title]:not([data-title=""])'), 'UI-Kit v3 .au-page tracks theme Safe-Zone, .au-data-table enforces column alignment and labeled-only mobile grid, .au-card-body/.au-disc-body/.au-inline-act enforce spacing, and mobile <=600px unclips KPI titles');
 
 // 8e. Runtime VM regression: native LuCI ui.showModal variadic classes & openQrModal clipboard lifecycle guard
 {
@@ -3037,7 +3049,7 @@ async function runBrowserE2E() {
 				const grid = document.querySelector('#scene-overview .au-port-grid');
 				if (grid) grid.style.width = ${vp.gridWidthPx ? JSON.stringify(vp.gridWidthPx + 'px') : '""'};
 			})()`);
-			await new Promise(r => setTimeout(r, 120));
+			await new Promise(r => setTimeout(r, vp.compactSidebar ? 280 : 140));
 			const vpRes = await cdp.evalJs(`(async () => {
 				await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
 				const countLines = wrap => {
@@ -3237,6 +3249,217 @@ async function runBrowserE2E() {
 			pageErrors.length === 0 && consoleErrors.length === 0,
 			`Headless browser sandbox.html full E2E passed across ${e2eRes?.sceneCount || 0} scenes, 5 modals, Ctrl+K, nav SVGs (${e2eRes?.navSvgCount}), UIKit, and zero errors (pageErrors=${pageErrors.join(' | ')}, consoleErrors=${consoleErrors.join(' | ')})`
 		);
+
+		// Real browser DDNS Plan A layout, CSS-order drag-handle, & 5s poll_status() idempotency across 1440px / 820px / 390px + dark mode
+		await cdp.call('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+		const ddnsDeskRes = await cdp.evalJs(`(async () => {
+			switchScene('ddns', 'admin-services-ddns', '服务', '动态 DNS', 'ddns');
+			await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+			const tbl = document.querySelector('#cbi-ddns-service .table');
+			const ths = tbl ? Array.from(tbl.querySelectorAll('.tr.cbi-section-table-titles > .th')) : [];
+			const row1 = tbl ? tbl.querySelector('[data-sid="myddns_ipv4"]') : null;
+			const row2 = tbl ? tbl.querySelector('[data-sid="myddns_ipv6"]') : null;
+			const acts1 = row1 ? Array.from(row1.querySelectorAll('.td.cbi-section-actions > div > button')) : [];
+			const dragBtn = row1 ? row1.querySelector('.td.cbi-section-actions .drag-handle') : null;
+			const editBtn = row1 ? row1.querySelector('.td.cbi-section-actions .cbi-button-edit') : null;
+			const remBtn = row1 ? row1.querySelector('.td.cbi-section-actions .cbi-button-remove') : null;
+			const dragIdx = acts1.indexOf(dragBtn);
+			const editIdx = acts1.indexOf(editBtn);
+			const dragRect = dragBtn ? dragBtn.getBoundingClientRect() : null;
+			const remRect = remBtn ? remBtn.getBoundingClientRect() : null;
+			const schedKeys1 = row1 ? Array.from(row1.querySelectorAll('.au-ddns-sched-k')).map(x => x.textContent.trim()) : [];
+
+			document.documentElement.classList.add('au-dark');
+			await new Promise(r => requestAnimationFrame(r));
+			const darkBg = row1 ? getComputedStyle(row1.querySelector('.au-ddns-ip')).backgroundColor : '';
+			document.documentElement.classList.remove('au-dark');
+
+			// Simulate upstream 5s poll_status() innerHTML overwrite
+			if (row1) {
+				row1.querySelector('[data-name="_cfg_status"]').innerHTML = '<b>Running</b> : 9001';
+				row1.querySelector('[data-name="_cfg_detail_ip"]').innerHTML = 'edge.example.com<br />配置错误';
+				row1.querySelector('[data-name="_cfg_update"]').innerHTML = '2026-12-04 11:25:00<br />2026-12-04 11:35:00<br />已停止';
+			}
+			await new Promise(r => setTimeout(r, 80));
+			await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+			const pollOk = !!(row1 &&
+				row1.querySelectorAll('.au-ddns-st').length === 1 &&
+				row1.querySelector('.au-ddns-pid')?.textContent.trim() === 'PID 9001' &&
+				row1.querySelectorAll('.au-ddns-host-wrap').length === 1 &&
+				row1.querySelector('.au-ddns-ip.is-err') &&
+				row1.querySelectorAll('.au-ddns-sched').length === 1 &&
+				row1.querySelectorAll('.au-ddns-sched-v.is-muted').length === 1);
+
+			return {
+				hasTbl: !!(tbl && tbl.classList.contains('au-ddns-table')),
+				headersClean: ths.length === 6 && ths[2].textContent.trim() === '域名 / 解析 IP' && ths[4].textContent.trim() === '更新调度' && ths[5].textContent.trim() === '操作' && !ths.some(h => h.querySelector('br') || h.textContent.includes('|')),
+				row1Pid: row1?.querySelector('.au-ddns-pid')?.textContent.trim() || '',
+				row2MutedCnt: row2 ? row2.querySelectorAll('.au-ddns-sched-v.is-muted').length : 0,
+				row2EmptyIp: !!(row2 && row2.querySelector('.au-ddns-ip.is-empty')),
+				schedKeysOk: schedKeys1.join(',') === '上次,验证,下次',
+				dragOrderOk: dragIdx >= 0 && editIdx > dragIdx && dragRect && remRect && dragRect.left >= remRect.right - 1,
+				hasDarkBg: !!darkBg && darkBg !== 'rgba(0, 0, 0, 0)',
+				pollOk
+			};
+		})()`);
+		assert(
+			ddnsDeskRes && ddnsDeskRes.hasTbl && ddnsDeskRes.headersClean && ddnsDeskRes.schedKeysOk && ddnsDeskRes.dragOrderOk && ddnsDeskRes.row2EmptyIp && ddnsDeskRes.row2MutedCnt === 3 && ddnsDeskRes.hasDarkBg && ddnsDeskRes.pollOk,
+			`Headless browser DDNS Plan A renders single-line headers, structured host/IP/schedule cells, rightmost CSS drag-handle, and idempotent 5s poll redraw (${JSON.stringify(ddnsDeskRes)})`
+		);
+
+		for (const ddnsVp of [{ label: 'tablet-820', width: 820, height: 1024, mobile: false }, { label: 'mobile-390', width: 390, height: 844, mobile: true }]) {
+			await cdp.call('Emulation.setDeviceMetricsOverride', { width: ddnsVp.width, height: ddnsVp.height, deviceScaleFactor: 1, mobile: ddnsVp.mobile });
+			await new Promise(r => setTimeout(r, 280));
+			const vpDdns = await cdp.evalJs(`(async () => {
+				await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+				const sec = document.getElementById('cbi-ddns-service');
+				const row1 = sec ? sec.querySelector('[data-sid="myddns_ipv4"]') : null;
+				const dragBtn = row1 ? row1.querySelector('.drag-handle') : null;
+				const remBtn = row1 ? row1.querySelector('.cbi-button-remove') : null;
+				const ipTd = row1 ? row1.querySelector('[data-name="_cfg_detail_ip"]') : null;
+				const updTd = row1 ? row1.querySelector('[data-name="_cfg_update"]') : null;
+				return {
+					noSecOverflow: !!sec && sec.scrollWidth <= sec.clientWidth + 1,
+					dragRightmost: !!(dragBtn && remBtn && dragBtn.getBoundingClientRect().left >= remBtn.getBoundingClientRect().right - 1),
+					titlesClean: ipTd?.getAttribute('data-title') === '域名 / 解析 IP' && updTd?.getAttribute('data-title') === '更新调度'
+				};
+			})()`);
+			assert(
+				vpDdns && vpDdns.noSecOverflow && vpDdns.dragRightmost && vpDdns.titlesClean,
+				`Headless browser DDNS viewport ${ddnsVp.label} stays unclipped with clean data-title and rightmost drag-handle (${JSON.stringify(vpDdns)})`
+			);
+		}
+
+		// Real browser N-20261204-02 geometric spacing assertions (desktop 1440px)
+		await cdp.call('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+		await new Promise(r => setTimeout(r, 280));
+		const spacingRes = await cdp.evalJs(`(async () => {
+			switchScene('uikit', 'admin-services-uikit_demo', '服务', 'UI-Kit 组件库', 'uikit_demo');
+			const shell = document.getElementById('uikit-page-shell');
+			const UIKit = window.__sandboxUIKit;
+			const probe = document.createElement('div');
+			probe.id = 'au-n02-probe';
+			shell.appendChild(probe);
+
+			const hiddenTop = E('div', { hidden: '' }, ['HiddenTop']);
+			const kv = UIKit.createKeyValueList([{ label: 'Addr', value: '198.51.100.1', mono: true }]);
+			const note1 = E('p', { 'class': 'au-page-note' }, ['Note 1']);
+			const note2 = E('p', { 'class': 'au-page-note' }, ['Note 2']);
+			const hiddenMid = E('div', { 'class': 'hidden' }, ['HiddenMid']);
+			const f1 = UIKit.createFormField({ label: 'Field 1', input: E('input', { type: 'text' }) });
+			const f2 = UIKit.createFormField({ label: 'Field 2', input: E('input', { type: 'text' }) });
+			const card = UIKit.createCard({ title: 'Spacing Probe', body: [hiddenTop, kv, note1, note2, hiddenMid, f1, f2] });
+
+			const d1 = E('p', { 'class': 'au-page-note' }, ['Disc Note 1']);
+			const hiddenD = E('div', { hidden: '' }, ['HiddenDisc']);
+			const d2 = E('p', { 'class': 'au-page-note' }, ['Disc Note 2']);
+			const disc = UIKit.createDisclosure({ open: true, summary: 'Disc Probe', content: [d1, hiddenD, d2] });
+
+			const chipEl = E('span', { 'class': 'au-mono-chip' }, ['02:00:5E:10:00:01']);
+			const chipAct = UIKit.createInlineAction({ prefix: chipEl, label: 'Use address' });
+			const punctAct = UIKit.createInlineAction({ prefix: '(', label: 'Detail', suffix: ')' });
+			const actWrap = UIKit.createInlineActions([chipAct, punctAct]);
+
+			const kvGridSec = E('div', { 'class': 'cbi-section' }, [
+				E('table', { 'class': 'table au-svc-kv-grid' }, [
+					E('tbody', {}, [
+						E('tr', { 'class': 'tr', 'data-au-svc': 'on' }, [
+							E('td', { 'class': 'td' }, ['Engine']),
+							E('td', { 'class': 'td', id: 'probe-kv-val' }, [
+								E('span', { 'class': 'au-svc-pill', 'data-au-svc': 'on' }, ['Enabled']),
+								E('em', {}, ['FastPath']),
+								E('p', {}, ['Kernel offload active'])
+							])
+						]),
+						E('tr', { 'class': 'tr', 'data-au-svc': 'off' }, [
+							E('td', { 'class': 'td' }, ['Backup']),
+							E('td', { 'class': 'td' }, [E('span', { 'class': 'au-svc-pill', 'data-au-svc': 'off' }, ['Disabled'])])
+						])
+					])
+				])
+			]);
+			probe.appendChild(card);
+			probe.appendChild(disc);
+			probe.appendChild(actWrap);
+			probe.appendChild(kvGridSec);
+			await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+			const kvTopGap = parseFloat(getComputedStyle(kv).marginTop);
+			const kvToNote1 = note1.getBoundingClientRect().top - kv.getBoundingClientRect().bottom;
+			const note1To2 = note2.getBoundingClientRect().top - note1.getBoundingClientRect().bottom;
+			const f1ToF2 = f2.getBoundingClientRect().top - f1.getBoundingClientRect().bottom;
+			const discGap = d2.getBoundingClientRect().top - d1.getBoundingClientRect().bottom;
+			const chipGap = chipAct.querySelector('.au-inline-act-main').getBoundingClientRect().left - chipEl.getBoundingClientRect().right;
+			const punctLeft = parseFloat(getComputedStyle(punctAct.querySelector('.au-inline-act-main')).marginLeft);
+			const valTd = document.getElementById('probe-kv-val');
+			const pill = valTd.querySelector('.au-svc-pill');
+			const emEl = valTd.querySelector('em');
+			const pEl = valTd.querySelector('p');
+			const kvCellGap = emEl.getBoundingClientRect().left - pill.getBoundingClientRect().right;
+			const kvCellWrap = getComputedStyle(valTd).flexWrap === 'wrap' && pEl.getBoundingClientRect().top >= pill.getBoundingClientRect().bottom - 1;
+			probe.remove();
+			return { kvTopGap, kvToNote1, note1To2, f1ToF2, discGap, chipGap, punctLeft, kvCellGap, kvCellWrap };
+		})()`);
+		assert(
+			spacingRes &&
+			spacingRes.kvTopGap === 0 &&
+			spacingRes.kvToNote1 > 6 &&
+			spacingRes.note1To2 > 6 &&
+			spacingRes.f1ToF2 > 8 && spacingRes.f1ToF2 < 24 &&
+			spacingRes.discGap > 6 &&
+			spacingRes.chipGap > 3 &&
+			spacingRes.punctLeft === 0 &&
+			spacingRes.kvCellGap > 3 &&
+			spacingRes.kvCellWrap,
+			`Headless browser preserves global spacing across card-body, disc-body, inline-act chip prefix, and svc-kv-grid (${JSON.stringify(spacingRes)})`
+		);
+
+		// Real browser N-20261204-03 390px mobile UIKit Hero KPI single-column, non-clipped CJK titles, & left-aligned actions
+		await cdp.call('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+		await new Promise(r => setTimeout(r, 280));
+		const mobileHeroRes = await cdp.evalJs(`(async () => {
+			const shell = document.getElementById('uikit-page-shell');
+			const UIKit = window.__sandboxUIKit;
+			const wrap = document.createElement('div');
+			wrap.id = 'au-n03-probe';
+			const hero = UIKit.renderStatusHero({
+				status: 'ok',
+				statusLabel: '运行中',
+				title: '双线负载调度状态概览',
+				subtitle: '390px 手机视口单列指标卡片与左对齐操作栏校验',
+				actions: [
+					{ label: '刷新状态', onClick: function () {} },
+					{ label: '应用策略', primary: true, onClick: function () {} }
+				],
+				kpis: [
+					{ label: '本周期累计分配', meta: '目标 10 : 1', value: '82.4 GiB' },
+					{ label: '今日实时流量配额', meta: '日上限 100 GiB', value: '14.2 GiB' },
+					{ label: '待同步规则条目数', meta: '自动 5m', value: 12 },
+					{ label: '实际活跃出口网关', meta: '双线均衡', value: '2 / 2' }
+				]
+			});
+			wrap.appendChild(hero);
+			shell.appendChild(wrap);
+			await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+			const boxes = Array.from(hero.querySelectorAll('.au-kpi-box'));
+			const rects = boxes.map(b => b.getBoundingClientRect());
+			const singleCol = rects.length === 4 && rects.every((rc, i) => rc.width > 260 && (i === 0 || rc.top >= rects[i - 1].bottom - 1));
+			const labels = Array.from(hero.querySelectorAll('.au-kpi-label'));
+			const labelsUnclipped = labels.length === 4 && labels.every(el => el.scrollWidth <= el.clientWidth + 1 && getComputedStyle(el).whiteSpace === 'normal');
+			const bar = hero.querySelector('.au-hero-actions');
+			const barBtns = bar ? Array.from(bar.querySelectorAll('button')) : [];
+			const firstBtn = barBtns[0], lastBtn = barBtns[barBtns.length - 1];
+			const jc = bar ? getComputedStyle(bar).justifyContent : '';
+			const barLeftAligned = !!(bar && firstBtn && lastBtn && /^(?:flex-|flow-)?start$/i.test(jc) && Math.abs(firstBtn.getBoundingClientRect().left - bar.getBoundingClientRect().left) <= 2 && (bar.getBoundingClientRect().right - lastBtn.getBoundingClientRect().right) > 20);
+			wrap.remove();
+			return { singleCol, labelsUnclipped, barLeftAligned, jc, minBoxW: Math.min(...rects.map(r => r.width)) };
+		})()`);
+		assert(
+			mobileHeroRes && mobileHeroRes.singleCol && mobileHeroRes.labelsUnclipped && mobileHeroRes.barLeftAligned,
+			`Headless browser 390px mobile renders UIKit KPIs in single column without CJK truncation and left-aligns hero actions (${JSON.stringify(mobileHeroRes)})`
+		);
+		await cdp.call('Emulation.clearDeviceMetricsOverride');
 
 		// Real browser 0ms topbar dual prehydration zero-shift/zero-flicker, modal action-bar spacing, & self-healing CDP E2E
 		await cdp.call('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });

@@ -367,6 +367,107 @@ function hookNlbwChart() {
 		nlbwThemeObs.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 	}
 }
+function splitCellLines(cell) {
+	var lines = [''];
+	function walk(node) {
+		for (var i = 0; i < node.childNodes.length; i++) {
+			var ch = node.childNodes[i];
+			if (ch.nodeType === 3) lines[lines.length - 1] += ch.nodeValue;
+			else if (ch.nodeType === 1) {
+				if (ch.tagName === 'BR') lines.push('');
+				else walk(ch);
+			}
+		}
+	}
+	walk(cell);
+	return lines.map(function (s) { return s.replace(/\s+/g, ' ').trim(); });
+}
+function enhanceDdnsTables(scope, pApi, rowSel, isZhS) {
+	var tbls = scope.querySelectorAll('#cbi-ddns-service .table, .cbi-tblsection .table');
+	var hHostTxt = isZhS ? '域名 / 解析 IP' : 'Domain / Registered IP';
+	var hUpdTxt = isZhS ? '更新调度' : 'Update Schedule';
+	var hActTxt = isZhS ? '操作' : 'Actions';
+	var schedKeys = isZhS ? ['上次', '验证', '下次'] : ['Last', 'Check', 'Next'];
+	for (var t = 0; t < tbls.length; t++) {
+		var tbl = tbls[t];
+		if (tbl.closest && tbl.closest('#modal_overlay')) continue;
+		var hdr = tbl.querySelector(':scope > .tr.cbi-section-table-titles, :scope > .tr.table-titles, :scope > thead > .tr, :scope > tbody > .tr.cbi-section-table-titles, :scope > tbody > .tr.table-titles');
+		var ths = hdr ? hdr.querySelectorAll(':scope > .th, :scope > th') : [];
+		if (!tbl.querySelector('[data-name="_cfg_detail_ip"], [data-name="_cfg_update"]') && ths.length < 6) continue;
+		if (!tbl.classList.contains('au-ddns-table')) tbl.classList.add('au-ddns-table');
+		if (hdr) {
+			var thHost = hdr.querySelector(':scope > .th[data-name="_cfg_detail_ip"]') || (ths.length >= 6 ? ths[2] : null);
+			var thUpd = hdr.querySelector(':scope > .th[data-name="_cfg_update"]') || (ths.length >= 6 ? ths[4] : null);
+			var thAct = hdr.querySelector(':scope > .th.cbi-section-actions') || (ths.length >= 6 ? ths[ths.length - 1] : null);
+			if (thHost && (thHost.querySelector('br') || tx(thHost) !== hHostTxt)) thHost.textContent = hHostTxt;
+			if (thUpd && (thUpd.querySelector('br') || tx(thUpd) !== hUpdTxt)) thUpd.textContent = hUpdTxt;
+			if (thAct && tx(thAct) !== hActTxt) thAct.textContent = hActTxt;
+		}
+		var rows = tbl.querySelectorAll(rowSel);
+		for (var r = 0; r < rows.length; r++) {
+			var row = rows[r];
+			if (row.classList && row.classList.contains('cbi-section-table-descr')) continue;
+			var tds = row.querySelectorAll(':scope > .td, :scope > td');
+			if (ths.length) {
+				for (var ci = 0; ci < tds.length && ci < ths.length; ci++) {
+					if (tds[ci].classList.contains('cbi-section-actions')) continue;
+					var ct = tx(ths[ci]);
+					if (ct) sa(tds[ci], 'data-title', ct);
+				}
+			}
+			var stCell = row.querySelector(':scope > [data-name="_cfg_status"]') || tds[0];
+			if (stCell && !stCell.querySelector(':scope > .au-ddns-st') && !stCell.querySelector('a, [id], input, select, button')) {
+				var dt = tx(stCell);
+				var pidM = dt.match(/^([\s\S]+?)\s*:\s*(\d+)\s*$/) || dt.match(/^(pid)\s*:?\s*(\d+)\s*$/i);
+				var stLbl = pidM ? pidM[1].trim() : dt;
+				if (/^pid$/i.test(stLbl)) stLbl = isZhS ? '运行中' : 'Running';
+				var dSt = pApi.classifyServiceState ? pApi.classifyServiceState(stLbl, pApi.colorHintOf ? pApi.colorHintOf(stCell) : '') : null;
+				if (!dSt && (pidM || /\bpid\b/i.test(dt))) dSt = 'on';
+				if (dSt && pApi.makeSvcPill) {
+					var stWrap = mkEl('div', 'au-ddns-st');
+					stWrap.appendChild(pApi.makeSvcPill(stLbl, dSt === 'on'));
+					if (pidM) stWrap.appendChild(mkEl('span', 'au-ddns-pid', 'PID ' + pidM[2]));
+					stCell.textContent = '';
+					stCell.appendChild(stWrap);
+				}
+			}
+			var ipCell = row.querySelector(':scope > [data-name="_cfg_detail_ip"]') || (tds.length >= 6 ? tds[2] : null);
+			if (ipCell && !ipCell.querySelector(':scope > .au-ddns-host-wrap') && !ipCell.querySelector('input, select, button')) {
+				var ipLines = splitCellLines(ipCell);
+				if (ipLines.length && (ipLines[0] || ipLines[1])) {
+					var hostStr = ipLines[0] || '-';
+					var ipStr = ipLines.length > 1 ? ipLines.slice(1).filter(Boolean).join(' · ') : '';
+					var hw = mkEl('div', 'au-ddns-host-wrap');
+					var hCls = 'au-ddns-host' + (/配置错误|configuration\s*error|\berror\b/i.test(hostStr) ? ' is-err' : (/^(?:-|无|无数据|未设置|no\s*data|not\s*set)$/i.test(hostStr) ? ' is-empty' : ''));
+					hw.appendChild(mkEl('div', hCls, hostStr));
+					if (ipStr) {
+						var ipCls = 'au-ddns-ip' + (/配置错误|错误|失败|\berror\b|invalid|failed/i.test(ipStr) ? ' is-err' : (/^(?:-|无|无数据|未知|未注册|no\s*data|none|unknown|n\/a)$/i.test(ipStr) ? ' is-empty' : ''));
+						hw.appendChild(mkEl('span', ipCls, ipStr));
+					}
+					ipCell.textContent = '';
+					ipCell.appendChild(hw);
+				}
+			}
+			var updCell = row.querySelector(':scope > [data-name="_cfg_update"]') || (tds.length >= 6 ? tds[4] : null);
+			if (updCell && !updCell.querySelector(':scope > .au-ddns-sched') && !updCell.querySelector('input, select, button')) {
+				var sLines = splitCellLines(updCell);
+				if (sLines.length >= 2 || (sLines.length === 1 && sLines[0])) {
+					var sched = mkEl('div', 'au-ddns-sched');
+					for (var si = 0; si < sLines.length && si < 3; si++) {
+						var sv = sLines[si].replace(/^\|\s*|\s*\|$/g, '').trim() || '-';
+						var sRow = mkEl('div', 'au-ddns-sched-row');
+						sRow.appendChild(mkEl('span', 'au-ddns-sched-k', schedKeys[si] || ''));
+						var isMuted = /^(?:-|从未|无|无数据|禁用|已禁用|未知|已停止|未运行|未验证|never|unknown|disabled|stopped|none|n\/a|not\s+running)$/i.test(sv);
+						sRow.appendChild(mkEl('span', isMuted ? 'au-ddns-sched-v is-muted' : 'au-ddns-sched-v', sv));
+						sched.appendChild(sRow);
+					}
+					updCell.textContent = '';
+					updCell.appendChild(sched);
+				}
+			}
+		}
+	}
+}
 function runServicesPages(root) {
 	var page = document.body ? (document.body.getAttribute('data-page') || '') : '';
 	var scope = (root || document).querySelector('#view .sb-scene.active') || (root || document);
@@ -522,17 +623,7 @@ function runServicesPages(root) {
 				for (var ai = 0; ai < actRows.length; ai++) actBar.appendChild(actRows[ai]);
 			}
 		}
-		var dCells = scope.querySelectorAll('.table ' + rowSel + ' > .td:first-child');
-		for (var dc = 0; dc < dCells.length; dc++) {
-			var cell = dCells[dc];
-			if (cell.querySelector('.au-svc-pill, a, [id], input, select, button')) continue;
-			var dt = tx(cell);
-			var dSt = pApi.classifyServiceState ? pApi.classifyServiceState(dt, '') : null;
-			if (!dSt && /\bpid\b/i.test(dt)) dSt = 'on';
-			if (!dSt || !pApi.makeSvcPill) continue;
-			cell.textContent = '';
-			cell.appendChild(pApi.makeSvcPill(dt, dSt === 'on'));
-		}
+		enhanceDdnsTables(scope, pApi, rowSel, isZhS);
 	}
 	if (page.indexOf('admin-services-upnp') === 0) {
 		if (pApi.elevateAll) pApi.elevateAll(scope);
