@@ -814,17 +814,28 @@
 		grid-row: 1;
 		justify-self: start;
 		min-width: 0;
+		font-size: 0.714rem;
+		line-height: 1.35;
+		white-space: normal;
+		overflow-wrap: anywhere;
 	}
 	.au-log-ln {
 		grid-column: 3;
 		grid-row: 1;
 		min-width: 0;
 		justify-self: end;
+		font-size: 0.714rem;
+		line-height: 1.35;
+		font-variant-numeric: tabular-nums;
 	}
 	.au-log-lvl {
 		grid-column: 1;
 		grid-row: 2;
 		justify-self: start;
+		min-width: 0;
+		padding: 1px 0.429rem;
+		font-size: 0.714rem;
+		line-height: 1.45;
 	}
 	.au-log-src {
 		grid-column: 2 / 4;

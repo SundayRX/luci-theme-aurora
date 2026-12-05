@@ -3558,10 +3558,17 @@ async function runBrowserE2E() {
 					E('span', { 'class': 'au-log-lvl', 'data-lvl': 'warn' }, ['WARN']),
 					E('span', { 'class': 'au-log-src' }, ['kernel']),
 					E('span', { 'class': 'au-log-msg' }, ['link speed renegotiated without timestamp'])
+				]),
+				E('div', { 'class': 'au-log-row', 'data-lvl': 'info' }, [
+					E('span', { 'class': 'au-log-ln' }, ['976']),
+					E('span', { 'class': 'au-log-ts' }, ['[2026年12月5日 GMT+8 14:02:20] [12448.369738]']),
+					E('span', { 'class': 'au-log-lvl', 'data-lvl': 'info' }, ['INFO']),
+					E('span', { 'class': 'au-log-src' }, ['kern.info kernel']),
+					E('span', { 'class': 'au-log-msg' }, ['long uptime kernel timestamp must wrap cleanly without colliding with 3-digit line number'])
 				])
 			]);
-			host.appendChild(logHead);
-			host.appendChild(logViewer);
+			const logBox = E('div', { id: 'content_syslog' }, [logHead, logViewer]);
+			host.appendChild(logBox);
 			await raf2();
 			const chips = Array.from(logHead.querySelectorAll('.au-log-chip')).map(el => el.getBoundingClientRect());
 			const filterBarRect = logHead.querySelector('.au-log-filters-bar').getBoundingClientRect();
@@ -3571,7 +3578,7 @@ async function runBrowserE2E() {
 			const segRect = logHead.querySelector('.au-log-mode-seg').getBoundingClientRect();
 			const copyRect = logHead.querySelector('.au-log-copy').getBoundingClientRect();
 			const logBtnsEqualH = Math.abs(segRect.height - copyRect.height) <= 1.5 && segRect.height >= 31;
-			const row1 = logViewer.children[0], row2 = logViewer.children[1];
+			const row1 = logViewer.children[0], row2 = logViewer.children[1], row3 = logViewer.children[2];
 			const r1r = row1.getBoundingClientRect();
 			const r1ts = row1.querySelector('.au-log-ts').getBoundingClientRect();
 			const r1ln = row1.querySelector('.au-log-ln').getBoundingClientRect();
@@ -3588,6 +3595,10 @@ async function runBrowserE2E() {
 			const r2ln = row2.querySelector('.au-log-ln').getBoundingClientRect();
 			const r2msg = row2.querySelector('.au-log-msg').getBoundingClientRect();
 			const logNoTsOk = Math.abs(r2lvl.left - r2msg.left) <= 1.5 && r2msg.top >= r2lvl.bottom - 1 && r2ln.left >= r2src.right - 1;
+			const r3tsEl = row3.querySelector('.au-log-ts');
+			const r3lnEl = row3.querySelector('.au-log-ln');
+			const logLongTsNoOverlap = getComputedStyle(r3tsEl).whiteSpace === 'normal' &&
+				(r3lnEl.getBoundingClientRect().left - r3tsEl.getBoundingClientRect().right >= 4);
 
 			// 4. Processes 2-column symmetric card + flush actions + search bar 16px full-width
 			document.body.setAttribute('data-page', 'admin-status-processes');
@@ -3789,7 +3800,7 @@ async function runBrowserE2E() {
 			else document.body.removeAttribute('data-page');
 
 			return {
-				tabs2Symmetric, tabs3LastFull, logChipsEqual, logBtnsEqualH, logRowGridOk, logNoTsOk,
+				tabs2Symmetric, tabs3LastFull, logChipsEqual, logBtnsEqualH, logRowGridOk, logNoTsOk, logLongTsNoOverlap,
 				tblSearchOk, procCardOk, cbiTblOk, comboClean, flatPrimaryOk, sselectRelOk,
 				modalCloseInBounds, nestedTabsInBounds, modalPriFlat
 			};
