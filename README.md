@@ -9,7 +9,7 @@
 <p><code>luci-theme-aurora</code> · OpenWrt LuCI 现代主题与共享组件库</p>
 
 <p>
-  <img src="https://img.shields.io/badge/Version-v1.7.0-4f6ef7?style=flat-square" alt="Version v1.7.0" />
+  <img src="https://img.shields.io/badge/Version-v1.7.1-4f6ef7?style=flat-square" alt="Version v1.7.1" />
   <img src="https://img.shields.io/badge/OpenWrt-23.05%20%7C%2024.10%20%7C%2025.12%2B-0284c7?style=flat-square" alt="OpenWrt 23.05 | 24.10 | 25.12+" />
   <img src="https://img.shields.io/badge/UI--Kit-v3-7c3aed?style=flat-square" alt="UI-Kit v3" />
   <img src="https://img.shields.io/badge/Depends-%2Bluci--base-334155?style=flat-square" alt="Depends +luci-base" />
