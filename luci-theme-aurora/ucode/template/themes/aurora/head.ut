@@ -152,7 +152,7 @@
 	data-aurora-login-bg="{{ login_backdrop }}">
 <head>
 	<meta charset="utf-8">
-	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 	<title>{{ hostname }}{{ (page_title || node?.title) ? ` - ${striptags(page_title || node.title)}` : '' }} - LuCI</title>
 	<meta name="robots" content="noindex, nofollow">
 	<meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">

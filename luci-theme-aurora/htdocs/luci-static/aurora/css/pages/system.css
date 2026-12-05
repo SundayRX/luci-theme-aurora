@@ -108,7 +108,7 @@
 	justify-content: center;
 	line-height: 1;
 	flex-shrink: 0;
-	transform: translateY(-.0.357rem);
+	transform: translateY(-0.357rem);
 }
 .au-pin-ico > svg {
 	display: block;
@@ -942,7 +942,13 @@
 	}
 	:is([data-page="admin-system-package-manager"], [data-page="admin-system-opkg"]) #packages .td:nth-child(4) {
 		white-space: normal;
-		min-width: 12.857rem;
+		min-width: 0;
+	}
+	[data-page="admin-system-ntpc"] #cbi-ntpclient-ntpserver .table :is(.th, .td):is(:nth-child(2), :nth-child(3)) {
+		width: 100%;
+	}
+	.au-mnt-usage {
+		flex-wrap: wrap;
 	}
 	[data-page="admin-system-startup"] .table,
 [data-page="admin-system-startup"] .table > tbody {

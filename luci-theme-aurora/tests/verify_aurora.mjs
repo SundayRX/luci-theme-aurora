@@ -476,6 +476,42 @@ for (const cf of cssFiles) {
 		cascadeText.includes('env(safe-area-inset-bottom, 0px)'),
 		'cascade.css fixes .au-svc-kv-grid value cell spacing/wrap and adds mobile env(safe-area-inset-bottom) clearance'
 	);
+	const loginCssMob = readCss('htdocs/luci-static/aurora/css/login.css');
+	const uiKitCssMob = readCss('htdocs/luci-static/resources/aurora/ui-kit.css');
+	assert(headUt.includes('viewport-fit=cover'), 'head.ut enables viewport-fit=cover for iOS safe-area insets');
+	assert(
+		loginCssMob.includes('min-height: 100dvh;') &&
+		loginCssMob.includes('env(safe-area-inset-top, 0px)') &&
+		loginCssMob.includes('font-size: 16px;'),
+		'login.css includes 100dvh, 4-way safe-area insets, and 16px mobile anti-zoom'
+	);
+	assert(
+		!cascadeText.includes('inset 0 1px 0 rgba(255,255,255,.18)') &&
+		cascadeText.includes('.table:where(:not(.nft-rules):not(.au-data-table):has(.td[data-title]))') &&
+		cascadeText.includes('ul.cbi-tabmenu:not(#modal_overlay *):not(:has(> li:nth-child(5)))') &&
+		cascadeText.includes('.td[data-title]:has(.zone-forwards)') &&
+		cascadeText.includes('min-height: 100dvh;'),
+		'cascade.css unifies flat primary buttons, lowers stacked table specificity via :where, scopes page tabs outside modals, and hardens 100dvh mobile layout'
+	);
+	for (const cf of cssFiles) {
+		const rel = path.relative(ROOT, cf);
+		const txt = fs.readFileSync(cf, 'utf8');
+		assert(!/\.[0-9]+\.[0-9]+rem\b/.test(txt), `${rel}: zero malformed decimal rem syntax typos`);
+	}
+	assert(
+		pageCssMap.status.includes('.au-log-filters-bar') &&
+		pageCssMap.status.includes('.au-log-row:not(:has(.au-log-ts))') &&
+		pageCssMap.network.includes('grid-template-columns: minmax(0, 1fr);') &&
+		pageCssMap.network.includes('.au-diag-head') &&
+		pageCssMap.system.includes('[data-page="admin-system-ntpc"] #cbi-ntpclient-ntpserver') &&
+		pageCssMap.system.includes('.au-mnt-usage') &&
+		pageCssMap.graphs.includes('stroke-width: 0.7px !important;') &&
+		pageCssMap.graphs.includes('stroke-width: 0.85px !important;') &&
+		pageCssMap.services.includes('minmax(min(100%, 21.429rem), 1fr)') &&
+		uiKitCssMob.includes('.au-sselect[data-au-flip="up"] > .au-sselect-menu') &&
+		uiKitCssMob.includes('bottom: calc(1rem + env(safe-area-inset-bottom, 0px));'),
+		'Page CSS and ui-kit.css implement N-20261205-01 mobile grid, safe-area, typo, and specificity fixes'
+	);
 	assert(['.au-stat-card', '.au-stat-plot', '.au-stat-tip', '.au-stat-legend', '.au-stat-zeroline', '.au-stat-skel', 'is-refreshing', '.au-stat-card.is-empty', '.au-stat-empty-badge', '.au-stat-empty-overlay', 'data-au-stat-ready="1"', 'data-au-stat-cols="2"'].every(s => pageCssMap.graphs.includes(s)), 'pages/graphs.css implements vector chart card shell, zero-axis line, loading/refresh/empty states, hover tooltip, legend pills, and 1/2-col switch');
 	assert(['fmtTrimmed', 'posAcc', 'negAcc', 'au-stat-zeroline', 'statRefreshEpoch', 'statInflight', 'targetEl.isConnected', 't.hidden = false', 'measureChartWidth', '__auRenderedW', 'cardRo', 'renderLoadingCard', 'renderEmptyCard', 'isEmptyRrdPayload', 'STAT_WARMUP_DELAYS', 'aurora:rrd-refresh', 'is-refreshing', 'data-au-stat-ready'].every(s => graphsJs.includes(s)), 'aurora-graphs.js implements safe decimal trimming, signed stacking, generation-guarded URL refresh, empty-state vector shell, warmup retry, Way-B PNG recovery, responsive width invalidation, and zero-flash loading states');
 	const uciInit = fs.readFileSync(path.join(ROOT, 'root/etc/uci-defaults/30_luci-theme-aurora'), 'utf8');
@@ -3458,6 +3494,309 @@ async function runBrowserE2E() {
 		assert(
 			mobileHeroRes && mobileHeroRes.singleCol && mobileHeroRes.labelsUnclipped && mobileHeroRes.barLeftAligned,
 			`Headless browser 390px mobile renders UIKit KPIs in single column without CJK truncation and left-aligns hero actions (${JSON.stringify(mobileHeroRes)})`
+		);
+
+		// Real browser N-20261205-01 390px mobile overhaul & flat primary button regressions
+		const mobileOverhaulRes = await cdp.evalJs(`(async () => {
+			const prevPage = document.body.getAttribute('data-page') || '';
+			const host = document.createElement('div');
+			host.id = 'au-n1205-probe';
+			const container = document.querySelector('.au-container') || document.body;
+			container.appendChild(host);
+			const raf2 = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+			// 1. Symmetric 2-tab tray & 3-tab full-width last item
+			const tabs2 = E('ul', { 'class': 'cbi-tabmenu' }, [
+				E('li', { 'class': 'cbi-tab' }, [E('a', { href: '#' }, ['系统日志'])]),
+				E('li', {}, [E('a', { href: '#' }, ['内核日志'])])
+			]);
+			const tabs3 = E('ul', { 'class': 'cbi-tabmenu' }, [
+				E('li', { 'class': 'cbi-tab' }, [E('a', { href: '#' }, ['接口'])]),
+				E('li', {}, [E('a', { href: '#' }, ['设备'])]),
+				E('li', {}, [E('a', { href: '#' }, ['全局网络选项'])])
+			]);
+			host.appendChild(tabs2);
+			host.appendChild(tabs3);
+			await raf2();
+			const t2r = tabs2.getBoundingClientRect();
+			const t2a1 = tabs2.children[0].querySelector('a').getBoundingClientRect();
+			const t2a2 = tabs2.children[1].querySelector('a').getBoundingClientRect();
+			const t2Top = t2a1.top - t2r.top, t2Bot = t2r.bottom - t2a1.bottom;
+			const t2Left = t2a1.left - t2r.left, t2Right = t2r.right - t2a2.right;
+			const tabs2Symmetric = Math.abs(t2Top - t2Bot) <= 1.5 && Math.abs(t2Left - t2Right) <= 1.5 && t2Top >= 3.5 && t2Top <= 6.5;
+			const t3r = tabs3.getBoundingClientRect();
+			const t3l1 = tabs3.children[0].getBoundingClientRect();
+			const t3l3 = tabs3.children[2].getBoundingClientRect();
+			const tabs3LastFull = t3l3.width >= t3r.width - 14 && t3l3.top >= t3l1.bottom - 1;
+
+			// 2 & 3. System log toolbar & 3-row deterministic CSS Grid + no-timestamp fallback
+			document.body.setAttribute('data-page', 'admin-status-logs-syslog');
+			const logHead = E('div', { 'class': 'au-log-head' }, [
+				E('div', { 'class': 'au-log-filters-bar' }, [
+					E('button', { type: 'button', 'class': 'au-log-chip is-active' }, ['全部 128']),
+					E('button', { type: 'button', 'class': 'au-log-chip', 'data-lvl': 'err' }, ['错误 3']),
+					E('button', { type: 'button', 'class': 'au-log-chip', 'data-lvl': 'warn' }, ['警告 9'])
+				]),
+				E('div', { 'class': 'au-log-head-actions' }, [
+					E('div', { 'class': 'au-log-mode-seg' }, [
+						E('button', { type: 'button', 'class': 'au-log-mode-btn is-active' }, ['彩色视图']),
+						E('button', { type: 'button', 'class': 'au-log-mode-btn' }, ['原始文本'])
+					]),
+					E('button', { type: 'button', 'class': 'cbi-button au-log-copy' }, ['复制'])
+				])
+			]);
+			const logViewer = E('div', { 'class': 'au-log-viewer' }, [
+				E('div', { 'class': 'au-log-row', 'data-lvl': 'info' }, [
+					E('span', { 'class': 'au-log-ln' }, ['42']),
+					E('span', { 'class': 'au-log-ts' }, ['2026-12-05 14:22:08']),
+					E('span', { 'class': 'au-log-lvl', 'data-lvl': 'info' }, ['INFO']),
+					E('span', { 'class': 'au-log-src' }, ['daemon.info dnsmasq[1024]']),
+					E('span', { 'class': 'au-log-msg' }, ['DHCPACK(br-lan) 192.168.31.147 aa:bb:cc:dd:ee:ff phone'])
+				]),
+				E('div', { 'class': 'au-log-row', 'data-lvl': 'warn' }, [
+					E('span', { 'class': 'au-log-ln' }, ['43']),
+					E('span', { 'class': 'au-log-lvl', 'data-lvl': 'warn' }, ['WARN']),
+					E('span', { 'class': 'au-log-src' }, ['kernel']),
+					E('span', { 'class': 'au-log-msg' }, ['link speed renegotiated without timestamp'])
+				])
+			]);
+			host.appendChild(logHead);
+			host.appendChild(logViewer);
+			await raf2();
+			const chips = Array.from(logHead.querySelectorAll('.au-log-chip')).map(el => el.getBoundingClientRect());
+			const filterBarRect = logHead.querySelector('.au-log-filters-bar').getBoundingClientRect();
+			const logChipsEqual = chips.length === 3 &&
+				(Math.max(...chips.map(c => c.width)) - Math.min(...chips.map(c => c.width)) <= 2) &&
+				Math.abs(chips[2].right - filterBarRect.right) <= 2;
+			const segRect = logHead.querySelector('.au-log-mode-seg').getBoundingClientRect();
+			const copyRect = logHead.querySelector('.au-log-copy').getBoundingClientRect();
+			const logBtnsEqualH = Math.abs(segRect.height - copyRect.height) <= 1.5 && segRect.height >= 31;
+			const row1 = logViewer.children[0], row2 = logViewer.children[1];
+			const r1r = row1.getBoundingClientRect();
+			const r1ts = row1.querySelector('.au-log-ts').getBoundingClientRect();
+			const r1ln = row1.querySelector('.au-log-ln').getBoundingClientRect();
+			const r1lvl = row1.querySelector('.au-log-lvl').getBoundingClientRect();
+			const r1msg = row1.querySelector('.au-log-msg').getBoundingClientRect();
+			const logRowGridOk = getComputedStyle(row1).display === 'grid' &&
+				Math.abs(r1ts.left - r1lvl.left) <= 1.5 &&
+				Math.abs(r1lvl.left - r1msg.left) <= 1.5 &&
+				r1msg.top >= r1lvl.bottom - 1 &&
+				r1msg.width >= r1r.width - 30 &&
+				r1ln.left >= r1ts.right - 1;
+			const r2lvl = row2.querySelector('.au-log-lvl').getBoundingClientRect();
+			const r2src = row2.querySelector('.au-log-src').getBoundingClientRect();
+			const r2ln = row2.querySelector('.au-log-ln').getBoundingClientRect();
+			const r2msg = row2.querySelector('.au-log-msg').getBoundingClientRect();
+			const logNoTsOk = Math.abs(r2lvl.left - r2msg.left) <= 1.5 && r2msg.top >= r2lvl.bottom - 1 && r2ln.left >= r2src.right - 1;
+
+			// 4. Processes 2-column symmetric card + flush actions + search bar 16px full-width
+			document.body.setAttribute('data-page', 'admin-status-processes');
+			const procSearch = E('div', { 'class': 'au-tbl-search' }, [
+				E('input', { type: 'search', 'class': 'au-tbl-search-inp', placeholder: '按 PID、用户或命令筛选进程…' }),
+				E('span', { 'class': 'au-tbl-search-cnt' }, ['48']),
+				E('button', { type: 'button', 'class': 'cbi-button' }, ['刷新'])
+			]);
+			const procTbl = E('div', { 'class': 'table' }, [
+				E('div', { 'class': 'tr table-titles' }, [
+					E('div', { 'class': 'th' }, ['PID']),
+					E('div', { 'class': 'th' }, ['用户名']),
+					E('div', { 'class': 'th' }, ['命令']),
+					E('div', { 'class': 'th' }, ['CPU 使用率 (%)']),
+					E('div', { 'class': 'th' }, ['内存使用率 (%)']),
+					E('div', { 'class': 'th cbi-section-actions' }, ['操作'])
+				]),
+				E('div', { 'class': 'tr' }, [
+					E('div', { 'class': 'td', 'data-title': 'PID' }, ['1']),
+					E('div', { 'class': 'td', 'data-title': '用户名' }, ['root']),
+					E('div', { 'class': 'td', 'data-title': '命令' }, ['/sbin/procd']),
+					E('div', { 'class': 'td', 'data-title': 'CPU 使用率 (%)' }, ['0%']),
+					E('div', { 'class': 'td', 'data-title': '内存使用率 (%)' }, ['1%']),
+					E('div', { 'class': 'td cbi-section-actions' }, [
+						E('div', {}, [
+							E('button', { type: 'button', 'class': 'cbi-button', 'data-au-sig': 'hup' }, ['挂起']),
+							E('button', { type: 'button', 'class': 'cbi-button', 'data-au-sig': 'term' }, ['关闭']),
+							E('button', { type: 'button', 'class': 'cbi-button', 'data-au-sig': 'kill' }, ['强制关闭'])
+						])
+					])
+				])
+			]);
+			host.appendChild(procSearch);
+			host.appendChild(procTbl);
+			await raf2();
+			const sInp = procSearch.querySelector('.au-tbl-search-inp');
+			const sBarRect = procSearch.getBoundingClientRect();
+			const sInpRect = sInp.getBoundingClientRect();
+			const sBtnRect = procSearch.querySelector('button').getBoundingClientRect();
+			const tblSearchOk = parseFloat(getComputedStyle(sInp).fontSize) >= 16 &&
+				sInpRect.width >= sBarRect.width - 2 &&
+				Math.abs(sBtnRect.right - sBarRect.right) <= 2;
+			const pRow = procTbl.children[1];
+			const pRowRect = pRow.getBoundingClientRect();
+			const pPid = pRow.children[0].getBoundingClientRect();
+			const pUsr = pRow.children[1].getBoundingClientRect();
+			const pCmd = pRow.children[2];
+			const pCpu = pRow.children[3].getBoundingClientRect();
+			const pMem = pRow.children[4].getBoundingClientRect();
+			const pActsDiv = pRow.children[5].querySelector('div').getBoundingClientRect();
+			const pKillBtn = pRow.querySelector('[data-au-sig="kill"]').getBoundingClientRect();
+			const pTopPad = pPid.top - pRowRect.top;
+			const pBotPad = pRowRect.bottom - pActsDiv.bottom;
+			const procCardOk = getComputedStyle(pRow).display === 'grid' &&
+				Math.abs(pPid.top - pUsr.top) <= 4 && pUsr.left >= pPid.right &&
+				getComputedStyle(pCmd).flexDirection === 'column' && getComputedStyle(pCmd).textAlign === 'left' &&
+				Math.abs(pCpu.top - pMem.top) <= 2 && pMem.left > pCpu.right &&
+				pCpu.height <= 36 && pMem.height <= 36 &&
+				Math.abs(pTopPad - pBotPad) <= 2 && pTopPad >= 10 && pTopPad <= 14 &&
+				Math.abs(pKillBtn.right - pMem.right) <= 1.5;
+
+			// 5. CBI stacked table horizontal cbi-value-field, flush switch/select, zone-forwards, actions padding
+			document.body.setAttribute('data-page', 'admin-network-firewall-zones');
+			const fwTbl = E('div', { 'class': 'table cbi-section-table' }, [
+				E('div', { 'class': 'tr cbi-section-table-titles' }, [
+					E('div', { 'class': 'th' }, ['区域 ⇒ 转发']),
+					E('div', { 'class': 'th' }, ['输入']),
+					E('div', { 'class': 'th' }, ['禁用']),
+					E('div', { 'class': 'th' }, ['操作'])
+				]),
+				E('div', { 'class': 'tr cbi-section-table-row' }, [
+					E('div', { 'class': 'td cbi-value-field', 'data-title': '区域 ⇒ 转发' }, [
+						E('div', { 'class': 'zone-forwards' }, [
+							E('span', { 'class': 'zonebadge' }, ['lan']),
+							E('span', {}, ['⇒']),
+							E('span', { 'class': 'zonebadge' }, ['wan'])
+						])
+					]),
+					E('div', { 'class': 'td cbi-value-field', 'data-title': '输入' }, [
+						E('div', {}, [E('select', {}, [E('option', {}, ['接受']), E('option', {}, ['拒绝'])])])
+					]),
+					E('div', { 'class': 'td cbi-value-field', 'data-title': '禁用' }, [
+						E('div', {}, [E('div', { 'class': 'cbi-checkbox' }, [E('input', { type: 'checkbox' }), E('label', {}, [])])])
+					]),
+					E('div', { 'class': 'td cbi-section-actions' }, [
+						E('div', {}, [E('button', { type: 'button', 'class': 'cbi-button cbi-button-edit' }, ['编辑'])])
+					])
+				])
+			]);
+			host.appendChild(fwTbl);
+			await raf2();
+			const fwRow = fwTbl.children[1];
+			const zTd = fwRow.children[0], selTd = fwRow.children[1], swTd = fwRow.children[2], actTd = fwRow.children[3];
+			const selEl = selTd.querySelector('select'), swEl = swTd.querySelector('.cbi-checkbox');
+			const cbiTblOk = getComputedStyle(zTd).flexDirection === 'column' &&
+				getComputedStyle(zTd).textAlign === 'left' &&
+				getComputedStyle(selTd).flexDirection === 'row' &&
+				getComputedStyle(swTd).flexDirection === 'row' &&
+				Math.abs(selEl.getBoundingClientRect().right - selTd.getBoundingClientRect().right) <= 2 &&
+				Math.abs(swEl.getBoundingClientRect().right - swTd.getBoundingClientRect().right) <= 2 &&
+				getComputedStyle(actTd).paddingBottom === '0px' &&
+				getComputedStyle(actTd).paddingRight === '0px' &&
+				getComputedStyle(actTd.querySelector('div')).display === 'flex';
+
+			// 6 & 7. ComboButton nested <li> guard + full-site flat primary buttons
+			const combo = E('div', { 'class': 'cbi-dropdown btn cbi-button-apply' }, [
+				E('ul', {}, [E('li', { 'class': 'btn cbi-button-apply', display: '0' }, ['保存并应用'])]),
+				E('span', { 'class': 'open' }, ['▾'])
+			]);
+			const priApply = E('button', { type: 'button', 'class': 'cbi-button cbi-button-apply' }, ['保存并应用']);
+			const priBtn = E('button', { type: 'button', 'class': 'btn primary' }, ['确定']);
+			const sselect = E('div', { 'class': 'au-sselect', 'data-au-flip': 'up' }, [
+				E('div', { 'class': 'au-sselect-menu' }, ['Menu'])
+			]);
+			host.appendChild(combo);
+			host.appendChild(priApply);
+			host.appendChild(priBtn);
+			host.appendChild(sselect);
+			await raf2();
+			const liCs = getComputedStyle(combo.querySelector('ul > li'));
+			const comboClean = liCs.borderTopWidth === '0px' && liCs.boxShadow === 'none' && liCs.borderRadius === '0px' && liCs.backgroundColor === 'rgba(0, 0, 0, 0)';
+			const flatPrimaryOk = [priApply, priBtn].every(b => {
+				const cs = getComputedStyle(b);
+				return cs.boxShadow === 'none' && cs.fontWeight === '600';
+			});
+			const sselectRelOk = getComputedStyle(sselect.querySelector('.au-sselect-menu')).position === 'relative';
+
+			// 8. Multi-level nested Wireless Edit Modal (header wrap, close X inside bounds, nested tabmenus inside bounds)
+			let overlay = document.getElementById('modal_overlay');
+			let createdOverlay = false;
+			if (!overlay) {
+				overlay = E('div', { id: 'modal_overlay' }, []);
+				document.body.appendChild(overlay);
+				createdOverlay = true;
+			}
+			const prevOverlayDisp = overlay.style.display;
+			const prevOverlayVis = overlay.style.visibility;
+			const prevBodyModal = document.body.classList.contains('modal-overlay-active');
+			const modal = E('div', { 'class': 'modal cbi-modal', id: 'au-n1205-modal' }, [
+				E('h4', {}, [
+					E('span', { 'class': 'au-mh-prefix' }, ['无线网络']),
+					E('span', { 'class': 'au-mh-sep' }, ['/']),
+					E('span', { 'class': 'au-mh-chip' }, ['Aurora-5G-Studio']),
+					E('span', { 'class': 'au-mh-band' }, ['5 GHz']),
+					E('span', { 'class': 'au-mh-meta' }, ['接入点 (AP)']),
+					E('button', { type: 'button', 'class': 'au-modal-x' }, ['×'])
+				]),
+				E('div', { 'class': 'cbi-map' }, [
+					E('div', { 'class': 'cbi-section' }, [
+						E('div', { 'class': 'cbi-section' }, [
+							E('h3', {}, ['设备配置']),
+							E('div', { 'class': 'cbi-section-node cbi-section-node-tabbed' }, [
+								E('ul', { 'class': 'cbi-tabmenu' }, [
+									E('li', { 'class': 'cbi-tab' }, [E('a', { href: '#' }, ['常规设置'])]),
+									E('li', {}, [E('a', { href: '#' }, ['高级设置'])])
+								])
+							])
+						]),
+						E('div', { 'class': 'cbi-section' }, [
+							E('h3', {}, ['接口配置']),
+							E('div', { 'class': 'cbi-section-node cbi-section-node-tabbed' }, [
+								E('ul', { 'class': 'cbi-tabmenu' }, [
+									E('li', { 'class': 'cbi-tab' }, [E('a', { href: '#' }, ['常规设置'])]),
+									E('li', {}, [E('a', { href: '#' }, ['无线安全'])]),
+									E('li', {}, [E('a', { href: '#' }, ['MAC 过滤'])]),
+									E('li', {}, [E('a', { href: '#' }, ['高级设置'])])
+								])
+							])
+						])
+					])
+				]),
+				E('div', { 'class': 'right' }, [
+					E('button', { type: 'button', 'class': 'cbi-button cbi-button-positive important' }, ['保存'])
+				])
+			]);
+			overlay.appendChild(modal);
+			document.body.classList.add('modal-overlay-active');
+			overlay.style.display = 'flex';
+			overlay.style.visibility = 'visible';
+			await raf2();
+			const mRect = modal.getBoundingClientRect();
+			const xRect = modal.querySelector('.au-modal-x').getBoundingClientRect();
+			const prefRect = modal.querySelector('.au-mh-prefix').getBoundingClientRect();
+			const nestedTabs = Array.from(modal.querySelectorAll('ul.cbi-tabmenu'));
+			const modalCloseInBounds = xRect.right <= mRect.right - 10 && xRect.left >= mRect.left && prefRect.height <= 30;
+			const nestedTabsInBounds = nestedTabs.length === 2 && nestedTabs.every(ul => {
+				const r = ul.getBoundingClientRect();
+				return getComputedStyle(ul).display === 'inline-flex' && r.left >= mRect.left + 12 && r.right <= mRect.right - 12;
+			});
+			const modalPriCs = getComputedStyle(modal.querySelector('.cbi-button-positive.important'));
+			const modalPriFlat = modalPriCs.boxShadow === 'none' && modalPriCs.fontWeight === '600';
+
+			modal.remove();
+			if (createdOverlay) overlay.remove();
+			else { overlay.style.display = prevOverlayDisp; overlay.style.visibility = prevOverlayVis; }
+			if (!prevBodyModal) document.body.classList.remove('modal-overlay-active');
+			host.remove();
+			if (prevPage) document.body.setAttribute('data-page', prevPage);
+			else document.body.removeAttribute('data-page');
+
+			return {
+				tabs2Symmetric, tabs3LastFull, logChipsEqual, logBtnsEqualH, logRowGridOk, logNoTsOk,
+				tblSearchOk, procCardOk, cbiTblOk, comboClean, flatPrimaryOk, sselectRelOk,
+				modalCloseInBounds, nestedTabsInBounds, modalPriFlat
+			};
+		})()`);
+		assert(
+			mobileOverhaulRes && Object.values(mobileOverhaulRes).every(Boolean),
+			`Headless browser 390px mobile N-20261205-01 regressions pass across tabs, logs, processes, CBI tables, ComboButton, flat primary buttons, sselect flip, and nested wireless modal (${JSON.stringify(mobileOverhaulRes)})`
 		);
 		await cdp.call('Emulation.clearDeviceMetricsOverride');
 

@@ -227,11 +227,11 @@
 	stroke-opacity: .36;
 }
 [data-page="admin-status-channel_analysis"] svg > line[style*="stroke-width:.1"] {
-	stroke-width: .0.5rem !important;
+	stroke-width: 0.7px !important;
 	stroke-opacity: .22;
 }
 [data-page="admin-status-channel_analysis"] svg > line[style*="stroke-dasharray:3"] {
-	stroke-width: .6.071rem !important;
+	stroke-width: 0.85px !important;
 	stroke-opacity: .34;
 }
 [data-page="admin-status-channel_analysis"] svg > line[style*="stroke-width:.5"] {
@@ -952,6 +952,14 @@
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: 0.429rem 0.714rem;
+	}
+	[data-page="admin-status-channel_analysis"] [data-tab-title] > .table .tr:not(.table-titles):not(.placeholder) > .td[data-title] {
+		flex-direction: column;
+		align-items: flex-start;
+		text-align: left !important;
+	}
+	[data-page="admin-status-channel_analysis"] [data-tab-title] > .table .tr:not(.table-titles):not(.placeholder) > .td[data-title]:nth-child(2)::before {
+		display: none;
 	}
 	[data-page="admin-status-channel_analysis"] [data-tab-title] > .table .tr:not(.table-titles):not(.placeholder) > .td:nth-child(2) {
 		order: -1;

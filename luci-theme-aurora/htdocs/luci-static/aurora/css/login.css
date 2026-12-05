@@ -2,15 +2,17 @@
 .au-login-body {
 	margin: 0;
 	min-height: 100vh;
+	min-height: 100dvh;
 }
 .au-login-stage {
 	position: relative;
 	min-height: 100vh;
+	min-height: 100dvh;
 	display: flex;
 	flex-direction: column;
 	align-items: center;
 	justify-content: center;
-	padding: 28px 16px;
+	padding: calc(28px + env(safe-area-inset-top, 0px)) calc(16px + env(safe-area-inset-right, 0px)) calc(28px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px));
 	background-color: var(--au-bg);
 	transition: background-color .25s ease;
 }
@@ -39,8 +41,8 @@
 }
 .au-login-toolbar {
 	position: absolute;
-	top: 16px;
-	right: 16px;
+	top: calc(16px + env(safe-area-inset-top, 0px));
+	right: calc(16px + env(safe-area-inset-right, 0px));
 }
 .au-login-card {
 	width: 100%;
@@ -191,6 +193,11 @@
 }
 .au-login-footer a:hover {
 	color: var(--au-accent);
+}
+@media (max-width: 640px) {
+	.au-login-card :is(input[type="text"], input[type="password"], input[type="email"]) {
+		font-size: 16px;
+	}
 }
 @media (max-width: 480px) {
 	.au-login-card {

@@ -299,7 +299,7 @@ html body > #chartjs-tooltip.au-pie-tip.above::before {
 }
 .au-nlbw-bgrid {
 	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(21.429rem, 1fr));
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 21.429rem), 1fr));
 	gap: 1rem;
 }
 .au-nlbw-bcard {
@@ -669,11 +669,16 @@ html body > #chartjs-tooltip.au-pie-tip.above::before {
 }
 @media (max-width: 640px) {
 	[data-page^="admin-services-ddns"] :is(#cbi-ddns-service .table, .table.au-ddns-table) .td[data-title] .au-ddns-host-wrap {
-		align-items: flex-end;
-		text-align: right;
+		align-items: flex-start;
+		text-align: left;
 	}
 	[data-page^="admin-services-ddns"] :is(#cbi-ddns-service .table, .table.au-ddns-table) .td[data-name="_cfg_update"],
 	[data-page^="admin-services-ddns"] :is(#cbi-ddns-service .table, .table.au-ddns-table) .td[data-name="_cfg_detail_ip"] {
+		flex-direction: column;
 		align-items: flex-start;
+		text-align: left !important;
+	}
+	[data-page^="admin-services-ddns"] .au-ddns-acts {
+		justify-content: flex-end;
 	}
 }

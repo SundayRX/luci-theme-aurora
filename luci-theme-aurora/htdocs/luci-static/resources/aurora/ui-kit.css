@@ -2505,10 +2505,20 @@
 	.au-input-row > :first-child {
 		flex-basis: 10rem;
 	}
-	.au-sselect-menu {
+	.au-sselect > .au-sselect-menu,
+	.au-sselect[data-au-flip="up"] > .au-sselect-menu {
 		position: relative;
 		top: auto;
+		bottom: auto;
 		margin-top: 0.429rem;
+	}
+	.au-toast-stack {
+		left: 1rem;
+		right: 1rem;
+		bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+	}
+	.au-toast {
+		max-width: 100%;
 	}
 }
 

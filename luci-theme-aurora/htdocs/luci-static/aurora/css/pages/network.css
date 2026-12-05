@@ -1136,7 +1136,7 @@ body .cbi-section:not(.modal *):not([data-tab]):not([data-tab] *):not(:has(> ul.
 }
 @media (max-width: 640px) {
 	.au-dhcp-hero {
-		grid-template-columns: repeat(3, minmax(0, 1fr));
+		grid-template-columns: minmax(0, 1fr);
 		gap: 0.571rem;
 	}
 	.au-dhcp-kpi {
@@ -1146,7 +1146,7 @@ body .cbi-section:not(.modal *):not([data-tab]):not([data-tab] *):not(:has(> ul.
 	.au-dhcp-kpi-lbl {
 		font-size: 0.786rem;
 		gap: 0.357rem;
-		white-space: nowrap;
+		white-space: normal;
 	}
 	.au-dhcp-kpi-val {
 		font-size: 1.286rem;
@@ -1255,6 +1255,9 @@ body .cbi-section:not(.modal *):not([data-tab]):not([data-tab] *):not(:has(> ul.
 	.au-radio-head-row > .td.cbi-section-actions {
 		width: 100% !important;
 		margin-left: 0;
+	}
+	.au-diag-head {
+		flex-wrap: wrap;
 	}
 	[data-page="admin-network-diagnostics"] .table {
 		padding: 0.714rem;
