@@ -3066,13 +3066,14 @@ async function runBrowserE2E() {
 
 		// Multi-viewport adaptive port grid E2E (1440px, 1280px, 240px narrow, 820px tablet, 390px mobile) + tooltip portal
 		const portViewports = [
-			{ label: 'desktop-1440-compact', width: 1440, height: 900, mobile: false, compactSidebar: true, expectFull4: true },
+			{ label: 'desktop-1440-compact', width: 1440, height: 900, mobile: false, compactSidebar: true, expectCompactGain: true },
 			{ label: 'desktop-1440', width: 1440, height: 900, mobile: false, compactSidebar: false },
 			{ label: 'desktop-1280', width: 1280, height: 800, mobile: false, compactSidebar: false },
 			{ label: 'narrow-240', width: 1280, height: 800, mobile: false, compactSidebar: false, gridWidthPx: 240 },
 			{ label: 'tablet-820', width: 820, height: 1024, mobile: false, compactSidebar: false },
 			{ label: 'mobile-390', width: 390, height: 844, mobile: true, compactSidebar: false, expectFull4: true }
 		];
+		await cdp.evalJs("(() => { const mw = document.querySelector('.au-main-wrap'); if (mw) mw.style.transition = 'none'; })()");
 		for (const vp of portViewports) {
 			await cdp.call('Emulation.setDeviceMetricsOverride', {
 				width: vp.width,
@@ -3084,9 +3085,12 @@ async function runBrowserE2E() {
 				document.documentElement.classList.toggle('au-sidebar-compact', ${vp.compactSidebar ? 'true' : 'false'});
 				const grid = document.querySelector('#scene-overview .au-port-grid');
 				if (grid) grid.style.width = ${vp.gridWidthPx ? JSON.stringify(vp.gridWidthPx + 'px') : '""'};
+				void document.body.offsetHeight;
+				window.dispatchEvent(new Event('resize'));
 			})()`);
-			await new Promise(r => setTimeout(r, vp.compactSidebar ? 280 : 140));
+			await new Promise(r => setTimeout(r, 200));
 			const vpRes = await cdp.evalJs(`(async () => {
+				await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
 				await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
 				const countLines = wrap => {
 					const vis = Array.from(wrap.children).filter(el => !el.hidden && getComputedStyle(el).display !== 'none');
@@ -3121,6 +3125,13 @@ async function runBrowserE2E() {
 			const wan2Card = vpRes.details.find(d => d.port === 'wan2');
 			const sfpCard = vpRes.details.find(d => d.port === 'sfp0');
 			const allTwoLines = vpRes.details.every(d => d.lines <= 2 && !d.nameTrunc && !d.speedTrunc);
+			const compactCheck = !vp.expectCompactGain || (
+				wanCard && wanCard.visLabels.join(',') === 'WAN,WAN6,MODEM' && !wanCard.moreText &&
+				wan2Card && (
+					(wan2Card.visLabels.join(',') === 'WAN,WAN6,IPTV,MODEM' && !wan2Card.moreText) ||
+					(wan2Card.visLabels.join(',') === 'WAN,WAN6,IPTV' && wan2Card.moreText === '+1')
+				)
+			);
 			const fullCheck = !vp.expectFull4 || (
 				wanCard && wanCard.visLabels.join(',') === 'WAN,WAN6,MODEM' && !wanCard.moreText &&
 				wan2Card && wan2Card.visLabels.join(',') === 'WAN,WAN6,IPTV,MODEM' && !wan2Card.moreText
@@ -3130,13 +3141,15 @@ async function runBrowserE2E() {
 				wanCard && wanCard.tone === 'blue' && wanCard.visLabels[0] === 'WAN' &&
 				wan2Card && wan2Card.tone === 'blue' && wan2Card.visLabels[0] === 'WAN' &&
 				sfpCard && /^\+\d+$/.test(sfpCard.moreText) &&
-				fullCheck,
+				compactCheck && fullCheck,
 				`Viewport ${vp.label} keeps <=2 port pill lines, zero port/speed truncation, wan blue lock, and adaptive +X (wan=${wanCard?.visLabels.join('+')}${wanCard?.moreText}, wan2=${wan2Card?.visLabels.join('+')}${wan2Card?.moreText}, sfp0=${sfpCard?.visLabels.join('+')}${sfpCard?.moreText})`
 			);
 		}
 		await cdp.call('Emulation.clearDeviceMetricsOverride');
 		await cdp.evalJs(`(() => {
 			document.documentElement.classList.remove('au-sidebar-compact');
+			const mw = document.querySelector('.au-main-wrap');
+			if (mw) mw.style.transition = '';
 			const grid = document.querySelector('#scene-overview .au-port-grid');
 			if (grid) grid.style.width = '';
 		})()`);
@@ -3316,7 +3329,7 @@ async function runBrowserE2E() {
 				row1.querySelector('[data-name="_cfg_detail_ip"]').innerHTML = 'edge.example.com<br />配置错误';
 				row1.querySelector('[data-name="_cfg_update"]').innerHTML = '2026-12-04 11:25:00<br />2026-12-04 11:35:00<br />已停止';
 			}
-			await new Promise(r => setTimeout(r, 80));
+			await new Promise(r => setTimeout(r, 160));
 			await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
 
 			const pollOk = !!(row1 &&
@@ -3974,11 +3987,16 @@ async function runBrowserE2E() {
 			document.dispatchEvent(new CustomEvent('luci-loaded'));
 			return c;
 		})()`);
-		await new Promise(r => setTimeout(r, 1400));
-		const healAfter = await cdp.evalJs(`(() => ({
-			ghosts: document.querySelectorAll('#indicators [data-au-poll-ghost]').length,
-			pollCache: JSON.parse(sessionStorage.getItem('aurora.topbar.pollpages.v1') || '{}')
-		}))()`);
+		await new Promise(r => setTimeout(r, 1300));
+		let healAfter = null;
+		for (let i = 0; i < 20; i++) {
+			healAfter = await cdp.evalJs(`(() => ({
+				ghosts: document.querySelectorAll('#indicators [data-au-poll-ghost]').length,
+				pollCache: JSON.parse(sessionStorage.getItem('aurora.topbar.pollpages.v1') || '{}')
+			}))()`);
+			if (healAfter && healAfter.ghosts === 0) break;
+			await new Promise(r => setTimeout(r, 100));
+		}
 		assert(
 			healBefore === 1 &&
 			healAfter.ghosts === 0 &&

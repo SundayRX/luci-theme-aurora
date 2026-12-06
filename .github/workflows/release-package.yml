@@ -31,12 +31,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
-          node-version: '20'
+          node-version: '24'
 
       - name: Run luci-theme-aurora static & contract verification suite
         env:
@@ -88,7 +88,7 @@ jobs:
             sdk_version: ${{ inputs.sdk_24_10 || '24.10.8' }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Install OpenWrt SDK host dependencies
         run: |
@@ -120,7 +120,7 @@ jobs:
 
       - name: Cache OpenWrt SDK archive
         id: cache-sdk
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: /tmp/openwrt-sdk
           key: openwrt-sdk-${{ matrix.series }}-${{ steps.sdk.outputs.sha256 }}
@@ -259,7 +259,7 @@ jobs:
           done
 
       - name: Upload .${{ matrix.pkg_ext }} artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: aurora-${{ matrix.pkg_ext }}
           path: out-${{ matrix.pkg_ext }}/*.${{ matrix.pkg_ext }}
@@ -270,7 +270,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Download built .apk & .ipk artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           path: dist-raw
 
@@ -285,7 +285,7 @@ jobs:
           sha256sum -c SHA256SUMS
 
       - name: Upload consolidated release bundle
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: luci-theme-aurora-packages
           path: dist/*
