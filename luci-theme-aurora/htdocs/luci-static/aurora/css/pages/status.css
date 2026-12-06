@@ -91,7 +91,7 @@
 [data-page^="admin-status-logs"] #content_syslog > div:has(.cbi-button):not(.au-log-head):not(.au-log-viewer) .cbi-button {
 	margin: 0;
 }
-@media (max-width: 600px) {
+@media (max-width: 640px) {
 	[data-page^="admin-status-logs"] #content_syslog > div:has(.cbi-button):not(.au-log-head):not(.au-log-viewer) {
 		align-items: stretch;
 	}
@@ -672,6 +672,27 @@
 .au-mnt-bar[data-au-lvl="crit"] > i {
 	background: var(--au-err);
 }
+@media (min-width: 641px) and (max-width: 1180px) {
+	[data-page="admin-status-processes"] .table:not(:has(.tr.placeholder)),
+	[data-page^="admin-status-routes"] .table:not(:has(.tr.placeholder)),
+	[data-page="admin-status-nftables"] .nft-rules {
+		display: block !important;
+		width: 100%;
+		max-width: 100%;
+		overflow-x: auto !important;
+		overflow-y: hidden !important;
+		-webkit-overflow-scrolling: touch;
+	}
+	[data-page="admin-status-processes"] .table:not(:has(.tr.placeholder)) > tbody,
+	[data-page^="admin-status-routes"] .table:not(:has(.tr.placeholder)) > tbody,
+	[data-page="admin-status-nftables"] .nft-rules > tbody {
+		display: table;
+		width: 100%;
+	}
+	[data-page^="admin-status-routes"] .table:not(:has(.tr.placeholder)) :is(.th, .td) {
+		white-space: nowrap;
+	}
+}
 @media (max-width: 640px) {
 	[data-page="admin-status-nftables"] .nft-rules {
 		display: block !important;
@@ -685,7 +706,7 @@
 		box-shadow: none;
 		padding: 0;
 	}
-	[data-page="admin-status-processes"] .table .tr:not(.table-titles):not(.placeholder) {
+	[data-page="admin-status-processes"] .table:has(.td[data-title]) .tr:not(.table-titles):not(.placeholder) {
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: 0.429rem 0.571rem;
@@ -730,13 +751,21 @@
 	}
 	[data-page="admin-status-processes"] .table .tr > .td[data-title]:is(:nth-child(4), :nth-child(5))::before {
 		font-size: 0.75rem;
+		flex: 0 1 auto;
+		min-width: 0;
+		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;
 	}
-	[data-page="admin-status-processes"] .table .tr > .td.cbi-section-actions {
+	[data-page="admin-status-processes"] .table:has(.td[data-title]) .tr > .td.cbi-section-actions {
 		grid-column: 1 / -1;
 		padding: 0.571rem 0 0;
 		margin-top: 0.143rem;
+	}
+	[data-page="admin-status-processes"] .table .td:last-child > div,
+	[data-page="admin-status-processes"] .td.cbi-section-actions > div {
+		flex-wrap: wrap;
+		row-gap: 0.286rem;
 	}
 	[data-page^="admin-status-logs"] #content_syslog {
 		padding: 1rem 0.857rem;

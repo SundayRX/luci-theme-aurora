@@ -930,6 +930,31 @@
 	font-family: var(--au-mono);
 	text-transform: lowercase;
 }
+@media (min-width: 641px) and (max-width: 1180px) {
+	:is([data-page="admin-system-package-manager"], [data-page="admin-system-opkg"]) #packages:not(:has(.tr.placeholder)),
+	[data-page="admin-system-startup"] .table:not(:has(.tr.placeholder)),
+	[data-page="admin-system-mounts"] .table:not(:has(.tr.placeholder)):not(:has(.cbi-dropdown)),
+	[data-page="admin-system-leds"] .table:not(:has(.tr.placeholder)):not(:has(.cbi-dropdown)) {
+		display: block;
+		width: 100%;
+		max-width: 100%;
+		overflow-x: auto !important;
+		overflow-y: hidden !important;
+		-webkit-overflow-scrolling: touch;
+	}
+	:is([data-page="admin-system-package-manager"], [data-page="admin-system-opkg"]) #packages:not(:has(.tr.placeholder)) > tbody,
+	[data-page="admin-system-startup"] .table:not(:has(.tr.placeholder)) > tbody,
+	[data-page="admin-system-mounts"] .table:not(:has(.tr.placeholder)):not(:has(.cbi-dropdown)) > tbody,
+	[data-page="admin-system-leds"] .table:not(:has(.tr.placeholder)):not(:has(.cbi-dropdown)) > tbody {
+		display: table;
+		width: 100%;
+	}
+	[data-page="admin-system-startup"] .table:not(:has(.tr.placeholder)) :is(.th, .td),
+	[data-page="admin-system-mounts"] .table:not(:has(.tr.placeholder)):not(:has(.cbi-dropdown)) :is(.th, .td),
+	[data-page="admin-system-leds"] .table:not(:has(.tr.placeholder)):not(:has(.cbi-dropdown)) :is(.th, .td) {
+		white-space: nowrap;
+	}
+}
 @media (max-width: 640px) {
 	.au-flash-card > .cbi-value {
 		padding: 0.786rem 1rem;
@@ -940,8 +965,10 @@
 	.cbi-value:has(.au-seg-wrap) > .cbi-value-field {
 		align-items: flex-start;
 	}
+	:is([data-page="admin-system-package-manager"], [data-page="admin-system-opkg"]) #packages .td:nth-child(2),
 	:is([data-page="admin-system-package-manager"], [data-page="admin-system-opkg"]) #packages .td:nth-child(4) {
 		white-space: normal;
+		overflow-wrap: anywhere;
 		min-width: 0;
 	}
 	[data-page="admin-system-ntpc"] #cbi-ntpclient-ntpserver .table :is(.th, .td):is(:nth-child(2), :nth-child(3)) {
@@ -949,6 +976,12 @@
 	}
 	.au-mnt-usage {
 		flex-wrap: wrap;
+		min-width: 0;
+		max-width: 100%;
+	}
+	.au-mnt-usage-txt {
+		white-space: normal;
+		overflow-wrap: anywhere;
 	}
 	[data-page="admin-system-startup"] .table,
 [data-page="admin-system-startup"] .table > tbody {
@@ -1067,16 +1100,18 @@ body[data-page="admin-system-startup"] .table:not(.nft-rules) .tr > .td[data-tit
 	width: 100%;
 	max-width: none;
 }
-[data-page="admin-system-ntpc"] #cbi-ntpclient-ntpserver .table :is(.th, .td):nth-child(2) {
-	width: 8.571rem;
-}
 [data-page="admin-system-ntpc"] #cbi-ntpclient-ntpserver .table .td:nth-child(2) input {
 	text-align: center;
 	font-family: var(--au-mono);
 }
-[data-page="admin-system-ntpc"] #cbi-ntpclient-ntpserver .table :is(.th, .td):nth-child(3) {
-	width: 6.286rem;
-	text-align: right;
+@media (min-width: 641px) {
+	[data-page="admin-system-ntpc"] #cbi-ntpclient-ntpserver .table :is(.th, .td):nth-child(2) {
+		width: 8.571rem;
+	}
+	[data-page="admin-system-ntpc"] #cbi-ntpclient-ntpserver .table :is(.th, .td):nth-child(3) {
+		width: 6.286rem;
+		text-align: right;
+	}
 }
 @media (min-width: 860px) {
 	[data-page="admin-system-ntpc"] #cbi-ntpclient-ntpclient > .cbi-section-node {

@@ -512,6 +512,33 @@ for (const cf of cssFiles) {
 		uiKitCssMob.includes('bottom: calc(1rem + env(safe-area-inset-bottom, 0px));'),
 		'Page CSS and ui-kit.css implement N-20261205-01 mobile grid, safe-area, typo, and specificity fixes'
 	);
+	assert(
+		cascadeText.includes('@media (min-width: 961px) and (max-width: 1180px)') &&
+		cascadeText.includes('--au-sidebar-w: 15.5rem;') &&
+		cascadeText.includes('.cbi-section-node:has(> .table):not(:has(.cbi-dropdown))') &&
+		cascadeText.includes(':where(#modal_overlay) > .modal > .table:not(.au-data-table)') &&
+		cascadeText.includes('.td[data-title] > :is(input:not([type="checkbox"]):not([type="radio"]), .cbi-dropdown)') &&
+		cascadeText.includes(':has(.th:nth-child(3), .td:nth-child(3))') &&
+		uiKitCssMob.includes('overflow-x: auto;') &&
+		uiKitCssMob.includes('@media (max-width: 1120px)') &&
+		uiKitCssMob.includes('@media (min-width: 901px) and (max-width: 1180px)') &&
+		uiKitCssMob.includes('@media (max-width: 640px)') &&
+		!uiKitCssMob.includes('@media (max-width: 600px)') &&
+		uiKitCssMob.includes('.au-data-table .td[data-title]:empty {\n\t\tdisplay: none;') &&
+		pageCssMap.graphs.includes('[data-page="admin-status-channel_analysis"] [data-tab-title] > .table:has(.td[data-title])') &&
+		pageCssMap.graphs.includes('[data-page^="admin-statistics-collectd"] .table:not(:has(.tr.placeholder))') &&
+		pageCssMap.overview.includes('@media (max-width: 1179px)') &&
+		pageCssMap.overview.includes('@media (min-width: 1180px)') &&
+		pageCssMap.overview.includes('[data-au-sec="dhcp"] .table:not(:has(.tr.placeholder))') &&
+		pageCssMap.services.includes('@media (min-width: 641px) and (max-width: 1320px)') &&
+		pageCssMap.services.includes('[data-page^="admin-services-upnp"] .table:not(:has(.tr.placeholder))') &&
+		pageCssMap.network.includes('[data-page="admin-network-switch"] :is(.cbi-section, .cbi-section-node):has(> .table)') &&
+		pageCssMap.network.includes('.au-dhcp-card .table:not(:has(.td[data-title])):not(:has(.tr.placeholder))') &&
+		!pageCssMap.status.includes('@media (max-width: 600px)') &&
+		pageCssMap.status.includes('[data-page="admin-status-processes"] .table:has(.td[data-title]) .tr:not(.table-titles):not(.placeholder)') &&
+		pageCssMap.system.includes('@media (min-width: 641px) {\n\t[data-page="admin-system-ntpc"] #cbi-ntpclient-ntpserver .table :is(.th, .td):nth-child(2)'),
+		'Core and page stylesheets implement all 9 N-20261206-01 mobile/tablet table, width-cliff, breakpoint alignment, and NTP cascade-order fixes'
+	);
 	assert(['.au-stat-card', '.au-stat-plot', '.au-stat-tip', '.au-stat-legend', '.au-stat-zeroline', '.au-stat-skel', 'is-refreshing', '.au-stat-card.is-empty', '.au-stat-empty-badge', '.au-stat-empty-overlay', 'data-au-stat-ready="1"', 'data-au-stat-cols="2"'].every(s => pageCssMap.graphs.includes(s)), 'pages/graphs.css implements vector chart card shell, zero-axis line, loading/refresh/empty states, hover tooltip, legend pills, and 1/2-col switch');
 	assert(['fmtTrimmed', 'posAcc', 'negAcc', 'au-stat-zeroline', 'statRefreshEpoch', 'statInflight', 'targetEl.isConnected', 't.hidden = false', 'measureChartWidth', '__auRenderedW', 'cardRo', 'renderLoadingCard', 'renderEmptyCard', 'isEmptyRrdPayload', 'STAT_WARMUP_DELAYS', 'aurora:rrd-refresh', 'is-refreshing', 'data-au-stat-ready'].every(s => graphsJs.includes(s)), 'aurora-graphs.js implements safe decimal trimming, signed stacking, generation-guarded URL refresh, empty-state vector shell, warmup retry, Way-B PNG recovery, responsive width invalidation, and zero-flash loading states');
 	const uciInit = fs.readFileSync(path.join(ROOT, 'root/etc/uci-defaults/30_luci-theme-aurora'), 'utf8');
@@ -3357,25 +3384,40 @@ async function runBrowserE2E() {
 			`Headless browser DDNS Plan A renders single-line headers, structured host/IP/schedule cells, rightmost CSS drag-handle, and idempotent 5s poll redraw (${JSON.stringify(ddnsDeskRes)})`
 		);
 
-		for (const ddnsVp of [{ label: 'tablet-820', width: 820, height: 1024, mobile: false }, { label: 'mobile-390', width: 390, height: 844, mobile: true }]) {
+		for (const ddnsVp of [
+			{ label: 'narrow-desktop-1200', width: 1200, height: 900, mobile: false, expectScroll: true },
+			{ label: 'tablet-820', width: 820, height: 1024, mobile: false, expectScroll: true },
+			{ label: 'mobile-390', width: 390, height: 844, mobile: true, expectScroll: false }
+		]) {
 			await cdp.call('Emulation.setDeviceMetricsOverride', { width: ddnsVp.width, height: ddnsVp.height, deviceScaleFactor: 1, mobile: ddnsVp.mobile });
 			await new Promise(r => setTimeout(r, 280));
 			const vpDdns = await cdp.evalJs(`(async () => {
 				await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
 				const sec = document.getElementById('cbi-ddns-service');
+				const tbl = sec ? sec.querySelector('.table') : null;
 				const row1 = sec ? sec.querySelector('[data-sid="myddns_ipv4"]') : null;
 				const dragBtn = row1 ? row1.querySelector('.drag-handle') : null;
 				const remBtn = row1 ? row1.querySelector('.cbi-button-remove') : null;
 				const ipTd = row1 ? row1.querySelector('[data-name="_cfg_detail_ip"]') : null;
 				const updTd = row1 ? row1.querySelector('[data-name="_cfg_update"]') : null;
+				const overflowX = tbl ? getComputedStyle(tbl).overflowX : '';
+				let dragReachable = true;
+				if (tbl && ${ddnsVp.expectScroll ? 'true' : 'false'}) {
+					tbl.scrollLeft = tbl.scrollWidth;
+					await new Promise(r => requestAnimationFrame(r));
+					const tr = tbl.getBoundingClientRect();
+					dragReachable = !!(dragBtn && dragBtn.getBoundingClientRect().right <= tr.right + 1.5);
+					tbl.scrollLeft = 0;
+				}
 				return {
 					noSecOverflow: !!sec && sec.scrollWidth <= sec.clientWidth + 1,
+					scrollOk: ${ddnsVp.expectScroll ? "overflowX === 'auto' && dragReachable" : 'true'},
 					dragRightmost: !!(dragBtn && remBtn && dragBtn.getBoundingClientRect().left >= remBtn.getBoundingClientRect().right - 1),
 					titlesClean: ipTd?.getAttribute('data-title') === '域名 / 解析 IP' && updTd?.getAttribute('data-title') === '更新调度'
 				};
 			})()`);
 			assert(
-				vpDdns && vpDdns.noSecOverflow && vpDdns.dragRightmost && vpDdns.titlesClean,
+				vpDdns && vpDdns.noSecOverflow && vpDdns.scrollOk && vpDdns.dragRightmost && vpDdns.titlesClean,
 				`Headless browser DDNS viewport ${ddnsVp.label} stays unclipped with clean data-title and rightmost drag-handle (${JSON.stringify(vpDdns)})`
 			);
 		}
@@ -3822,6 +3864,562 @@ async function runBrowserE2E() {
 			mobileOverhaulRes && Object.values(mobileOverhaulRes).every(Boolean),
 			`Headless browser 390px mobile N-20261205-01 regressions pass across tabs, logs, processes, CBI tables, ComboButton, flat primary buttons, sselect flip, and nested wireless modal (${JSON.stringify(mobileOverhaulRes)})`
 		);
+
+		// Real browser N-20261206-01 multi-viewport (375/390/620/768/1024) table, width-cliff, UIKit, & NTP geometry gate
+		await cdp.evalJs(`(() => {
+			document.querySelectorAll('.au-main-wrap, .au-sidebar').forEach(el => { el.dataset.auPrevTr = el.style.transition; el.style.transition = 'none'; });
+		})()`);
+
+		for (const mobVp of [
+			{ label: 'mobile-375', width: 375, height: 812 },
+			{ label: 'mobile-390', width: 390, height: 844 }
+		]) {
+			await cdp.call('Emulation.setDeviceMetricsOverride', { width: mobVp.width, height: mobVp.height, deviceScaleFactor: 1, mobile: true });
+			const mobTblRes = await cdp.evalJs(`(async () => {
+				const prevPage = document.body.getAttribute('data-page') || '';
+				const host = document.createElement('div');
+				host.id = 'au-n1206-mob';
+				const container = document.querySelector('.au-container') || document.body;
+				container.appendChild(host);
+				const raf2 = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+				// 1. Bare text IPv6/DUID wrap + direct-child select/input + headerless 3-col scroll
+				document.body.setAttribute('data-page', 'admin-network-dhcp');
+				const sec1 = E('div', { 'class': 'cbi-section' }, [
+					E('div', { 'class': 'table' }, [
+						E('div', { 'class': 'tr table-titles' }, [
+							E('div', { 'class': 'th' }, ['IPv6']),
+							E('div', { 'class': 'th' }, ['DUID']),
+							E('div', { 'class': 'th' }, ['模式']),
+							E('div', { 'class': 'th' }, ['主机名'])
+						]),
+						E('div', { 'class': 'tr' }, [
+							E('div', { 'class': 'td', 'data-title': 'IPv6' }, ['2408:8207:1912:abcd:1234:5678:9abc:def0/64']),
+							E('div', { 'class': 'td', 'data-title': 'DUID' }, ['000100012c9a4f7e88c397aa112233445566778899aabbcc']),
+							E('div', { 'class': 'td', 'data-title': '模式' }, [
+								E('select', {}, [E('option', {}, ['自动']), E('option', {}, ['手动'])])
+							]),
+							E('div', { 'class': 'td', 'data-title': '主机名' }, [
+								E('input', { type: 'text', value: 'workstation-alpha.lan' })
+							])
+						])
+					])
+				]);
+				const hdrlessSec = E('div', { 'class': 'cbi-section' }, [
+					E('div', { 'class': 'table' }, [
+						E('div', { 'class': 'tr' }, [
+							E('div', { 'class': 'td' }, ['192.168.1.100']),
+							E('div', { 'class': 'td' }, ['aa:bb:cc:dd:ee:ff']),
+							E('div', { 'class': 'td' }, ['12h34m56s']),
+							E('div', { 'class': 'td' }, ['lan-client-01.example.local'])
+						])
+					])
+				]);
+				// 2. UIKit .au-data-table center/right reset + :empty hidden
+				const ukWrap = E('div', { 'class': 'au-table-wrap' }, [
+					E('div', { 'class': 'au-data-table' }, [
+						E('div', { 'class': 'tr table-titles' }, [
+							E('div', { 'class': 'th left' }, ['名称']),
+							E('div', { 'class': 'th center' }, ['状态']),
+							E('div', { 'class': 'th right' }, ['流量']),
+							E('div', { 'class': 'th' }, ['备注'])
+						]),
+						E('div', { 'class': 'tr' }, [
+							E('div', { 'class': 'td left', 'data-title': '名称' }, ['WAN-1']),
+							E('div', { 'class': 'td center', 'data-title': '状态' }, ['在线']),
+							E('div', { 'class': 'td right', 'data-title': '流量' }, ['12.4 GiB']),
+							E('div', { 'class': 'td', 'data-title': '备注' }, [])
+						])
+					])
+				]);
+				// 3. .au-dhcp-card empty placeholder zero 38.571rem ghost scroll
+				const dhcpEmpty = E('div', { 'class': 'cbi-section au-dhcp-card' }, [
+					E('div', { 'class': 'cbi-section-node' }, [
+						E('div', { 'class': 'table' }, [
+							E('div', { 'class': 'tr table-titles' }, [
+								E('div', { 'class': 'th' }, ['主机名']),
+								E('div', { 'class': 'th' }, ['IP']),
+								E('div', { 'class': 'th' }, ['MAC'])
+							]),
+							E('div', { 'class': 'tr placeholder' }, [
+								E('div', { 'class': 'td' }, ['暂无活动租约'])
+							])
+						])
+					])
+				]);
+				host.append(sec1, hdrlessSec, ukWrap, dhcpEmpty);
+				await raf2();
+
+				const row1 = sec1.querySelectorAll('.tr')[1];
+				const ipv6Td = row1.children[0], duidTd = row1.children[1], dirSelTd = row1.children[2], dirInpTd = row1.children[3];
+				const dirSel = dirSelTd.querySelector('select'), dirInp = dirInpTd.querySelector('input');
+				const bareTextNoOverflow =
+					ipv6Td.scrollWidth <= ipv6Td.clientWidth + 1 &&
+					duidTd.scrollWidth <= duidTd.clientWidth + 1 &&
+					row1.scrollWidth <= row1.clientWidth + 1 &&
+					sec1.scrollWidth <= sec1.clientWidth + 1;
+				const directControlsOk =
+					Math.abs(dirSel.getBoundingClientRect().right - dirSelTd.getBoundingClientRect().right) <= 2 &&
+					dirSel.getBoundingClientRect().width <= dirSelTd.getBoundingClientRect().width * 0.66 + 1 &&
+					Math.abs(dirInp.getBoundingClientRect().right - dirInpTd.getBoundingClientRect().right) <= 2 &&
+					dirInp.getBoundingClientRect().width <= dirInpTd.getBoundingClientRect().width * 0.66 + 1;
+				const hdrlessTbl = hdrlessSec.querySelector('.table');
+				const headerless3ColScroll =
+					getComputedStyle(hdrlessTbl).overflowX === 'auto' &&
+					hdrlessSec.scrollWidth <= hdrlessSec.clientWidth + 1;
+				const ukRow = ukWrap.querySelectorAll('.tr')[1];
+				const ukCenterAlign = getComputedStyle(ukRow.children[1]).textAlign;
+				const ukRightAlign = getComputedStyle(ukRow.children[2]).textAlign;
+				const ukEmptyCs = getComputedStyle(ukRow.children[3]);
+				const uikitCardAlignAndEmpty =
+					/^(?:start|left)$/i.test(ukCenterAlign) &&
+					/^(?:start|left)$/i.test(ukRightAlign) &&
+					ukEmptyCs.display === 'none' &&
+					ukRow.children[3].getBoundingClientRect().height === 0 &&
+					ukWrap.scrollWidth <= ukWrap.clientWidth + 1;
+				const dhcpEmptyTbl = dhcpEmpty.querySelector('.table');
+				const dhcpPlaceholderNoGhostScroll =
+					dhcpEmptyTbl.scrollWidth <= dhcpEmpty.clientWidth + 1 &&
+					dhcpEmpty.scrollWidth <= dhcpEmpty.clientWidth + 1;
+
+				// 4. system.css NTP mobile width NOT overridden by trailing desktop rules + pkg/mnt wrap
+				host.innerHTML = '';
+				document.body.setAttribute('data-page', 'admin-system-ntpc');
+				const ntpSec = E('div', { id: 'cbi-ntpclient-ntpserver', 'class': 'cbi-section' }, [
+					E('div', { 'class': 'table' }, [
+						E('div', { 'class': 'tr table-titles' }, [
+							E('div', { 'class': 'th' }, ['主机名']),
+							E('div', { 'class': 'th' }, ['端口']),
+							E('div', { 'class': 'th' }, ['操作'])
+						]),
+						E('div', { 'class': 'tr' }, [
+							E('div', { 'class': 'td', 'data-title': '主机名' }, [E('input', { type: 'text', value: 'ntp.example.org' })]),
+							E('div', { 'class': 'td', 'data-title': '端口' }, [E('input', { type: 'text', value: '123' })]),
+							E('div', { 'class': 'td cbi-section-actions', 'data-title': '操作' }, [E('div', {}, [E('button', { type: 'button', 'class': 'cbi-button' }, ['删除'])])])
+						])
+					])
+				]);
+				host.appendChild(ntpSec);
+				await raf2();
+				const ntpRow = ntpSec.querySelectorAll('.tr')[1];
+				const ntpRowCs = getComputedStyle(ntpRow);
+				const ntpInnerW = ntpRow.getBoundingClientRect().width - parseFloat(ntpRowCs.paddingLeft) - parseFloat(ntpRowCs.paddingRight) - parseFloat(ntpRowCs.borderLeftWidth) - parseFloat(ntpRowCs.borderRightWidth);
+				const ntpTd2W = ntpRow.children[1].getBoundingClientRect().width;
+				const ntpTd3W = ntpRow.children[2].getBoundingClientRect().width;
+				const ntpMobileWidthOk = ntpTd2W >= ntpInnerW - 4 && ntpTd3W >= ntpInnerW - 4 && ntpTd2W > 200;
+
+				// 5. package-manager #packages .td:nth-child(2), .au-mnt-usage-txt, nlbw first-child wrap
+				host.innerHTML = '';
+				document.body.setAttribute('data-page', 'admin-system-package-manager');
+				const pkgTbl = E('div', { id: 'packages', 'class': 'table' }, [
+					E('div', { 'class': 'tr table-titles' }, [
+						E('div', { 'class': 'th' }, ['名称']),
+						E('div', { 'class': 'th' }, ['版本']),
+						E('div', { 'class': 'th' }, ['大小']),
+						E('div', { 'class': 'th' }, ['描述'])
+					]),
+					E('div', { 'class': 'tr' }, [
+						E('div', { 'class': 'td', 'data-title': '名称' }, ['example-pkg']),
+						E('div', { 'class': 'td', 'data-title': '版本' }, ['2026.12.06-r1-abcdef1234567890-longversion']),
+						E('div', { 'class': 'td', 'data-title': '大小' }, ['128 KiB']),
+						E('div', { 'class': 'td', 'data-title': '描述' }, ['Long description wrapping cleanly'])
+					])
+				]);
+				const mntWrap = E('div', { 'class': 'au-mnt-usage' }, [
+					E('span', { 'class': 'au-mnt-usage-txt' }, ['124.8 MiB / 512.0 MiB (24%)'])
+				]);
+				host.append(pkgTbl, mntWrap);
+				await raf2();
+				const pkgVerTd = pkgTbl.querySelectorAll('.tr')[1].children[1];
+				const pkgMntWrapOk =
+					getComputedStyle(pkgVerTd).whiteSpace === 'normal' &&
+					pkgVerTd.scrollWidth <= pkgVerTd.clientWidth + 1 &&
+					getComputedStyle(mntWrap.querySelector('.au-mnt-usage-txt')).whiteSpace === 'normal';
+
+				document.body.setAttribute('data-page', 'admin-services-nlbw-display');
+				host.innerHTML = '';
+				const nlbwTbl = E('div', { 'class': 'table' }, [
+					E('div', { 'class': 'tr table-titles' }, [
+						E('div', { 'class': 'th' }, ['主机']),
+						E('div', { 'class': 'th' }, ['连接'])
+					]),
+					E('div', { 'class': 'tr' }, [
+						E('div', { 'class': 'td', 'data-title': '主机' }, ['very-long-client-hostname-alpha-beta.example.local']),
+						E('div', { 'class': 'td', 'data-title': '连接' }, ['42'])
+					])
+				]);
+				host.appendChild(nlbwTbl);
+				await raf2();
+				const nlbwTd1 = nlbwTbl.querySelectorAll('.tr')[1].children[0];
+				const nlbwFirstWrapOk = getComputedStyle(nlbwTd1).whiteSpace === 'normal' && nlbwTd1.scrollWidth <= nlbwTd1.clientWidth + 1;
+
+				// 6. processes ::before shrink + actions wrap + channel_analysis guard
+				document.body.setAttribute('data-page', 'admin-status-processes');
+				host.innerHTML = '';
+				const pTbl = E('div', { 'class': 'table' }, [
+					E('div', { 'class': 'tr table-titles' }, [
+						E('div', { 'class': 'th' }, ['PID']),
+						E('div', { 'class': 'th' }, ['用户']),
+						E('div', { 'class': 'th' }, ['命令']),
+						E('div', { 'class': 'th' }, ['CPU']),
+						E('div', { 'class': 'th' }, ['内存']),
+						E('div', { 'class': 'th' }, ['操作'])
+					]),
+					E('div', { 'class': 'tr' }, [
+						E('div', { 'class': 'td', 'data-title': 'PID' }, ['12']),
+						E('div', { 'class': 'td', 'data-title': '用户' }, ['root']),
+						E('div', { 'class': 'td', 'data-title': '命令' }, ['/usr/sbin/uhttpd']),
+						E('div', { 'class': 'td', 'data-title': 'CPU 使用率 (%)' }, ['2%']),
+						E('div', { 'class': 'td', 'data-title': '内存使用率 (%)' }, ['4%']),
+						E('div', { 'class': 'td cbi-section-actions' }, [E('div', {}, [
+							E('button', { type: 'button', 'class': 'cbi-button', 'data-au-sig': 'hup' }, ['挂起']),
+							E('button', { type: 'button', 'class': 'cbi-button', 'data-au-sig': 'term' }, ['关闭']),
+							E('button', { type: 'button', 'class': 'cbi-button', 'data-au-sig': 'kill' }, ['强制关闭'])
+						])])
+					])
+				]);
+				host.appendChild(pTbl);
+				await raf2();
+				const pRow = pTbl.querySelectorAll('.tr')[1];
+				const procMobFixesOk =
+					getComputedStyle(pRow.children[3], '::before').flexShrink !== '0' &&
+					getComputedStyle(pRow.children[5].querySelector('div')).flexWrap === 'wrap' &&
+					pRow.scrollWidth <= pRow.clientWidth + 1;
+
+				document.body.setAttribute('data-page', 'admin-status-channel_analysis');
+				host.innerHTML = '';
+				const chNoTitle = E('div', { 'data-tab-title': '5GHz' }, [
+					E('div', { 'class': 'table' }, [
+						E('div', { 'class': 'tr' }, [
+							E('div', { 'class': 'td' }, ['CH36']),
+							E('div', { 'class': 'td' }, ['StudioNet'])
+						])
+					])
+				]);
+				host.appendChild(chNoTitle);
+				await raf2();
+				const chGuardOk = getComputedStyle(chNoTitle.querySelector('.tr')).display !== 'grid';
+
+				const docNoOverflow = document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1;
+				host.remove();
+				if (prevPage) document.body.setAttribute('data-page', prevPage);
+				else document.body.removeAttribute('data-page');
+
+				return {
+					bareTextNoOverflow, directControlsOk, headerless3ColScroll,
+					uikitCardAlignAndEmpty, dhcpPlaceholderNoGhostScroll, ntpMobileWidthOk,
+					pkgMntWrapOk, nlbwFirstWrapOk, procMobFixesOk, chGuardOk, docNoOverflow
+				};
+			})()`);
+			assert(
+				mobTblRes && Object.values(mobTblRes).every(Boolean),
+				`Headless browser ${mobVp.label} N-20261206-01 mobile table geometry gate passes (${JSON.stringify(mobTblRes)})`
+			);
+		}
+
+		// Breakpoint-gap 620px check (601-640px aligned between cascade.css, ui-kit.css, & status.css)
+		await cdp.call('Emulation.setDeviceMetricsOverride', { width: 620, height: 844, deviceScaleFactor: 1, mobile: true });
+		const gap620Res = await cdp.evalJs(`(async () => {
+			const prevPage = document.body.getAttribute('data-page') || '';
+			document.body.setAttribute('data-page', 'admin-status-logs-syslog');
+			const host = document.createElement('div');
+			(document.querySelector('.au-container') || document.body).appendChild(host);
+			const kpis = E('div', { 'class': 'au-hero-kpis' }, [
+				E('div', { 'class': 'au-kpi-box' }, ['A']),
+				E('div', { 'class': 'au-kpi-box' }, ['B'])
+			]);
+			const logBox = E('div', { id: 'content_syslog' }, [
+				E('div', {}, [
+					E('div', {}, [E('button', { type: 'button', 'class': 'cbi-button' }, ['刷新'])])
+				])
+			]);
+			host.append(kpis, logBox);
+			await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+			const kpiTracks = getComputedStyle(kpis).gridTemplateColumns.trim().split(/\\s+/).length;
+			const logBarAlign = getComputedStyle(logBox.firstElementChild).alignItems;
+			host.remove();
+			if (prevPage) document.body.setAttribute('data-page', prevPage);
+			else document.body.removeAttribute('data-page');
+			return { kpiSingleCol620: kpiTracks === 1, logBarAligned620: logBarAlign === 'stretch' };
+		})()`);
+		assert(
+			gap620Res && gap620Res.kpiSingleCol620 && gap620Res.logBarAligned620,
+			`Headless browser 620px confirms zero 601-640px breakpoint gap in ui-kit.css & status.css (${JSON.stringify(gap620Res)})`
+		);
+
+		// Tablet portrait (768px) & sidebar-expanded tablet landscape (1024px) geometry gate
+		for (const tabVp of [
+			{ label: 'tablet-768', width: 768, height: 1024, sidebarExpanded: false },
+			{ label: 'tablet-1024-sidebar', width: 1024, height: 768, sidebarExpanded: true }
+		]) {
+			await cdp.call('Emulation.setDeviceMetricsOverride', { width: tabVp.width, height: tabVp.height, deviceScaleFactor: 1, mobile: false });
+			const tabRes = await cdp.evalJs(`(async () => {
+				const prevPage = document.body.getAttribute('data-page') || '';
+				const container = document.querySelector('.au-container') || document.body;
+				const host = document.createElement('div');
+				host.id = 'au-n1206-tab';
+				container.appendChild(host);
+				const raf2 = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+				const colsCount = el => getComputedStyle(el).gridTemplateColumns.trim().split(/\\s+/).filter(Boolean).length;
+
+				// 0. Width-cliff relief at 1024px sidebar-expanded
+				const sidebar = document.querySelector('.au-sidebar');
+				const sbW = sidebar ? sidebar.getBoundingClientRect().width : 0;
+				const cCs = getComputedStyle(container);
+				const cInnerW = container.getBoundingClientRect().width - parseFloat(cCs.paddingLeft) - parseFloat(cCs.paddingRight);
+				const widthCliffOk = ${tabVp.sidebarExpanded ? 'sbW >= 200 && sbW <= 230 && cInnerW >= 750' : 'cInnerW >= 690'};
+
+				// 1. UIKit .au-split-grid + .au-kv-list.cols-2, .au-md, and wide 6-col .au-table-wrap + .au-data-table
+				const split = E('div', { 'class': 'au-split-grid' }, [
+					E('div', { 'class': 'au-card' }, [
+						E('div', { 'class': 'au-card-body' }, [
+							E('div', { 'class': 'au-kv-list cols-2' }, [
+								E('div', { 'class': 'au-kv-item' }, ['A']),
+								E('div', { 'class': 'au-kv-item' }, ['B'])
+							])
+						])
+					]),
+					E('div', { 'class': 'au-card' }, [E('div', { 'class': 'au-card-body' }, ['C'])])
+				]);
+				const md = E('div', { 'class': 'au-md' }, [
+					E('div', { 'class': 'au-md-list' }, ['List']),
+					E('div', { 'class': 'au-md-detail' }, ['Detail'])
+				]);
+				const ukCard = E('div', { 'class': 'au-card' }, [
+					E('div', { 'class': 'au-card-body' }, [
+						E('div', { 'class': 'au-table-wrap' }, [
+							E('div', { 'class': 'au-data-table' }, [
+								E('div', { 'class': 'tr table-titles' }, [
+									E('div', { 'class': 'th' }, ['节点名称']),
+									E('div', { 'class': 'th' }, ['目标地址与端口']),
+									E('div', { 'class': 'th' }, ['协议类型']),
+									E('div', { 'class': 'th' }, ['延迟监测']),
+									E('div', { 'class': 'th center' }, ['运行状态']),
+									E('div', { 'class': 'th right' }, ['操作控制'])
+								]),
+								E('div', { 'class': 'tr' }, [
+									E('div', { 'class': 'td', 'data-title': '节点名称' }, ['primary-resolver-edge-01']),
+									E('div', { 'class': 'td', 'data-title': '目标地址与端口' }, ['https://dns.example.org:443/dns-query']),
+									E('div', { 'class': 'td', 'data-title': '协议类型' }, ['DoH / HTTP2']),
+									E('div', { 'class': 'td', 'data-title': '延迟监测' }, ['18.4 ms']),
+									E('div', { 'class': 'td center', 'data-title': '运行状态' }, [
+										E('span', { 'class': 'au-badge ok', style: 'white-space:nowrap' }, ['健康运行中'])
+									]),
+									E('div', { 'class': 'td right', 'data-title': '操作控制' }, [
+										E('button', { type: 'button', 'class': 'cbi-button', style: 'white-space:nowrap' }, ['立即探测'])
+									])
+								])
+							])
+						])
+					])
+				]);
+				host.append(split, md, ukCard);
+				await raf2();
+				const ukWrap = ukCard.querySelector('.au-table-wrap');
+				const ukTbl = ukCard.querySelector('.au-data-table');
+				const ukPill = ukCard.querySelector('.au-badge');
+				const ukBtn = ukCard.querySelector('button');
+				const ukPillTd = ukPill.closest('.td');
+				const ukBtnTd = ukBtn.closest('.td');
+				const uikitTabletOk =
+					colsCount(split) === 1 &&
+					colsCount(md) === 1 &&
+					ukCard.scrollWidth <= ukCard.clientWidth + 1 &&
+					ukPill.getBoundingClientRect().right <= ukPillTd.getBoundingClientRect().right + 1.5 &&
+					ukBtn.getBoundingClientRect().right <= ukBtnTd.getBoundingClientRect().right + 1.5 &&
+					(${tabVp.sidebarExpanded ? "getComputedStyle(ukWrap).overflowX === 'auto' && getComputedStyle(ukTbl).tableLayout === 'auto'" : 'true'});
+
+				// 2. Overview: .au-ov-pair 1-col, [data-au-sec="system"] 1-col at 1024px, [data-au-sec="dhcp"] scroll
+				host.innerHTML = '';
+				document.body.setAttribute('data-page', 'admin-status-overview');
+				const ovPair = E('div', { 'class': 'au-ov-pair' }, [
+					E('div', { 'class': 'cbi-section' }, ['Left']),
+					E('div', { 'class': 'cbi-section' }, ['Right'])
+				]);
+				const ovSys = E('div', { 'class': 'cbi-section', 'data-au-sec': 'system' }, [
+					E('div', { 'class': 'table' }, [
+						E('div', { 'class': 'tr' }, [
+							E('div', { 'class': 'td' }, ['内核版本']),
+							E('div', { 'class': 'td' }, ['6.12.28-generic-aarch64-example-build'])
+						])
+					])
+				]);
+				const ovDhcp = E('div', { 'class': 'cbi-section', 'data-au-sec': 'dhcp' }, [
+					E('div', { 'class': 'table' }, [
+						E('div', { 'class': 'tr table-titles' }, [
+							E('div', { 'class': 'th' }, ['主机名']),
+							E('div', { 'class': 'th' }, ['IPv4 地址']),
+							E('div', { 'class': 'th' }, ['MAC 地址']),
+							E('div', { 'class': 'th' }, ['剩余租期']),
+							E('div', { 'class': 'th' }, ['静态分配'])
+						]),
+						E('div', { 'class': 'tr' }, [
+							E('div', { 'class': 'td' }, ['workstation-alpha-studio.example.local']),
+							E('div', { 'class': 'td' }, ['192.168.1.120']),
+							E('div', { 'class': 'td' }, ['aa:bb:cc:dd:ee:01']),
+							E('div', { 'class': 'td' }, ['11h 58m 22s']),
+							E('div', { 'class': 'td' }, [E('button', { type: 'button', 'class': 'cbi-button' }, ['设为静态'])])
+						])
+					])
+				]);
+				host.append(ovPair, ovSys, ovDhcp);
+				await raf2();
+				const ovDhcpTbl = ovDhcp.querySelector('.table');
+				const overviewTabletOk =
+					colsCount(ovPair) === 1 &&
+					getComputedStyle(ovSys.querySelector('.table')).display === 'block' &&
+					getComputedStyle(ovSys.querySelector('.tr')).display === 'flex' &&
+					getComputedStyle(ovDhcpTbl).overflowX === 'auto' &&
+					ovDhcp.scrollWidth <= ovDhcp.clientWidth + 1;
+
+				// 3. Graphs: .table.au-rt-stats Peak column reachable + channel_analysis & collectd scroll
+				host.innerHTML = '';
+				document.body.setAttribute('data-page', 'admin-status-realtime-bandwidth');
+				const rtSec = E('div', { 'class': 'cbi-section' }, [
+					E('div', { 'class': 'table au-rt-stats' }, [
+						E('div', { 'class': 'tr' }, [
+							E('div', { 'class': 'td' }, [E('strong', { style: 'border-bottom:2px solid #2563eb' }, ['入站流量:'])]),
+							E('div', { 'class': 'td' }, ['942.84 Mbit/s (117.85 MB/s)']),
+							E('div', { 'class': 'td' }, ['平均:']),
+							E('div', { 'class': 'td' }, ['612.30 Mbit/s (76.54 MB/s)']),
+							E('div', { 'class': 'td' }, ['峰值:']),
+							E('div', { 'class': 'td' }, ['988.12 Mbit/s (123.51 MB/s)'])
+						])
+					])
+				]);
+				host.appendChild(rtSec);
+				await raf2();
+				const rtTbl = rtSec.querySelector('.table.au-rt-stats');
+				const peakCell = rtTbl.querySelectorAll('.td')[5];
+				rtTbl.scrollLeft = rtTbl.scrollWidth;
+				await new Promise(r => requestAnimationFrame(r));
+				const rtPeakReachable = peakCell.getBoundingClientRect().right <= rtTbl.getBoundingClientRect().right + 1.5;
+				rtTbl.scrollLeft = 0;
+				const graphsRtOk = getComputedStyle(rtTbl).overflowX === 'auto' && rtSec.scrollWidth <= rtSec.clientWidth + 1 && rtPeakReachable;
+
+				// 4. Network: #cbi-network-interface 1-col + 4 action buttons unclipped + switch parent wrapper scroll
+				host.innerHTML = '';
+				document.body.setAttribute('data-page', 'admin-network-network');
+				const ifaceSec = E('div', { id: 'cbi-network-interface', 'class': 'cbi-section' }, [
+					E('div', { 'class': 'table' }, [
+						E('div', { 'class': 'tr cbi-section-table-row' }, [
+							E('div', { 'class': 'td' }, ['WAN']),
+							E('div', { 'class': 'td cbi-section-actions' }, [
+								E('div', {}, [
+									E('button', { type: 'button', 'class': 'cbi-button' }, ['重启']),
+									E('button', { type: 'button', 'class': 'cbi-button' }, ['停止']),
+									E('button', { type: 'button', 'class': 'cbi-button cbi-button-edit' }, ['编辑']),
+									E('button', { type: 'button', 'class': 'cbi-button cbi-button-negative' }, ['删除'])
+								])
+							])
+						]),
+						E('div', { 'class': 'tr cbi-section-table-row' }, [
+							E('div', { 'class': 'td' }, ['LAN']),
+							E('div', { 'class': 'td cbi-section-actions' }, [E('div', {}, [E('button', { type: 'button', 'class': 'cbi-button' }, ['编辑'])])])
+						])
+					])
+				]);
+				host.appendChild(ifaceSec);
+				await raf2();
+				const ifaceTbl = ifaceSec.querySelector('.table');
+				const ifaceCard1 = ifaceTbl.children[0];
+				const ifaceBtns = Array.from(ifaceCard1.querySelectorAll('button'));
+				const ifaceCardR = ifaceCard1.getBoundingClientRect().right;
+				const ifaceTabletOk =
+					colsCount(ifaceTbl) === 1 &&
+					ifaceBtns.every(b => b.getBoundingClientRect().right <= ifaceCardR + 1) &&
+					ifaceCard1.scrollWidth <= ifaceCard1.clientWidth + 1;
+
+				host.innerHTML = '';
+				document.body.setAttribute('data-page', 'admin-network-switch');
+				const swSec = E('div', { 'class': 'cbi-section' }, [
+					E('div', { 'class': 'cbi-section-node' }, [
+						E('div', { 'class': 'table' }, [
+							E('div', { 'class': 'tr' }, Array.from({ length: 10 }, (_, idx) =>
+								E('div', { 'class': 'td' }, [E('select', {}, [E('option', {}, ['Port ' + idx + ' untagged'])])])
+							))
+						])
+					])
+				]);
+				host.appendChild(swSec);
+				await raf2();
+				const swNode = swSec.querySelector('.cbi-section-node');
+				const switchScrollOk = getComputedStyle(swNode).overflowX === 'auto' && swSec.scrollWidth <= swSec.clientWidth + 1;
+
+				// 5. Status/System/Services tablet scroll (processes, routes, packages, upnp) + cascade wrapper & modal table scroll
+				const checkScroll = async (page, htmlFn) => {
+					host.innerHTML = '';
+					document.body.setAttribute('data-page', page);
+					const sec = htmlFn();
+					host.appendChild(sec);
+					await raf2();
+					const t = sec.querySelector('.table');
+					return getComputedStyle(t).overflowX === 'auto' && sec.scrollWidth <= sec.clientWidth + 1;
+				};
+				const makeWideTbl = (id, cols) => E('div', { 'class': 'cbi-section' }, [
+					E('div', id ? { id, 'class': 'table' } : { 'class': 'table' }, [
+						E('div', { 'class': 'tr table-titles' }, cols.map(c => E('div', { 'class': 'th' }, [c]))),
+						E('div', { 'class': 'tr' }, cols.map(c => E('div', { 'class': 'td' }, [c + '-value-segment-00123456'])))
+					])
+				]);
+				const procScrollOk = await checkScroll('admin-status-processes', () => makeWideTbl('', ['PID', 'User', 'Command', 'CPU', 'Mem', 'Actions']));
+				const routesScrollOk = await checkScroll('admin-status-routes', () => makeWideTbl('', ['Interface', 'Target', 'Gateway', 'Metric', 'Table', 'Source']));
+				const pkgScrollOk = await checkScroll('admin-system-package-manager', () => makeWideTbl('packages', ['Package', 'Version', 'Size', 'Description', 'Action']));
+				const upnpScrollOk = await checkScroll('admin-services-upnp', () => makeWideTbl('', ['Protocol', 'External Port', 'Client IP', 'Client Port', 'Description', 'Action']));
+
+				// Generic LuCI <div class="table"> wrapper scroll + modal table scroll
+				host.innerHTML = '';
+				document.body.setAttribute('data-page', 'admin-network-diagnostics');
+				const genSec = E('div', { 'class': 'cbi-section' }, [
+					E('div', { 'class': 'cbi-section-node' }, [
+						E('div', { 'class': 'table' }, [
+							E('div', { 'class': 'tr' }, Array.from({ length: 8 }, (_, idx) => E('div', { 'class': 'td', style: 'white-space:nowrap' }, ['generic-column-cell-' + idx])))
+						])
+					])
+				]);
+				host.appendChild(genSec);
+				let overlay = document.getElementById('modal_overlay');
+				let createdOverlay = false;
+				if (!overlay) { overlay = E('div', { id: 'modal_overlay' }, []); document.body.appendChild(overlay); createdOverlay = true; }
+				const prevOvDisp = overlay.style.display, prevOvVis = overlay.style.visibility;
+				const prevBodyM = document.body.classList.contains('modal-overlay-active');
+				const modal = E('div', { 'class': 'modal cbi-modal' }, [
+					E('div', { 'class': 'table' }, [
+						E('div', { 'class': 'tr' }, Array.from({ length: 8 }, (_, idx) => E('div', { 'class': 'td', style: 'white-space:nowrap' }, ['modal-column-cell-' + idx])))
+					])
+				]);
+				overlay.appendChild(modal);
+				document.body.classList.add('modal-overlay-active');
+				overlay.style.display = 'flex';
+				overlay.style.visibility = 'visible';
+				await raf2();
+				const genWrapperScrollOk = getComputedStyle(genSec.querySelector('.cbi-section-node')).overflowX === 'auto' && genSec.scrollWidth <= genSec.clientWidth + 1;
+				const modalTblScrollOk = getComputedStyle(modal.querySelector('.table')).overflowX === 'auto' && modal.scrollWidth <= modal.clientWidth + 1;
+				const docNoOverflow = document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1;
+
+				modal.remove();
+				if (createdOverlay) overlay.remove();
+				else { overlay.style.display = prevOvDisp; overlay.style.visibility = prevOvVis; }
+				if (!prevBodyM) document.body.classList.remove('modal-overlay-active');
+				host.remove();
+				if (prevPage) document.body.setAttribute('data-page', prevPage);
+				else document.body.removeAttribute('data-page');
+
+				return {
+					widthCliffOk, uikitTabletOk, overviewTabletOk, graphsRtOk, ifaceTabletOk,
+					switchScrollOk, procScrollOk, routesScrollOk, pkgScrollOk, upnpScrollOk,
+					genWrapperScrollOk, modalTblScrollOk, docNoOverflow
+				};
+			})()`);
+			assert(
+				tabRes && Object.values(tabRes).every(Boolean),
+				`Headless browser ${tabVp.label} N-20261206-01 tablet table & width-cliff geometry gate passes (${JSON.stringify(tabRes)})`
+			);
+		}
+
+		await cdp.evalJs(`(() => {
+			document.querySelectorAll('.au-main-wrap, .au-sidebar').forEach(el => { el.style.transition = el.dataset.auPrevTr || ''; delete el.dataset.auPrevTr; });
+		})()`);
 		await cdp.call('Emulation.clearDeviceMetricsOverride');
 
 		// Real browser 0ms topbar dual prehydration zero-shift/zero-flicker, modal action-bar spacing, & self-healing CDP E2E

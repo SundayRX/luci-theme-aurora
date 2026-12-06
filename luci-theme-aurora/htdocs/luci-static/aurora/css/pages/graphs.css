@@ -890,6 +890,31 @@
 	border-color: var(--au-border-strong);
 	color: var(--au-text);
 }
+@media (min-width: 641px) and (max-width: 1180px) {
+	[data-page^="admin-status-realtime"] .table.au-rt-stats,
+	[data-page="admin-status-realtime-connections"] .table:not(.au-rt-stats):not(:has(.tr.placeholder)),
+	[data-page="admin-status-channel_analysis"] .table:not(:has(.tr.placeholder)),
+	[data-page^="admin-statistics-collectd"] .table:not(:has(.tr.placeholder)) {
+		display: block;
+		width: 100%;
+		max-width: 100%;
+		overflow-x: auto !important;
+		overflow-y: hidden !important;
+		-webkit-overflow-scrolling: touch;
+	}
+	[data-page^="admin-status-realtime"] .table.au-rt-stats > tbody,
+	[data-page="admin-status-realtime-connections"] .table:not(.au-rt-stats):not(:has(.tr.placeholder)) > tbody,
+	[data-page="admin-status-channel_analysis"] .table:not(:has(.tr.placeholder)) > tbody,
+	[data-page^="admin-statistics-collectd"] .table:not(:has(.tr.placeholder)) > tbody {
+		display: table;
+		width: 100%;
+	}
+	[data-page="admin-status-realtime-connections"] .table:not(.au-rt-stats):not(:has(.tr.placeholder)) :is(.th, .td),
+	[data-page="admin-status-channel_analysis"] .table:not(:has(.tr.placeholder)) :is(.th, .td),
+	[data-page^="admin-statistics-collectd"] .table:not(:has(.tr.placeholder)) :is(.th, .td) {
+		white-space: nowrap;
+	}
+}
 @media (max-width: 640px) {
 	[data-page^="admin-statistics-graphs"] #view p.controls {
 		padding: 0.857rem;
@@ -948,20 +973,20 @@
 		margin-bottom: 2px;
 		border-bottom: 1px solid var(--au-border);
 	}
-	[data-page="admin-status-channel_analysis"] [data-tab-title] > .table .tr:not(.table-titles):not(.placeholder) {
+	[data-page="admin-status-channel_analysis"] [data-tab-title] > .table:has(.td[data-title]) .tr:not(.table-titles):not(.placeholder) {
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: 0.429rem 0.714rem;
 	}
-	[data-page="admin-status-channel_analysis"] [data-tab-title] > .table .tr:not(.table-titles):not(.placeholder) > .td[data-title] {
+	[data-page="admin-status-channel_analysis"] [data-tab-title] > .table:has(.td[data-title]) .tr:not(.table-titles):not(.placeholder) > .td[data-title] {
 		flex-direction: column;
 		align-items: flex-start;
 		text-align: left !important;
 	}
-	[data-page="admin-status-channel_analysis"] [data-tab-title] > .table .tr:not(.table-titles):not(.placeholder) > .td[data-title]:nth-child(2)::before {
+	[data-page="admin-status-channel_analysis"] [data-tab-title] > .table:has(.td[data-title]) .tr:not(.table-titles):not(.placeholder) > .td[data-title]:nth-child(2)::before {
 		display: none;
 	}
-	[data-page="admin-status-channel_analysis"] [data-tab-title] > .table .tr:not(.table-titles):not(.placeholder) > .td:nth-child(2) {
+	[data-page="admin-status-channel_analysis"] [data-tab-title] > .table:has(.td[data-title]) .tr:not(.table-titles):not(.placeholder) > .td:nth-child(2) {
 		order: -1;
 		grid-column: 1 / -1;
 		min-width: 0;
@@ -969,7 +994,7 @@
 		padding-bottom: 0.429rem;
 		border-bottom: 1px solid var(--au-border);
 	}
-	[data-page="admin-status-channel_analysis"] [data-tab-title] > .table .tr:not(.table-titles):not(.placeholder) > .td:nth-child(6) {
+	[data-page="admin-status-channel_analysis"] [data-tab-title] > .table:has(.td[data-title]) .tr:not(.table-titles):not(.placeholder) > .td:nth-child(6) {
 		grid-column: 1 / -1;
 	}
 	[data-page="admin-status-channel_analysis"] .table .td[data-au-rssi] {

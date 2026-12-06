@@ -427,7 +427,7 @@
 [data-page="admin-network-network"] #cbi-network-interface .table > thead {
 	display: none;
 }
-@media (max-width: 720px) {
+@media (max-width: 1080px) {
 	[data-page="admin-network-network"] #cbi-network-interface .table {
 		grid-template-columns: minmax(0, 1fr);
 	}
@@ -648,6 +648,7 @@
 }
 [data-page="admin-network-network"] #cbi-network-interface .tr.cbi-section-table-row > .td.cbi-section-actions > div {
 	display: flex;
+	flex-wrap: wrap;
 	width: 100%;
 	justify-content: flex-end;
 	gap: 0.429rem;
@@ -817,10 +818,14 @@ select[data-au-fw-pol="drop"] {
 .cbi-section.au-fw4-banner > .cbi-section-descr {
 	margin: 0 !important;
 }
+[data-page="admin-network-switch"] :is(.cbi-section, .cbi-section-node):has(> .table) {
+	overflow-x: auto;
+	max-width: 100%;
+	-webkit-overflow-scrolling: touch;
+}
 [data-page="admin-network-switch"] .table {
 	border: 1px solid var(--au-border);
 	border-radius: 0.714rem;
-	overflow-x: auto;
 }
 [data-page="admin-network-switch"] .table select {
 	min-width: 5.286rem;
@@ -1162,15 +1167,15 @@ body .cbi-section:not(.modal *):not([data-tab]):not([data-tab] *):not(:has(> ul.
 		padding: 1rem !important;
 		overflow: hidden;
 	}
-	.au-dhcp-card :is(.cbi-value-field, .cbi-section, .cbi-section-node):has(> .table):not(:has(.td[data-title])) {
+	.au-dhcp-card :is(.cbi-value-field, .cbi-section, .cbi-section-node):has(> .table):not(:has(.td[data-title])):not(:has(.tr.placeholder)) {
 		max-width: 100%;
 		overflow-x: auto;
 		-webkit-overflow-scrolling: touch;
 	}
-	.au-dhcp-card .table:not(:has(.td[data-title])) {
+	.au-dhcp-card .table:not(:has(.td[data-title])):not(:has(.tr.placeholder)) {
 		min-width: 38.571rem;
 	}
-	.au-dhcp-card .table:not(:has(.td[data-title])) :is(.th, .td) {
+	.au-dhcp-card .table:not(:has(.td[data-title])):not(:has(.tr.placeholder)) :is(.th, .td) {
 		white-space: nowrap;
 	}
 	.au-dhcp-card .au-mac-wrap {
@@ -1192,8 +1197,37 @@ body .cbi-section:not(.modal *):not([data-tab]):not([data-tab] *):not(:has(> ul.
 	color: var(--au-text);
 }
 @media (min-width: 641px) and (max-width: 1180px) {
+	[data-page="admin-network-network"] #cbi-network-interface,
+	[data-page="admin-network-network"] #cbi-network-interface > .cbi-section-node {
+		overflow: visible;
+	}
+	[data-page^="admin-network-firewall"] .table:not(:has(.tr.placeholder)):not(:has(.cbi-dropdown)),
+	[data-page="admin-network-network"] :is(#cbi-network-device, [data-tab="devices"]) .table:not(:has(.tr.placeholder)),
+	[data-page^="admin-network-dhcp"] .table:not(:has(.tr.placeholder)):not(:has(.cbi-dropdown)),
+	[data-page^="admin-network-routes"] .table:not(:has(.tr.placeholder)):not(:has(.cbi-dropdown)),
+	[data-page^="admin-network-dns"] .table:not(:has(.tr.placeholder)):not(:has(.cbi-dropdown)),
+	[data-page="admin-network-switch"] #view > .table:not(:has(.tr.placeholder)) {
+		display: block;
+		width: 100%;
+		max-width: 100%;
+		overflow-x: auto !important;
+		overflow-y: hidden !important;
+		-webkit-overflow-scrolling: touch;
+	}
+	[data-page^="admin-network-firewall"] .table:not(:has(.tr.placeholder)):not(:has(.cbi-dropdown)) > tbody,
+	[data-page="admin-network-network"] :is(#cbi-network-device, [data-tab="devices"]) .table:not(:has(.tr.placeholder)) > tbody,
+	[data-page^="admin-network-dhcp"] .table:not(:has(.tr.placeholder)):not(:has(.cbi-dropdown)) > tbody,
+	[data-page^="admin-network-routes"] .table:not(:has(.tr.placeholder)):not(:has(.cbi-dropdown)) > tbody,
+	[data-page^="admin-network-dns"] .table:not(:has(.tr.placeholder)):not(:has(.cbi-dropdown)) > tbody,
+	[data-page="admin-network-switch"] #view > .table:not(:has(.tr.placeholder)) > tbody {
+		display: table;
+		width: 100%;
+	}
 	[data-page^="admin-network-firewall"] .table :is(.th, .td) {
 		padding: 0.571rem 0.357rem;
+	}
+	[data-page^="admin-network-firewall"] .table .td:not(.cbi-section-actions) {
+		overflow-wrap: anywhere;
 	}
 	[data-page^="admin-network-firewall"] .table select {
 		min-width: 4.571rem;
@@ -1211,6 +1245,7 @@ body .cbi-section:not(.modal *):not([data-tab]):not([data-tab] *):not(:has(> ul.
 	}
 	[data-page^="admin-network-firewall"] .td.cbi-section-actions > div {
 		gap: 0.286rem;
+		flex-wrap: wrap;
 	}
 	[data-page^="admin-network-firewall"] .td.cbi-section-actions .cbi-button {
 		padding: 0.286rem 0.5rem;

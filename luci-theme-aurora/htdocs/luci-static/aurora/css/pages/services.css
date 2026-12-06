@@ -334,7 +334,8 @@ html body > #chartjs-tooltip.au-pie-tip.above::before {
 	color: var(--au-text);
 }
 @media (min-width: 641px) and (max-width: 1180px) {
-	[data-page^="admin-services-nlbw"] .table:not(:has(.tr.placeholder)) {
+	[data-page^="admin-services-nlbw"] .table:not(:has(.tr.placeholder)),
+	[data-page^="admin-services-upnp"] .table:not(:has(.tr.placeholder)) {
 		display: block;
 		width: 100%;
 		max-width: 100%;
@@ -342,7 +343,13 @@ html body > #chartjs-tooltip.au-pie-tip.above::before {
 		overflow-y: hidden !important;
 		-webkit-overflow-scrolling: touch;
 	}
-	[data-page^="admin-services-nlbw"] .table:not(:has(.tr.placeholder)) :is(.th, .td) {
+	[data-page^="admin-services-nlbw"] .table:not(:has(.tr.placeholder)) > tbody,
+	[data-page^="admin-services-upnp"] .table:not(:has(.tr.placeholder)) > tbody {
+		display: table;
+		width: 100%;
+	}
+	[data-page^="admin-services-nlbw"] .table:not(:has(.tr.placeholder)) :is(.th, .td),
+	[data-page^="admin-services-upnp"] .table:not(:has(.tr.placeholder)) :is(.th, .td) {
 		white-space: nowrap;
 	}
 	[data-page^="admin-services-nlbw"] .head,
@@ -645,7 +652,7 @@ html body > #chartjs-tooltip.au-pie-tip.above::before {
 		white-space: nowrap;
 	}
 }
-@media (min-width: 641px) and (max-width: 1120px) {
+@media (min-width: 641px) and (max-width: 1320px) {
 	[data-page^="admin-services-ddns"] :is(#cbi-ddns-service .table, .table.au-ddns-table):not(:has(.tr.placeholder)) {
 		display: block;
 		width: 100%;
@@ -653,6 +660,10 @@ html body > #chartjs-tooltip.au-pie-tip.above::before {
 		overflow-x: auto;
 		overflow-y: hidden;
 		-webkit-overflow-scrolling: touch;
+	}
+	[data-page^="admin-services-ddns"] :is(#cbi-ddns-service .table, .table.au-ddns-table):not(:has(.tr.placeholder)) > tbody {
+		display: table;
+		width: 100%;
 	}
 	[data-page^="admin-services-ddns"] :is(#cbi-ddns-service .table, .table.au-ddns-table) :is(.th, .td) {
 		padding: 0.571rem 0.643rem;
@@ -668,6 +679,10 @@ html body > #chartjs-tooltip.au-pie-tip.above::before {
 	}
 }
 @media (max-width: 640px) {
+	[data-page^="admin-services-nlbw"] .table .td:first-child {
+		white-space: normal;
+		overflow-wrap: anywhere;
+	}
 	[data-page^="admin-services-ddns"] :is(#cbi-ddns-service .table, .table.au-ddns-table) .td[data-title] .au-ddns-host-wrap {
 		align-items: flex-start;
 		text-align: left;

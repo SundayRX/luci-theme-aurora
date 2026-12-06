@@ -149,7 +149,7 @@
 .au-ov-pair > .cbi-section {
 	margin-bottom: 0;
 }
-@media (max-width: 1023px) {
+@media (max-width: 1179px) {
 	[data-au-sec="system"] .table,
 [data-au-sec="system"] .table > tbody {
 		display: block;
@@ -209,7 +209,7 @@
 
 	}
 }
-@media (min-width: 1024px) {
+@media (min-width: 1180px) {
 	[data-au-sec="system"] .table,
 [data-au-sec="system"] .table > tbody {
 		display: grid;
@@ -1070,13 +1070,14 @@ html:not(.au-tip-ready) .cbi-tooltip.au-port-net-tip {
 
 	}
 }
-@media (max-width: 700px) {
+@media (max-width: 1080px) {
 	.au-ov-pair {
 		grid-template-columns: minmax(0, 1fr);
 
 	}
 }
 @media (min-width: 641px) and (max-width: 1180px) {
+	[data-au-sec="dhcp"] .table:not(:has(.tr.placeholder)),
 	[data-au-sec="wireless"] .table:not(:has(.tr.placeholder)) {
 		display: block;
 		width: 100%;
@@ -1086,6 +1087,12 @@ html:not(.au-tip-ready) .cbi-tooltip.au-port-net-tip {
 		-webkit-overflow-scrolling: touch;
 
 	}
+	[data-au-sec="dhcp"] .table:not(:has(.tr.placeholder)) > tbody,
+	[data-au-sec="wireless"] .table:not(:has(.tr.placeholder)) > tbody {
+		display: table;
+		width: 100%;
+	}
+	[data-au-sec="dhcp"] .table:not(:has(.tr.placeholder)) :is(.th, .td),
 	[data-au-sec="wireless"] .table:not(:has(.tr.placeholder)) :is(.th, .td) {
 		white-space: nowrap;
 
