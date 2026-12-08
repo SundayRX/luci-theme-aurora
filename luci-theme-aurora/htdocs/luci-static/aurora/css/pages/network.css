@@ -1120,6 +1120,13 @@ body .cbi-section:not(.modal *):not([data-tab]):not([data-tab] *):not(:has(> ul.
 	border-color: color-mix(in srgb, var(--au-accent) 28%, transparent);
 	color: var(--au-accent);
 }
+.au-lease-ttl[data-au-ttl="def"] {
+	font-family: var(--au-font);
+	font-weight: 550;
+	background: var(--au-surface-hover);
+	border-color: var(--au-border-strong);
+	color: var(--au-text-3);
+}
 .au-dev-type-pill[data-au-dev-type="vlan"],
 .au-lease-ttl[data-au-ttl="low"] {
 	background: var(--au-warn-bg);

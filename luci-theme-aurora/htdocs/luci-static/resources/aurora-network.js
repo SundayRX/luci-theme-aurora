@@ -540,14 +540,19 @@ function enhanceDhcpConsole(scope) {
 				var rawT = tx(ttlEl || tds[colMap.ttl]);
 				if (rawT && rawT !== '-') {
 					var isPerm = /unlimited|infinite|永久|无限/i.test(rawT);
-					var tk = isPerm ? 'perm' : (/expired|已过期/i.test(rawT) ? 'exp' : (/^(?:0h\s*)?\d{1,2}m|\b\d{1,2}s$/i.test(rawT) && !/[1-9]\d*h|d|天|小时/i.test(rawT) ? 'low' : 'ok'));
-					var lblT = isPerm ? (isZh ? '∞ 永久' : '∞ Unlimited') : rawT;
+					var isDef = /^(?:none|unspecified|未指定|默认|default)$/i.test(rawT);
+					var tk = isPerm ? 'perm' : (isDef ? 'def' : (/expired|已过期/i.test(rawT) ? 'exp' : (/^(?:0h\s*)?\d{1,2}m|\b\d{1,2}s$/i.test(rawT) && !/[1-9]\d*h|d|天|小时/i.test(rawT) ? 'low' : 'ok')));
+					var lblT = isPerm ? (isZh ? '∞ 永久' : '∞ Unlimited') : (isDef ? (isZh ? '默认' : 'Default') : rawT);
+					var tipT = isDef ? (isZh ? '跟随接口默认租期' : 'Follow interface default lease time') : '';
 					if (ttlEl) {
 						if (ttlEl.textContent !== lblT) ttlEl.textContent = lblT;
 						sa(ttlEl, 'data-au-ttl', tk);
+						if (tipT) sa(ttlEl, 'title', tipT);
+						else if (ttlEl.hasAttribute('title')) ttlEl.removeAttribute('title');
 					} else {
 						var ttl = mkEl('span', 'au-lease-ttl', lblT);
 						ttl.setAttribute('data-au-ttl', tk);
+						if (tipT) ttl.setAttribute('title', tipT);
 						tds[colMap.ttl].textContent = ''; tds[colMap.ttl].appendChild(ttl);
 					}
 				}

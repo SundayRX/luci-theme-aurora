@@ -539,6 +539,16 @@ for (const cf of cssFiles) {
 		pageCssMap.system.includes('@media (min-width: 641px) {\n\t[data-page="admin-system-ntpc"] #cbi-ntpclient-ntpserver .table :is(.th, .td):nth-child(2)'),
 		'Core and page stylesheets implement all 9 N-20261206-01 mobile/tablet table, width-cliff, breakpoint alignment, and NTP cascade-order fixes'
 	);
+	assert(
+		netJs.includes('/^(?:none|unspecified|未指定|默认|default)$/i') &&
+		netJs.includes("isDef ? 'def'") &&
+		netJs.includes("isZh ? '默认' : 'Default'") &&
+		netJs.includes("isZh ? '跟随接口默认租期' : 'Follow interface default lease time'") &&
+		pageCssMap.network.includes('.au-lease-ttl[data-au-ttl="def"]') &&
+		pageCssMap.network.includes('background: var(--au-surface-hover);') &&
+		pageCssMap.network.includes('color: var(--au-text-3);'),
+		'aurora-network.js and pages/network.css implement N-20261208-01 neutral default lease pill (def) with zh/en labels, tooltip, and authentic Aurora tokens'
+	);
 	assert(['.au-stat-card', '.au-stat-plot', '.au-stat-tip', '.au-stat-legend', '.au-stat-zeroline', '.au-stat-skel', 'is-refreshing', '.au-stat-card.is-empty', '.au-stat-empty-badge', '.au-stat-empty-overlay', 'data-au-stat-ready="1"', 'data-au-stat-cols="2"'].every(s => pageCssMap.graphs.includes(s)), 'pages/graphs.css implements vector chart card shell, zero-axis line, loading/refresh/empty states, hover tooltip, legend pills, and 1/2-col switch');
 	assert(['fmtTrimmed', 'posAcc', 'negAcc', 'au-stat-zeroline', 'statRefreshEpoch', 'statInflight', 'targetEl.isConnected', 't.hidden = false', 'measureChartWidth', '__auRenderedW', 'cardRo', 'renderLoadingCard', 'renderEmptyCard', 'isEmptyRrdPayload', 'STAT_WARMUP_DELAYS', 'aurora:rrd-refresh', 'is-refreshing', 'data-au-stat-ready'].every(s => graphsJs.includes(s)), 'aurora-graphs.js implements safe decimal trimming, signed stacking, generation-guarded URL refresh, empty-state vector shell, warmup retry, Way-B PNG recovery, responsive width invalidation, and zero-flash loading states');
 	const uciInit = fs.readFileSync(path.join(ROOT, 'root/etc/uci-defaults/30_luci-theme-aurora'), 'utf8');
@@ -4420,6 +4430,87 @@ async function runBrowserE2E() {
 		await cdp.evalJs(`(() => {
 			document.querySelectorAll('.au-main-wrap, .au-sidebar').forEach(el => { el.style.transition = el.dataset.auPrevTr || ''; delete el.dataset.auPrevTr; });
 		})()`);
+		await cdp.call('Emulation.clearDeviceMetricsOverride');
+
+		// Real browser N-20261208-01 DHCP static lease empty/none -> neutral Default pill + zh/en & poll idempotency
+		await cdp.call('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+		const dhcpDefLeaseRes = await cdp.evalJs(`(async () => {
+			const prevLang = document.documentElement.getAttribute('lang');
+			const prevDark = document.documentElement.classList.contains('au-dark');
+			document.documentElement.setAttribute('lang', 'zh-cn');
+			document.documentElement.classList.remove('au-dark');
+			switchScene('dhcp', 'admin-network-dhcp', '网络', 'DHCP', 'dhcp');
+			const waitTick = () => new Promise(r => setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(r)), 140));
+			await waitTick();
+
+			const tbl = document.querySelector('#cbi-dhcp-host .table');
+			const body = (tbl && tbl.tBodies && tbl.tBodies[0]) || tbl;
+			const rows = Array.from(tbl ? tbl.querySelectorAll('.tr:not(.table-titles)') : []);
+			const permPill = rows[0] ? rows[0].querySelector('.au-lease-ttl') : null;
+			const defPill = rows[2] ? rows[2].querySelector('.au-lease-ttl') : null;
+			const okPill = document.querySelector('#lease_status_table .au-lease-ttl[data-au-ttl="ok"]');
+
+			const zhInitialOk = !!(
+				permPill && permPill.getAttribute('data-au-ttl') === 'perm' && permPill.textContent === '∞ 永久' && !permPill.hasAttribute('title') &&
+				defPill && defPill.getAttribute('data-au-ttl') === 'def' && defPill.textContent === '默认' && defPill.getAttribute('title') === '跟随接口默认租期' &&
+				okPill
+			);
+			const defCsL = defPill ? getComputedStyle(defPill) : null;
+			const okCsL = okPill ? getComputedStyle(okPill) : null;
+			const permCsL = permPill ? getComputedStyle(permPill) : null;
+			const lightDistinctOk = !!(defCsL && okCsL && permCsL && defCsL.color !== okCsL.color && defCsL.backgroundColor !== okCsL.backgroundColor && defCsL.color !== permCsL.color);
+
+			document.documentElement.classList.add('au-dark');
+			await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+			const defCsD = defPill ? getComputedStyle(defPill) : null;
+			const okCsD = okPill ? getComputedStyle(okPill) : null;
+			const darkDistinctOk = !!(defCsD && okCsD && defCsD.color !== okCsD.color && defCsD.backgroundColor !== okCsD.backgroundColor);
+			document.documentElement.classList.remove('au-dark');
+
+			// Pass 2 idempotency + Chinese placeholder (未指定) dynamic row
+			const zhProbe = document.createElement('tr');
+			zhProbe.className = 'tr';
+			zhProbe.innerHTML = '<td class="td">Probe-ZH</td><td class="td">02:00:00:00:00:41</td><td class="td">192.168.1.41</td><td class="td"><em>未指定</em></td><td class="td cbi-section-actions"><div><button class="cbi-button">编辑</button></div></td>';
+			body.appendChild(zhProbe);
+			await waitTick();
+			const zhProbePill = zhProbe.querySelector('.au-lease-ttl');
+			const defPillsInRow2 = rows[2] ? rows[2].querySelectorAll('.au-lease-ttl').length : 0;
+			const zhIdempotentOk = !!(
+				defPillsInRow2 === 1 &&
+				defPill && defPill.getAttribute('data-au-ttl') === 'def' && defPill.textContent === '默认' && defPill.getAttribute('title') === '跟随接口默认租期' &&
+				zhProbePill && zhProbePill.getAttribute('data-au-ttl') === 'def' && zhProbePill.textContent === '默认' && zhProbePill.getAttribute('title') === '跟随接口默认租期'
+			);
+
+			// English locale render + pass 2 idempotency
+			document.documentElement.setAttribute('lang', 'en');
+			const enProbe = document.createElement('tr');
+			enProbe.className = 'tr';
+			enProbe.innerHTML = '<td class="td">Probe-EN</td><td class="td">02:00:00:00:00:42</td><td class="td">192.168.1.42</td><td class="td"><em>none</em></td><td class="td cbi-section-actions"><div><button class="cbi-button">Edit</button></div></td>';
+			body.appendChild(enProbe);
+			await waitTick();
+			const enBump = document.createElement('span');
+			enProbe.appendChild(enBump);
+			enBump.remove();
+			await waitTick();
+			const enProbePill = enProbe.querySelector('.au-lease-ttl');
+			const enIdempotentOk = !!(
+				enProbe.querySelectorAll('.au-lease-ttl').length === 1 &&
+				enProbePill && enProbePill.getAttribute('data-au-ttl') === 'def' &&
+				enProbePill.textContent === 'Default' &&
+				enProbePill.getAttribute('title') === 'Follow interface default lease time'
+			);
+
+			zhProbe.remove();
+			enProbe.remove();
+			if (prevLang !== null) document.documentElement.setAttribute('lang', prevLang);
+			else document.documentElement.removeAttribute('lang');
+			document.documentElement.classList.toggle('au-dark', prevDark);
+			return { zhInitialOk, lightDistinctOk, darkDistinctOk, zhIdempotentOk, enIdempotentOk };
+		})()`);
+		assert(
+			dhcpDefLeaseRes && Object.values(dhcpDefLeaseRes).every(Boolean),
+			`Headless browser DHCP static lease empty/none renders neutral Default pill (def) with light/dark distinction and zh/en poll idempotency (${JSON.stringify(dhcpDefLeaseRes)})`
+		);
 		await cdp.call('Emulation.clearDeviceMetricsOverride');
 
 		// Real browser 0ms topbar dual prehydration zero-shift/zero-flicker, modal action-bar spacing, & self-healing CDP E2E
