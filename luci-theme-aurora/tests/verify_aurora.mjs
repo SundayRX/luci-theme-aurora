@@ -549,6 +549,11 @@ for (const cf of cssFiles) {
 		pageCssMap.network.includes('color: var(--au-text-3);'),
 		'aurora-network.js and pages/network.css implement N-20261208-01 neutral default lease pill (def) with zh/en labels, tooltip, and authentic Aurora tokens'
 	);
+	assert(
+		/\.au-pin-ico\s*\{[^}]*\}/.test(pageCssMap.system) &&
+		!/\.au-pin-ico\s*\{[^}]*(?:translateY|transform)/i.test(pageCssMap.system),
+		'pages/system.css .au-pin-ico omits erroneous translateY offset so lock icon vertically centers inside .label'
+	);
 	assert(['.au-stat-card', '.au-stat-plot', '.au-stat-tip', '.au-stat-legend', '.au-stat-zeroline', '.au-stat-skel', 'is-refreshing', '.au-stat-card.is-empty', '.au-stat-empty-badge', '.au-stat-empty-overlay', 'data-au-stat-ready="1"', 'data-au-stat-cols="2"'].every(s => pageCssMap.graphs.includes(s)), 'pages/graphs.css implements vector chart card shell, zero-axis line, loading/refresh/empty states, hover tooltip, legend pills, and 1/2-col switch');
 	assert(['fmtTrimmed', 'posAcc', 'negAcc', 'au-stat-zeroline', 'statRefreshEpoch', 'statInflight', 'targetEl.isConnected', 't.hidden = false', 'measureChartWidth', '__auRenderedW', 'cardRo', 'renderLoadingCard', 'renderEmptyCard', 'isEmptyRrdPayload', 'STAT_WARMUP_DELAYS', 'aurora:rrd-refresh', 'is-refreshing', 'data-au-stat-ready'].every(s => graphsJs.includes(s)), 'aurora-graphs.js implements safe decimal trimming, signed stacking, generation-guarded URL refresh, empty-state vector shell, warmup retry, Way-B PNG recovery, responsive width invalidation, and zero-flash loading states');
 	const uciInit = fs.readFileSync(path.join(ROOT, 'root/etc/uci-defaults/30_luci-theme-aurora'), 'utf8');
@@ -4510,6 +4515,36 @@ async function runBrowserE2E() {
 		assert(
 			dhcpDefLeaseRes && Object.values(dhcpDefLeaseRes).every(Boolean),
 			`Headless browser DHCP static lease empty/none renders neutral Default pill (def) with light/dark distinction and zh/en poll idempotency (${JSON.stringify(dhcpDefLeaseRes)})`
+		);
+
+		// Real browser N-20261209-01 package-manager .au-pin-ico vertical centering inside .label pill
+		const pinIcoRes = await cdp.evalJs(`(async () => {
+			switchScene('packages', 'admin-system-package-manager', '系统', '软件包', 'packages');
+			await new Promise(r => setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(r)), 140));
+			const lbl = document.querySelector('#scene-packages #packages .td:nth-child(2) .label');
+			const ico = lbl ? lbl.querySelector('.au-pin-ico') : null;
+			const svg = ico ? ico.querySelector('svg') : null;
+			if (!lbl || !ico || !svg) return { found: false };
+			const lr = lbl.getBoundingClientRect();
+			const ir = ico.getBoundingClientRect();
+			const sr = svg.getBoundingClientRect();
+			const deltaY = Math.abs((ir.top + ir.bottom) / 2 - (lr.top + lr.bottom) / 2);
+			const svgDeltaY = Math.abs((sr.top + sr.bottom) / 2 - (lr.top + lr.bottom) / 2);
+			const inBounds = ir.top >= lr.top - 0.5 && ir.bottom <= lr.bottom + 0.5 &&
+				ir.left >= lr.left - 0.5 && ir.right <= lr.right + 0.5 &&
+				sr.top >= lr.top - 0.5 && sr.bottom <= lr.bottom + 0.5;
+			return {
+				found: true,
+				noTransform: getComputedStyle(ico).transform === 'none',
+				centered: deltaY <= 1.5 && svgDeltaY <= 1.5,
+				inBounds,
+				deltaY: Math.round(deltaY * 100) / 100,
+				svgDeltaY: Math.round(svgDeltaY * 100) / 100
+			};
+		})()`);
+		assert(
+			pinIcoRes && pinIcoRes.found && pinIcoRes.noTransform && pinIcoRes.centered && pinIcoRes.inBounds,
+			`Headless browser package-manager .au-pin-ico vertically centers cleanly inside .label pill (${JSON.stringify(pinIcoRes)})`
 		);
 		await cdp.call('Emulation.clearDeviceMetricsOverride');
 

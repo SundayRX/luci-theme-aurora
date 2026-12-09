@@ -108,7 +108,6 @@
 	justify-content: center;
 	line-height: 1;
 	flex-shrink: 0;
-	transform: translateY(-0.357rem);
 }
 .au-pin-ico > svg {
 	display: block;
