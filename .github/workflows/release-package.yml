@@ -157,6 +157,8 @@ jobs:
           CONFIG_SIGNED_PACKAGES=n
           CONFIG_PACKAGE_luci-theme-aurora=m
           CONFIG_PACKAGE_luci-i18n-aurora-zh-cn=m
+          CONFIG_PACKAGE_libucode=m
+          CONFIG_PACKAGE_liblucihttp-ucode=m
           EOF
           make defconfig
           make package/feeds/aurora/luci-theme-aurora/compile V=s
